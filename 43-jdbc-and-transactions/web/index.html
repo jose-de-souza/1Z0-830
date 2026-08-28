@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Ecommerce | Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+</head>
+
+<body data-page="dashboard">
+    <header class="shell"><a class="brand" href="index.html">Ecommerce</a>
+        <nav><a class="active" href="index.html">Dashboard</a><a href="catalog.html">Catalog</a><a
+                href="customers.html">Customers</a><a href="sales.html">Sales</a><a href="orders.html">Orders</a></nav>
+        <span class="online"><i></i>Online</span>
+    </header>
+    <main>
+        <header class="page-head">
+            <div>
+                <p class="kicker">OPERATIONS OVERVIEW</p>
+                <h1>Dashboard</h1>
+            </div><a class="button" href="sales.html">New sale</a>
+        </header>
+        <section class="metrics">
+            <article><span>Catalog</span><strong id="metric-products">-</strong><small>active products</small></article>
+            <article><span>Customers</span><strong id="metric-customers">-</strong><small>registered accounts</small>
+            </article>
+            <article><span>Orders</span><strong id="metric-orders">-</strong><small>completed sales</small></article>
+            <article class="accent"><span>Revenue</span><strong id="metric-revenue">-</strong><small>gross order
+                    value</small></article>
+        </section>
+        <div class="dashboard-grid">
+            <section class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="kicker">RECENT ACTIVITY</p>
+                        <h2>Latest orders</h2>
+                    </div><a href="orders.html">View all</a>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order</th>
+                                <th>Customer</th>
+                                <th>Status</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-orders"></tbody>
+                    </table>
+                </div>
+                <p class="empty" id="recent-empty" hidden>No sales yet. Start one from the Sales page.</p>
+            </section>
+            <aside class="inventory">
+                <p class="kicker">INVENTORY</p><strong id="metric-units">-</strong><span>units available</span>
+                <div><b id="metric-low">-</b><span>products need attention</span></div><a href="catalog.html">Review
+                    catalog</a>
+            </aside>
+        </div>
+        <p class="notice" role="status"></p>
+    </main>
+</body>
+
+</html>

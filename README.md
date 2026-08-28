@@ -110,8 +110,8 @@ Choose a unit below and begin with its explanation and example.
 	[Goal](41-jars-and-runtime-images/unit-41.md#goal) | [Run](41-jars-and-runtime-images/unit-41.md#run-this-unit-independently) | [Reading](41-jars-and-runtime-images/unit-41.md#reading-the-example) | [Mental Model](41-jars-and-runtime-images/unit-41.md#first-mental-model) | [Glossary](41-jars-and-runtime-images/unit-41.md#glossary) | [Exam Traps](41-jars-and-runtime-images/unit-41.md#exam-traps) | [Quiz](41-jars-and-runtime-images/unit-41.md#quiz) | [Debugging](41-jars-and-runtime-images/unit-41.md#debugging) | [Practice Lab](41-jars-and-runtime-images/unit-41.md#practice-lab)
 42. [Java SE 21 Professional Exam Simulation](42-exam-conventions-and-objective-drills/unit-42.md)
 	[Official Details](42-exam-conventions-and-objective-drills/unit-42.md#verify-current-official-details) | [Buying](42-exam-conventions-and-objective-drills/unit-42.md#buying-and-scheduling-the-exam) | [Proctoring](42-exam-conventions-and-objective-drills/unit-42.md#online-proctoring-is-strict) | [Timing](42-exam-conventions-and-objective-drills/unit-42.md#simulation-timing) | [Rules](42-exam-conventions-and-objective-drills/unit-42.md#simulation-rules) | [Quiz](42-exam-conventions-and-objective-drills/unit-42.md#quiz) | [Answer Guide](42-exam-conventions-and-objective-drills/mock-exam-ansers.md) | [Review](42-exam-conventions-and-objective-drills/unit-42.md#debugging) | [Practice Lab](42-exam-conventions-and-objective-drills/unit-42.md#practice-lab)
-43. [Complete Database-Backed System](43-jdbc-and-transactions/unit-43.md)
-	[Goal](43-jdbc-and-transactions/unit-43.md#goal) | [Run](43-jdbc-and-transactions/unit-43.md#run-this-unit-independently) | [Reading](43-jdbc-and-transactions/unit-43.md#reading-the-example) | [Mental Model](43-jdbc-and-transactions/unit-43.md#first-mental-model) | [Glossary](43-jdbc-and-transactions/unit-43.md#glossary) | [Exam Traps](43-jdbc-and-transactions/unit-43.md#exam-traps) | [Quiz](43-jdbc-and-transactions/unit-43.md#quiz) | [Debugging](43-jdbc-and-transactions/unit-43.md#debugging) | [Practice Lab](43-jdbc-and-transactions/unit-43.md#practice-lab)
+43. [Ecommerce](43-jdbc-and-transactions/unit-43.md)
+	[Goal](43-jdbc-and-transactions/unit-43.md#goal) | [Run](43-jdbc-and-transactions/unit-43.md#run-this-unit-independently) | [Architecture](43-jdbc-and-transactions/unit-43.md#architecture) | [HTML](43-jdbc-and-transactions/unit-43.md#html-crash-course) | [CSS](43-jdbc-and-transactions/unit-43.md#css-crash-course) | [JavaScript](43-jdbc-and-transactions/unit-43.md#javascript-crash-course) | [Reading](43-jdbc-and-transactions/unit-43.md#reading-the-example) | [SQL](43-jdbc-and-transactions/unit-43.md#h2-sql-crash-course) | [Mental Model](43-jdbc-and-transactions/unit-43.md#first-mental-model) | [Glossary](43-jdbc-and-transactions/unit-43.md#glossary) | [Debugging](43-jdbc-and-transactions/unit-43.md#debugging) | [Practice Lab](43-jdbc-and-transactions/unit-43.md#practice-lab)
 
 ## Run One Unit
 
@@ -123,7 +123,7 @@ javac JavaProgramExample.java
 java JavaProgramExample
 ```
 
-All examples use Java 21 and only JDK APIs except Unit 43, which is reserved for the final complete system. It will combine an H2 database, JDBC transactions, a backend API built with the JDK HTTP server, a pure HTML/CSS/JavaScript frontend, SQL instruction, and UML architecture views.
+All examples use Java 21 and only JDK APIs except Unit 43, Ecommerce. It combines an H2 database, JDBC transactions, a backend API built with the JDK HTTP server, a pure HTML/CSS/JavaScript frontend, SQL instruction, UML architecture views, and the source-built `springboot-mini.jar` and `jpa-mini.jar`.
 
 ## 1Z0-830 Objective Coverage
 

@@ -3,6 +3,8 @@ sybex-full.pdf
 *.class
 *.jar
 !43-jdbc-and-transactions/h2-2.4.240.jar
+43-jdbc-and-transactions/build/
+43-jdbc-and-transactions/ecommerce*.db
 
 *.db
 *.db-*
