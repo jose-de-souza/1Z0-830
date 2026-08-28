@@ -51,10 +51,18 @@ Reachable after alias cleared: Order[id=O-1001, customer=Ada, status=PAID]
 Reachable through inner object: O-1001:P:2800
 ```
 
-Inspect the compiled nested types:
+Inspect the compiled nested types. The dollar sign needs quoting in PowerShell and POSIX-compatible shells, but not in Command Prompt.
 
-```sh
+**PowerShell or a POSIX-compatible shell such as bash/zsh:**
+
+```text
 javap -public Order 'Order$Line' 'Order$Summary'
+```
+
+**Command Prompt:**
+
+```text
+javap -public Order Order$Line Order$Summary
 ```
 
 The compiled `Order$Summary` constructor receives an `Order`, revealing the enclosing-instance relationship. Remove generated `.class` files after validation.

@@ -41,7 +41,7 @@ Generic parameters describe allowed types. In `Map<String, Integer>`, keys are s
 
 From this directory, compile with Java 21 and run the application:
 
-```powershell
+```text
 javac --release 21 -Xlint:all -Werror *.java
 java InventoryMapApplication
 ```

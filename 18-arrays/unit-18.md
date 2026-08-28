@@ -36,7 +36,7 @@ The first valid index is `0`, and the last is `length - 1`. Length never changes
 
 From this directory, compile with Java 21 and run the application:
 
-```powershell
+```text
 javac --release 21 -Xlint:all -Werror *.java
 java WarehouseArrayApplication
 ```

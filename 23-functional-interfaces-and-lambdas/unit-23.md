@@ -35,7 +35,7 @@ Predicate<CartItem> eligible = item -> item.quantity() > 0;
 
 From this directory, compile with Java 21 and run the application:
 
-```powershell
+```text
 javac --release 21 -Xlint:all -Werror *.java
 java PromotionApplication
 ```

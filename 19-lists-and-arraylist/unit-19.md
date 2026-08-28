@@ -36,7 +36,7 @@ Adding or removing in the middle shifts later elements. Unlike an array, an `Arr
 
 From this directory, compile with Java 21 and run the application:
 
-```powershell
+```text
 javac --release 21 -Xlint:all -Werror *.java
 java ShoppingCartApplication
 ```

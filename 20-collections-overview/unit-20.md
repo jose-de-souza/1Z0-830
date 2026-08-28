@@ -40,7 +40,7 @@ A collection interface states behavior. A concrete class chooses storage, orderi
 
 From this directory, compile with Java 21 and run the application:
 
-```powershell
+```text
 javac --release 21 -Xlint:all -Werror *.java
 java FulfillmentCollectionsApplication
 ```
