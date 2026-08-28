@@ -1,426 +1,489 @@
-# Java Source Files and `main`
+# A Tour of the Java Language
 
 ## Goal
 
-Learn what a Java source file contains, how the compiler turns it into bytecode, and how the JVM chooses an entry point. Read source-file structure accurately before reasoning about other language features.
+The idea of this unit is to give you a broad idea of how programming in Java feels.
 
-## First Mental Model
+You do not need to understand every symbol yet. You will run ten small programs, change them, and see familiar Java ideas several times. Later units explain each idea carefully. For now, notice the shape of the language and enjoy making the computer do silly things.
 
-A Java program moves through three stages: source is compiled, a class is located and launched, and statements execute from `main`. At each stage, names must match: source file to public class, package to output path, and launcher argument to qualified class name.
+You will meet:
 
-## Glossary
+- source files and the `main` method;
+- text, numbers, and variables;
+- keyboard input and screen output;
+- arithmetic and comparisons;
+- decisions with `if` and `switch`;
+- repetition with `for` and `while`;
+- arrays that hold several values;
+- methods that name reusable actions;
+- classes and objects;
+- a few useful classes from the Java library.
 
-| Word | Meaning in this unit |
-| --- | --- |
-| source file | A UTF-8 text file containing Java declarations and statements, conventionally ending in `.java`. |
-| compile | Convert Java source into bytecode while checking Java language rules. |
-| bytecode | Instructions stored in a `.class` file for a JVM to execute. |
-| JVM | Java Virtual Machine, the runtime that loads and executes compatible bytecode. |
-| class | A named Java type; this unit's class is `JavaProgramExample`. |
-| entry point | The `main` method signature that the Java launcher invokes to begin execution. |
-| classpath | The directories and JAR files where Java tools search for compiled classes. |
-| qualified name | A package name followed by a type name, such as `training.launch.Hello`. |
+## The Ten Programs
+
+| # | Program | What it does | Java idea |
+|---|---|---|---|
+| 1 | `HelloWorld` | Greets the world | source, class, `main`, output |
+| 2 | `PersonalHello` | Asks your name | input, object, variable |
+| 3 | `AgeChecker` | Tells whether you are under age | number, `if`, `else` |
+| 4 | `TemperatureTable` | Converts Fahrenheit to Celsius | arithmetic, `for` loop |
+| 5 | `TextCounter` | Counts characters and words | strings, methods, conditional expression |
+| 6 | `GuessTheNumber` | Plays a guessing game | randomness, `while`, comparisons |
+| 7 | `RocketCountdown` | Counts down to liftoff | loop, pause, exception declaration |
+| 8 | `TinyCalculator` | Performs one calculation | decimal numbers, `switch` |
+| 9 | `SnackVote` | Lists snack candidates | array, enhanced `for` loop |
+| 10 | `RobotFriend` | Creates a robot that introduces itself | class, object, fields, methods |
+
+The temperature table and text counter adapt two classic beginner exercises from Brian Kernighan and Dennis Ritchie's *The C Programming Language*. Here they are written as Java programs so you can compare the same basic programming ideas in a different language.
 
 ## Run This Unit Independently
 
-Open this directory and run only the source in it:
+Open a terminal in this directory. Compile every program:
 
-```sh
-javac JavaProgramExample.java
-java JavaProgramExample
+```powershell
+javac *.java
 ```
 
-`javac` compiles source into a `.class` file containing JVM bytecode. `java` starts a JVM, locates the named class on the classpath, initializes it if necessary, and invokes its entry point. The class name supplied to `java` has no `.java` or `.class` suffix. A later compilation overwrites the generated class file.
+Compilation checks the Java source and creates `.class` files containing instructions for the Java Virtual Machine. Run any program by writing `java` followed by its class name:
+
+```powershell
+java HelloWorld
+java PersonalHello
+java AgeChecker
+java TemperatureTable
+java TextCounter
+java GuessTheNumber
+java RocketCountdown
+java TinyCalculator
+java SnackVote
+java RobotFriend
+```
+
+Do not add `.java` or `.class` to these run commands. Stop a running program with `Ctrl+C` if necessary.
+
+After changing a source file, compile it again before running it:
+
+```powershell
+javac AgeChecker.java
+java AgeChecker
+```
+
+## Before the Tour: Reading Basic Java
+
+This is a complete Java program:
+
+```java
+public class HelloWorld {
+    public static void main(String[] arguments) {
+        System.out.println("Hello, world!");
+    }
+}
+```
+
+Read it from the outside inward:
+
+- A **program** is a set of instructions for a computer.
+- A **source file** is a text file containing those instructions. Java source filenames end in `.java`.
+- A **class** groups related Java code. This class is named `HelloWorld`, so its file is named `HelloWorld.java`.
+- `main` is where this program starts running.
+- A **statement** is an instruction. Most Java statements end with a semicolon, `;`.
+- Braces, `{` and `}`, surround a group of code.
+- Text inside double quotes is called a **string**.
+- `System.out.println(...)` displays something on the screen.
+
+You can temporarily read `public static void main(String[] arguments)` as “start the program here.” Each word has a purpose, but you do not need all of those details on your first tour.
+
+Java is case-sensitive. `HelloWorld`, `helloworld`, and `HELLOWORLD` are different names.
+
+### A Few Important Symbols
+
+| Symbol or word | First meaning |
+|---|---|
+| `=` | put a value into a variable |
+| `+` | add numbers or join text |
+| `==` | ask whether two values are equal |
+| `<` and `>` | compare values |
+| `()` | pass information to a method or mark a method declaration |
+| `{}` | group statements |
+| `[]` | describe or access an array |
+| `;` | end a statement |
+| `new` | instantiate an object: create a new object from a class |
+| `.` | access a member, such as an object's method or field |
+
+A **class** is a description. An **object** is a particular thing created from that description. Java uses `new` to instantiate, or create, many objects:
+
+```java
+Scanner keyboard = new Scanner(System.in);
+```
+
+`Scanner` is a class. `new Scanner(System.in)` creates a `Scanner` object that can read keyboard input. `keyboard` is a variable that refers to that object.
+
+The dot operator accesses a member:
+
+```java
+keyboard.nextLine();
+sentence.length();
+helper.beep();
+```
+
+Here, `nextLine`, `length`, and `beep` are methods. A **method** is a named action. The parentheses mean “call this method now.” Some methods receive information between the parentheses; others do not. Java normally calls stored data members **fields**; what other languages call an object's properties are often represented in Java by fields and methods.
+
+You also see dots in `System.out.println`. Read it from left to right: access `out` from `System`, then call the `println` method from `out`.
+
+## Program 1: Hello, World
+
+Open `HelloWorld.java`.
+
+```java
+System.out.println("Hello, world!");
+System.out.println("Java is awake.");
+```
+
+The program runs the first statement and then the second. `println` means “print a line,” so each message appears on its own line.
+
+Try these changes:
+
+1. Replace `world` with your name.
+2. Add a third `println` statement.
+3. Remove one semicolon and compile. Read the error, then restore it.
+
+That first compiler error is part of programming. It tells you where Java became unable to understand the source.
+
+## Program 2: A Personal Hello
+
+Open `PersonalHello.java`.
+
+```java
+Scanner keyboard = new Scanner(System.in);
+```
+
+This statement creates a variable named `keyboard`. A **variable** is a named place where a program keeps a value. The variable's type is `Scanner`, which tells Java what kind of value belongs there.
+
+`new` creates the Scanner object. `System.in` represents input arriving from the terminal.
+
+```java
+String name = keyboard.nextLine();
+```
+
+This creates another variable. It is named `name`, and its type is `String`, Java's text type. `keyboard.nextLine()` waits for you to type a line and press Enter. The `=` stores that result in `name`.
+
+```java
+System.out.println("Hello, " + name + "! Nice to meet you.");
+```
+
+With text, `+` joins pieces together. If `name` contains `Ada`, the result is `Hello, Ada! Nice to meet you.`
+
+The first line of the file is an import:
+
+```java
+import java.util.Scanner;
+```
+
+An `import` lets this file use the short name `Scanner` for a useful class supplied by Java.
+
+Try asking for a favorite color and printing it in a second message.
+
+## Program 3: Are You Under Age?
+
+Open `AgeChecker.java`.
+
+```java
+int age = keyboard.nextInt();
+```
+
+`int` is a type for whole numbers. The variable `age` stores the number read from the keyboard.
+
+```java
+if (age < 18) {
+    System.out.println("You are under age.");
+} else {
+    System.out.println("You are an adult.");
+}
+```
+
+An `if` makes a decision. The condition `age < 18` asks whether the value in `age` is less than 18. A condition is either `true` or `false`.
+
+When it is true, Java runs the first braced block. Otherwise, Java runs the `else` block. Only one message is printed.
+
+Try changing 18 to 21. Then add another decision that prints `You are a teenager` when the age is at least 13 and below 20.
+
+## Program 4: A Temperature Table
+
+Open `TemperatureTable.java`. This program adapts the temperature table used near the beginning of *The C Programming Language*.
+
+```java
+for (int fahrenheit = 0; fahrenheit <= 300; fahrenheit += 20) {
+    double celsius = (5.0 / 9.0) * (fahrenheit - 32);
+    System.out.printf("%10d  %7.1f%n", fahrenheit, celsius);
+}
+```
+
+A `for` loop repeats a block. This one:
+
+1. starts `fahrenheit` at 0;
+2. continues while it is at most 300;
+3. adds 20 after each repetition.
+
+`double` is a type for numbers that can have a fractional part. The formula calculates Celsius. The `*`, `/`, `+`, and `-` symbols perform arithmetic.
+
+`printf` prints formatted output. `%d` reserves a place for a whole number, `%.1f` prints a decimal number with one fractional digit, and `%n` ends the line. Depending on your computer's regional settings, the decimal separator may appear as a point or a comma.
+
+Try changing the step from 20 to 10. Then reverse the idea and print a Celsius-to-Fahrenheit table.
+
+## Program 5: Count Text
+
+Open `TextCounter.java`. Counting characters, words, and lines is another classic exercise from *The C Programming Language*. This small Java version counts characters and words in one sentence.
+
+```java
+String sentence = keyboard.nextLine().trim();
+```
+
+This line calls two methods. `nextLine()` reads text. The first dot then lets the program call `trim()` on that text; `trim` removes spaces from its ends. The final text is stored in `sentence`.
+
+```java
+int characters = sentence.length();
+int words = sentence.isEmpty() ? 0 : sentence.split("\\s+").length;
+```
+
+`length()` reports how many characters the string contains. `isEmpty()` asks whether it contains no characters.
+
+The `? :` notation chooses one of two values. If the sentence is empty, `words` becomes 0. Otherwise, `split` separates the text around whitespace and `.length` reports how many pieces are in the resulting array.
+
+Notice that a string uses the method `length()`, while an array uses the member `length` without parentheses. For now, simply follow the examples.
+
+Try adding a message that prints the sentence in uppercase with `sentence.toUpperCase()`.
+
+## Program 6: Guess the Number
+
+Open `GuessTheNumber.java`.
+
+```java
+Random random = new Random();
+int secret = random.nextInt(10) + 1;
+```
+
+The program instantiates a `Random` object. Its `nextInt(10)` method produces a whole number from 0 through 9. Adding 1 changes the range to 1 through 10.
+
+```java
+while (guess != secret) {
+    // read and check another guess
+}
+```
+
+A `while` loop repeats as long as its condition is true. `!=` means “is not equal to.” The loop stops when `guess` equals `secret`.
+
+Inside the loop, `if`, `else if`, and `else` choose among too low, too high, and correct.
+
+The line beginning with `//` is a **comment**. Java ignores comments when running the program. Programmers use them to leave useful notes for human readers.
+
+Try changing the game to choose from 1 through 100. Add a variable named `attempts`, increase it after each guess, and print it when the player wins.
+
+## Program 7: Rocket Countdown
+
+Open `RocketCountdown.java`.
+
+```java
+for (int seconds = 5; seconds >= 1; seconds--) {
+    System.out.println(seconds + "...");
+    Thread.sleep(500);
+}
+```
+
+This loop counts downward. `seconds--` subtracts one after each repetition. `Thread.sleep(500)` pauses for 500 milliseconds, which is half a second.
+
+The `main` line ends with `throws InterruptedException`. `sleep` can be interrupted, so Java requires the program to acknowledge that possibility. Exceptions receive a full introduction later; here the declaration lets the small program compile.
+
+Try starting at 10 or changing 500 to 1000 for a one-second pause.
+
+## Program 8: A Tiny Calculator
+
+Open `TinyCalculator.java`.
+
+The variables `first` and `second` are `double` values. The variable `operation` is a `String` such as `+` or `*`.
+
+```java
+double answer = switch (operation) {
+    case "+" -> first + second;
+    case "-" -> first - second;
+    case "*" -> first * second;
+    case "/" -> first / second;
+    default -> Double.NaN;
+};
+```
+
+A `switch` compares one value with several choices. The matching `case` produces the answer. `default` handles text that is not one of the four supported operations. `Double.NaN` means “not a number.”
+
+Try adding `%`, the remainder operator. For example, `10 % 3` is 1 because 3 fits into 10 three times with 1 left over.
+
+## Program 9: Vote for a Snack
+
+Open `SnackVote.java`.
+
+```java
+String[] snacks = {"popcorn", "chocolate", "apples", "pretzels"};
+```
+
+An **array** holds several values of the same type. This variable is named `snacks`, and `String[]` means “an array of strings.”
+
+```java
+for (String snack : snacks) {
+    System.out.println("- " + snack);
+}
+```
+
+This enhanced `for` loop visits every value. On each repetition, the variable `snack` contains the next string from the array.
+
+```java
+snacks[1]
+```
+
+Square brackets access one position. Array positions begin at 0, so position 1 is the second snack: `chocolate`.
+
+Try adding your favorite snack. Change the vote to another array position and predict the result before running it.
+
+## Program 10: Meet an Object
+
+Open `RobotFriend.java`.
+
+The file contains two classes. `RobotFriend` starts the program. `Robot` describes robot objects.
+
+```java
+Robot helper = new Robot("Bleep", 3);
+```
+
+This statement declares a variable named `helper`. `new Robot("Bleep", 3)` instantiates a Robot object with a name and a number of beeps.
+
+```java
+helper.introduce();
+helper.beep();
+```
+
+The dot operator accesses methods belonging to that object. Each method contains statements that the robot can perform.
+
+The Robot class has two fields:
+
+```java
+String name;
+int beeps;
+```
+
+A **field** is a variable that belongs to an object. Each Robot object gets its own name and beep count.
+
+```java
+Robot(String name, int beeps) {
+    this.name = name;
+    this.beeps = beeps;
+}
+```
+
+This special block is a **constructor**. It runs when `new Robot(...)` creates an object. `this.name` means the field belonging to this object. The plain `name` means the value received by the constructor.
+
+Try creating a second Robot with a different name. Add a `dance()` method that prints three dance moves, then call it with `helper.dance()`.
 
 ## Reading the Example
 
-Read `JavaProgramExample.java` from the outside inward, then trace `main` from top to bottom:
+Use this simple routine whenever you open one of the programs:
 
-1. `public class JavaProgramExample` declares a public top-level class, so the source filename must be `JavaProgramExample.java`.
-2. `public static void main(String[] arguments)` declares the entry point recognized by the launcher.
-3. The first `println` writes the fixed text `Java source compiled and executed`.
-4. The launcher creates the `arguments` array from text after the class name. With `java JavaProgramExample first second`, its elements are `"first"` and `"second"`.
-5. `arguments.length` evaluates to `2`. String concatenation builds `Arguments received: 2`, and the second `println` writes it.
+1. Find the filename and matching `public class` name.
+2. Find `main`; execution begins there.
+3. Read statements from top to bottom.
+4. Write down each variable's type, name, and current value.
+5. When you see `new`, identify the object being instantiated.
+6. When you see `.`, identify the member being accessed.
+7. When you see an `if` or `switch`, determine which path is selected.
+8. When you see a loop, determine what changes each time.
+9. When you see a method call, jump to that method if it is in the file.
+10. Predict the output, then compile and run the program.
 
-No object of `JavaProgramExample` is created because `main` is `static`. With no command-line values, the same statements run, but `arguments.length` is `0`.
+Do not worry when a library method such as `nextLine` has code you cannot see here. Its name, input, and result are enough for this tour.
 
-The example uses documentation comments for API purpose and the parameter contract. Java also supports `//` line comments and `/* ... */` block comments. Comments are treated as whitespace during compilation: they do not execute or appear as ordinary bytecode.
+## First Mental Model
 
-## Source-File Structure
+A Java program is made from classes. Running a simple class starts its `main` method. Statements perform actions and normally run from top to bottom.
 
-A typical source file can contain, in this order, an optional `package` declaration, zero or more `import` declarations, and one or more type declarations. The unnamed package lets you compile this example with one command. Use named packages for production code; Units 32 and 41 explain how packages and modules affect visibility.
+Variables give names to values. Types tell Java what kind of values they can hold. Conditions choose statements, loops repeat statements, methods name reusable actions, and arrays hold groups of values.
 
-The file declares `public class JavaProgramExample`. A public top-level class must have the same name as its source file, including capitalization: `JavaProgramExample.java`. Java is case-sensitive, so `javaprogramexample` is a different name. A source file may also contain non-public top-level types. Nested helper types can keep closely related code together.
+A class describes a kind of object. `new` instantiates an object from a class. The dot operator accesses a member of a class or object, such as a field or method.
 
-Start with the simplest legal file:
+## Glossary
 
-```java
-public class Hello {
-   public static void main(String[] arguments) {
-      System.out.println("Hello");
-   }
-}
+| Word | Meaning for now |
+|---|---|
+| program | instructions that make a computer perform a task |
+| source file | a text file containing Java code, ending in `.java` |
+| compile | check and translate source code into JVM instructions |
+| class | a named group of code and a description of objects |
+| object | a particular value created from a class |
+| instantiate | create an object, commonly with `new` |
+| variable | a name that holds or refers to a value |
+| type | a description of the values a variable may hold |
+| string | text, represented by `String` |
+| statement | an instruction, usually ending in `;` |
+| expression | code that produces a value |
+| method | a named action that can be called |
+| field | a variable belonging to an object or class |
+| argument | a value supplied inside a method call's parentheses |
+| condition | an expression whose result is `true` or `false` |
+| loop | code that repeats |
+| array | a fixed-size sequence of values |
+| import | a declaration that makes a library class available by its short name |
+| comment | a note for people that Java does not execute |
+
+## What You Have Seen
+
+You have already touched much of Java's basic shape:
+
+```text
+input -> variables -> calculations and decisions -> output
 ```
 
-Save it as `Hello.java`. Compiling it creates `Hello.class`; launching `Hello` invokes `main`. The source filename matters because `Hello` is public. If the top-level class were package-private, a different filename could compile, but matching the filename to the primary class remains the clearest convention.
+You also saw this object-oriented shape:
 
-## Packages and Imports
-
-A package gives a type a qualified name. In this example, the qualified class name is `training.launch.Hello`:
-
-```java
-package training.launch;
-
-import java.util.List;
-
-public class Hello {
-   List<String> messages = List.of("Hello");
-}
+```text
+class -> new object -> dot operator -> field or method
 ```
 
-The package declaration must be the first non-comment declaration. Imports follow it and precede type declarations. `java.lang` types such as `String` are imported automatically. Types in the same package need no import. An import makes a short type name available; it does not copy code into the source file.
-
-An on-demand import such as `import java.util.*;` imports accessible types in exactly that package, not in subpackages. Two accessible types with the same simple name can make a use ambiguous. Resolve ambiguity by writing a qualified name such as `java.util.Date`. Unit 32 develops static imports and package access rules further.
-
-Package names must match the class-file path used by the launcher. From a directory containing `Hello.java`, compile and launch the packaged class with:
-
-```sh
-javac -d out Hello.java
-java -cp out training.launch.Hello
-```
-
-The `-d out` option makes `javac` create `out/training/launch/Hello.class`. The launcher receives the qualified class name, not a filesystem path.
-
-## The Entry Point
-
-The conventional launcher entry point is `public static void main(String[] arguments)`. `public` lets the launcher invoke it. `static` means the JVM does not first need an object instance. `void` means the method does not return a value. The parameter receives command-line arguments as an array of strings; the parameter name is arbitrary, so `arguments` works exactly as `args` would.
-
-`System.out` is the standard output stream. Calling `println` writes text and then a platform line separator. The second line reads `arguments.length`, which is the number of arguments, not the number of characters in an argument. Try `java JavaProgramExample one two` after compiling and predict the changed output.
-
-The launcher recognizes `String[]` and the equivalent varargs form `String...`. The parameter name can be any legal identifier. Additional modifiers such as `final` are allowed, and the order of modifiers can vary. These signatures can serve as launcher entry points:
-
-```java
-public static void main(String[] values) { }
-static public final void main(String... values) { }
-```
-
-The method must still be `public`, `static`, named `main`, return `void`, and receive exactly one `String[]` parameter. An overloaded `main()` with no parameters is an ordinary method; the launcher does not select it as the entry point. A class can declare both forms, but the standard entry point must call the overload explicitly if it should run.
-
-Command-line arguments never make the array itself null. With no arguments, its length is zero. Accessing `arguments[0]` without first checking the length compiles but can throw `ArrayIndexOutOfBoundsException` at runtime.
-
-## Compare Source and Launch Modes
-
-| Workflow | Command | Persistent class file | Best fit |
-| --- | --- | --- | --- |
-| Compile, then launch | `javac JavaProgramExample.java` followed by `java JavaProgramExample` | Yes | Repeated runs, multiple source files, and explicit build checks. |
-| Source-file mode | `java JavaProgramExample.java` | No class file beside the source | A quick run of a simple source file. |
-| Packaged output | `javac -d out Hello.java` followed by `java -cp out training.launch.Hello` | Yes, under the package path | Named packages and controlled build output. |
-
-## Compiled Mode and Source-File Mode
-
-The two-step workflow compiles and then launches a class:
-
-```sh
-javac JavaProgramExample.java
-java JavaProgramExample
-```
-
-Java can also launch a source file directly:
-
-```sh
-java JavaProgramExample.java
-```
-
-In source-file mode, the launcher compiles the source in memory and runs its first top-level class. Do not include `.java` when launching a previously compiled class, and do not include `.class` in either launch form. Use the ordinary two-step workflow when you need reusable class files, multiple compilation units, explicit output directories, or a separate compilation check.
-
-## Boundary and Failure Cases
-
-Compilation checks syntax, names, type rules, access rules, and many control-flow constraints. A syntax error prevents a class file from being generated. Runtime failures occur after successful compilation: for example, a missing class can cause a launcher error, and dereferencing a null reference can cause `NullPointerException`. Keep these categories separate when reading an exam question. A program can compile even when it will fail at runtime.
-
-Add launch failures as a third category. If `javac` succeeds but `java` cannot find the named class, inspect the qualified class name and classpath before changing Java statements. If the launcher finds the class but no valid `main` method, repair the entry-point declaration. Only after `main` begins should you trace runtime state and exceptions.
-
-| Phase | Typical evidence | First check |
-| --- | --- | --- |
-| Compilation | `javac` reports a source line and language error. | Syntax, types, access, and declarations. |
-| Launch | The JVM cannot find the class or a valid `main`. | Classpath, package-qualified name, and signature. |
-| Execution | Program output begins, then an exception occurs. | Values, branches, calls, and exception stack trace. |
-
-### Character Encoding
-
-Use UTF-8 when source contains non-ASCII characters so the editor and compiler decode the same bytes. This preserves comments, Javadoc, and string literals across platforms.
-
-Unreadable multi-character punctuation sequences or a replacement-character symbol indicate that text was decoded with the wrong encoding, often UTF-8 bytes interpreted as Windows-1252. They are not Java syntax. Use an editor's encoding indicator to reopen the file as UTF-8, then save it as UTF-8. `javac` ignores comment content as executable behavior, but corrupted comments become difficult to read and corrupted string literals can change program output.
-
-### Comments and Documentation
-
-Read `main` from top to bottom unless a call, branch, loop, exception, or concurrent task changes the path. Braces show which statements belong to the class and method. For data flow, start with a literal, parameter, field, collection, or API result; follow assignments, transformations, and method arguments until the value is printed, returned, stored, or discarded.
-
-Java has three comment forms. A line comment starts with `//` and ends at the line break. A traditional block comment begins with `/*` and ends with `*/`; it can span lines but cannot nest. A documentation comment begins with `/**` and ends with `*/`. The `javadoc` tool reads documentation comments attached to declarations and can generate API documentation. Tags such as `@param`, `@return`, `@throws`, and inline tags such as `{@code value}` describe an API contract. A Javadoc comment is still source text rather than executable code.
-
-The compiler treats comments as whitespace while tokenizing source: comments do not execute, allocate objects, affect control flow, or appear in ordinary bytecode. They can still affect meaning indirectly when they separate tokens; for example, `int/* explanation */count` is read as `int count`. Do not put `*/` inside a block or Javadoc comment, because it closes the comment. Use comments to explain intent, ordering, ownership, invariants, or a non-obvious rule; restating `count = count + 1` as "increments count" adds little value.
-
-In `JavaProgramExample`, execution starts in `main`, prints the fixed status text, reads `arguments.length`, and prints that derived count. The Javadoc describes the public API boundary. Add comments when they explain intent, ownership, invariants, or a non-obvious rule; avoid narrating statements whose meaning is already clear.
-
-## Exam-Level Combinations
-
-Exam questions often combine rules from different phases. Analyze them in this order:
-
-1. Check declaration order, imports, public type names, syntax, and types. Stop if compilation fails.
-2. If compilation succeeds, determine the generated package path and the qualified class name required by the launcher.
-3. Check for a valid `public static void main(String[] or String...)` entry point.
-4. Only then trace argument values, output, and possible runtime exceptions.
-
-Suppose `Hello.java` declares `package training; public class Hello` with a valid `main`. The command `javac -d out Hello.java` can succeed, while `java -cp out Hello` fails to launch because the class is named `training.Hello`. Changing Java statements cannot repair that launch command. Similarly, `public void main(String[] values)` compiles as an instance method but is not a launcher entry point.
-
-Imports add another compile-time layer. If both `java.util.Date` and `java.sql.Date` are imported by single-type imports, referring to `Date` is ambiguous and compilation fails before classpath or `main` rules matter.
-
-## Practical Design Tradeoffs
-
-Use the unnamed package for tiny, isolated exercises because it keeps the first command short. Use named packages in maintained applications because they prevent naming collisions and express ownership. Keep one public top-level type per source file even when extra package-private types would be legal; predictable filenames make navigation and tooling easier.
-
-Compiled mode separates build failures from launch failures and produces reusable class files, so it is the normal choice for projects and automated builds. Source-file mode reduces ceremony for experiments but hides the compilation step and is a poor fit for multi-file applications. Prefer explicit output directories such as `out` over scattering generated `.class` files among source files.
-
-Keep `main` thin in larger programs: parse startup inputs, construct collaborators, invoke application behavior, and report failures. Business logic placed directly in `main` is harder to reuse and test.
-
-## Exam Traps
-
-- `java Program.java` is source-file mode; these lessons demonstrate the ordinary `javac` then `java` flow.
-- The public class/file-name rule applies to public top-level classes, not nested classes.
-- `main` can receive zero arguments; `arguments` is then a non-null empty array.
-- The classpath identifies where the launcher searches for compiled classes.
-- `String... arguments` and `String[] arguments` declare the same parameter type for `main`.
-- An overloaded zero-argument `main()` is not a launcher entry point.
-- `import some.package.*` does not import types from subpackages.
-- `default` package code cannot be imported by code in a named package.
-- A launcher "class not found" message is not a Java compilation error.
-
-## Quiz
-
-1. Which command runs a compiled `Hello.class` whose class is named `Hello`? 
-
-   - [ ] A. `java Hello.class` 
-   - [ ] B. `java Hello.java` 
-   - [ ] C. `java Hello` 
-   - [ ] D. `javac Hello`
-
-<details>
-<summary>Show answer</summary>
-
-C. The launcher receives the class name without a file suffix.
-
-[Read more](#compiled-mode-and-source-file-mode)
-
-</details>
-
-<br>
-
-2. Choose two. A standard Java launcher entry point is 
-
-   - [ ] A. `public static void main(String[] values)`, 
-   - [ ] B. `private static void main(String[] values)`, 
-   - [ ] C. allowed to receive zero arguments at runtime, 
-   - [ ] D. required to return `int`
-
-<details>
-<summary>Show answer</summary>
-
-
-A and C.
-
-[Read more](#the-entry-point)
-
-</details>
-
-<br>
-
-3. A file named `Example.java` declares `public class Program {}`. What happens when compiling it? 
-
-   - [ ] A. it compiles 
-   - [ ] B. a file-name/class-name compilation error 
-   - [ ] C. a runtime error 
-   - [ ] D. it creates `Example.class`
-
-<details>
-<summary>Show answer</summary>
-
-B.
-
-[Read more](#source-file-structure)
-
-</details>
-
-<br>
-
-4. What does `java JavaProgramExample one two three` pass to `main`?
-
-   - [ ] A. One string containing spaces
-   - [ ] B. A three-element `String[]`
-   - [ ] C. A null array
-   - [ ] D. Three integer values
-
-<details>
-<summary>Show answer</summary>
-
-B. Each command-line value becomes one string element, so `arguments.length` is `3`.
-
-[Read more](#the-entry-point)
-
-</details>
-
-<br>
-
-5. Which declaration is also a valid launcher entry point?
-
-   - [ ] A. `static public final void main(String... input)`
-   - [ ] B. `public void main(String[] input)`
-   - [ ] C. `public static int main(String[] input)`
-   - [ ] D. `public static void main()`
-
-<details>
-<summary>Show answer</summary>
-
-A. Modifier order may vary, `final` is allowed, and `String...` has the required `String[]` parameter type.
-
-[Read more](#the-entry-point)
-
-</details>
-
-<br>
-
-6. `javac -d out Hello.java` creates `out/training/launch/Hello.class`. Which command launches it?
-
-   - [ ] A. `java -cp out Hello`
-   - [ ] B. `java -cp out training/launch/Hello.class`
-   - [ ] C. `java -cp out training.launch.Hello`
-   - [ ] D. `java out.training.launch.Hello`
-
-<details>
-<summary>Show answer</summary>
-
-C. The launcher needs the classpath root and the package-qualified class name.
-
-[Read more](#packages-and-imports)
-
-</details>
-
-<br>
-
-7. Which statement about `import java.util.*;` is correct?
-
-   - [ ] A. It imports all `java.util` subpackages.
-   - [ ] B. It imports accessible types directly in `java.util`.
-   - [ ] C. It copies library bytecode into the source file.
-   - [ ] D. It automatically imports `java.sql.Date`.
-
-<details>
-<summary>Show answer</summary>
-
-B. An on-demand import covers accessible types in that package, not its subpackages.
-
-[Read more](#packages-and-imports)
-
-</details>
-
-<br>
-
-8. Compilation succeeds, but Java reports that it cannot find or load the main class. Which phase failed first?
-
-   - [ ] A. Source tokenization
-   - [ ] B. Compilation
-   - [ ] C. Launch
-   - [ ] D. Execution inside `main`
-
-<details>
-<summary>Show answer</summary>
-
-C. Check the classpath and qualified class name before tracing program statements.
-
-[Read more](#boundary-and-failure-cases)
-
-</details>
-
-<br>
-
-9. What happens when a valid `main` evaluates `arguments[0]` after the program is launched with no arguments?
-
-   - [ ] A. Compilation fails.
-   - [ ] B. The launcher passes null.
-   - [ ] C. It evaluates to an empty string.
-   - [ ] D. Execution can throw `ArrayIndexOutOfBoundsException`.
-
-<details>
-<summary>Show answer</summary>
-
-D. The array is non-null but has length zero, so index `0` is outside its bounds.
-
-[Read more](#the-entry-point)
-
-</details>
-
-<br>
-
-10. A source file imports both `java.util.Date` and `java.sql.Date`, then declares `Date value;`. What is the result?
-
-   - [ ] A. `java.util.Date` wins because it appears first.
-   - [ ] B. `java.sql.Date` wins because it is more specific.
-   - [ ] C. Compilation fails because the simple name is ambiguous.
-   - [ ] D. Launch fails because `Date` is absent from the classpath.
-
-<details>
-<summary>Show answer</summary>
-
-C. Use one import and a qualified name for the other type, or qualify the ambiguous use directly.
-
-[Read more](#packages-and-imports)
-
-</details>
+You are not expected to reproduce all ten programs from memory. You should now be able to open a small Java file, find where it starts, recognize a few values and variables, and make a modest change without every symbol feeling unfamiliar.
 
 ## Debugging
 
-Each snippet is intentionally wrong. Put it in a scratch file, compile it, read the first compiler message, and then make the smallest repair.
+When a program does not work, first decide where it failed:
 
-### Missing Semicolon
+- **Compile error:** `javac` could not understand or approve the source. Start with its first message and line number.
+- **Launch error:** `java` could not find the class. Check the spelling and omit `.java` and `.class`.
+- **Runtime error:** the program started and then failed. Read the exception name and the first line mentioning your source file.
+- **Wrong result:** the program ran, but your variables, formula, condition, or loop did not express what you intended.
+
+Common first mistakes:
 
 ```java
-int count = 1
-System.out.println(count);
+System.out.println("Hello") // missing semicolon
+String name = "Ada;        // missing closing quote
+if age < 18 {              // condition needs parentheses
+int age = "eighteen";      // text does not fit in an int
 ```
 
-Add `;` after `1`. Java uses semicolons to end most statements.
-
-### Incompatible Types
+The repaired versions are:
 
 ```java
-int count = "one";
-```
-
-Use `String count = "one";` or assign an integer such as `1`.
-
-### Out-of-Scope Local
-
-```java
-if (true) {
-	String message = "inside";
+System.out.println("Hello");
+String name = "Ada";
+int age = 18;
+if (age < 18) {
+    System.out.println("Under age");
 }
-System.out.println(message);
 ```
 
-Declare `message` outside the block when later code needs it.
-
-### Bad Import
-
-```java
-import java.util.ArrayListt;
-```
-
-Use the exact type name `java.util.ArrayList`.
-
-If `javac` is not found, return to Unit 00. If Java says it cannot find `JavaProgramExample`, compile first, run the class name without `.java` or `.class`, and make sure the terminal is in this unit directory. If behavior seems unchanged after editing, run `javac JavaProgramExample.java` again; it overwrites the previous class file.
+If keyboard input fails, enter the kind of value requested. `nextInt()` needs a whole number and `nextDouble()` needs a number. If a loop never stops, press `Ctrl+C`, then inspect its condition and the value that should change.
 
 ## Practice Lab
 
-**Challenge:** First run the example with zero and three arguments, then print the first argument only when it exists. Next, place a copy in package `training.launch`, compile it with `-d out`, and launch it by qualified name. Finally, compare compiled mode with source-file mode. **Verify:** zero arguments does not throw, the packaged class appears under the matching output path, and you can classify a bad import, bad classpath, bad `main` signature, and out-of-range argument access by phase.
+Choose any three tour programs and personalize them.
 
-**Deliverable:** A modified, independently compiling version of this unit's example that demonstrates the requested behavior.
+1. Change at least one printed message.
+2. Add one variable and use its value.
+3. Change or add one decision, loop, method, or object.
+4. Predict what your change will do.
+5. Compile and run after each small change.
 
-**Requirements:** Write the expected result first. Make one change at a time, compile after each change, and record the actual output or compiler error.
+For a larger challenge, create `SillyStory.java`. Ask for a name, a place, a food, and a whole number. Print a short story that uses those variables. Use an `if` to react to the number, a loop to repeat a funny sound, and a small `StoryCharacter` class instantiated with `new`. Call one of its methods with the dot operator.

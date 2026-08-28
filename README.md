@@ -26,8 +26,8 @@ Choose a unit below and begin with its explanation and example.
 
 0. [Installing Oracle JDK 21](00-installing-java/unit-00.md)  
    [Goal](00-installing-java/unit-00.md#goal) | [Run](00-installing-java/unit-00.md#run-this-unit-independently) | [Reading](00-installing-java/unit-00.md#reading-the-example) | [Mental Model](00-installing-java/unit-00.md#first-mental-model) | [Glossary](00-installing-java/unit-00.md#glossary) | [Exam Traps](00-installing-java/unit-00.md#exam-traps) | [Quiz](00-installing-java/unit-00.md#quiz) | [Debugging](00-installing-java/unit-00.md#debugging) | [Practice Lab](00-installing-java/unit-00.md#practice-lab)
-1. [Java Source Files and `main`](01-java-source-and-main/unit-01.md)  
-   [Goal](01-java-source-and-main/unit-01.md#goal) | [Run](01-java-source-and-main/unit-01.md#run-this-unit-independently) | [Reading](01-java-source-and-main/unit-01.md#reading-the-example) | [Mental Model](01-java-source-and-main/unit-01.md#first-mental-model) | [Glossary](01-java-source-and-main/unit-01.md#glossary) | [Exam Traps](01-java-source-and-main/unit-01.md#exam-traps) | [Quiz](01-java-source-and-main/unit-01.md#quiz) | [Debugging](01-java-source-and-main/unit-01.md#debugging) | [Practice Lab](01-java-source-and-main/unit-01.md#practice-lab)
+1. [A Tour of the Java Language](01-java-source-and-main/unit-01.md)
+	[Goal](01-java-source-and-main/unit-01.md#goal) | [Programs](01-java-source-and-main/unit-01.md#the-ten-programs) | [Run](01-java-source-and-main/unit-01.md#run-this-unit-independently) | [Basics](01-java-source-and-main/unit-01.md#before-the-tour-reading-basic-java) | [Reading](01-java-source-and-main/unit-01.md#reading-the-example) | [Mental Model](01-java-source-and-main/unit-01.md#first-mental-model) | [Glossary](01-java-source-and-main/unit-01.md#glossary) | [Debugging](01-java-source-and-main/unit-01.md#debugging) | [Practice Lab](01-java-source-and-main/unit-01.md#practice-lab)
 2. [Values and Primitive Types](02-values-and-primitive-types/unit-02.md)  
    [Goal](02-values-and-primitive-types/unit-02.md#goal) | [Run](02-values-and-primitive-types/unit-02.md#run-this-unit-independently) | [Reading](02-values-and-primitive-types/unit-02.md#reading-the-example) | [Mental Model](02-values-and-primitive-types/unit-02.md#first-mental-model) | [Glossary](02-values-and-primitive-types/unit-02.md#glossary) | [Exam Traps](02-values-and-primitive-types/unit-02.md#exam-traps) | [Quiz](02-values-and-primitive-types/unit-02.md#quiz) | [Debugging](02-values-and-primitive-types/unit-02.md#debugging) | [Practice Lab](02-values-and-primitive-types/unit-02.md#practice-lab)
 3. [Strings, Text Blocks, and Wrappers](03-strings-text-blocks-and-wrappers/unit-03.md)  
@@ -115,12 +115,12 @@ Choose a unit below and begin with its explanation and example.
 
 ## Run One Unit
 
-Unit 00 is documentation-only. Most units have one independently compilable Java example. Units 40 and 41 use real module source trees, and each unit's Run section gives its exact commands.
+Unit 00 is documentation-only. Unit 01 starts with ten independently runnable programs; later units develop focused examples in more depth. Units 40 and 41 use real module source trees, and each unit's Run section gives its exact commands.
 
 ```sh
 cd 01-java-source-and-main
-javac JavaProgramExample.java
-java JavaProgramExample
+javac *.java
+java HelloWorld
 ```
 
 All examples use Java 21 and only JDK APIs except Unit 43, Ecommerce. It combines an H2 database, JDBC transactions, a backend API built with the JDK HTTP server, a pure HTML/CSS/JavaScript frontend, SQL instruction, UML architecture views, and the source-built `springboot-mini.jar` and `jpa-mini.jar`.
