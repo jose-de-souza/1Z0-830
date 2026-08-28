@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Exception Basics
 
 ## Goal

@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # A Tour of the Java Language
 
 ## Goal

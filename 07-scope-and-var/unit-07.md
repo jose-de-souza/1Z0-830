@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Scope and `var`
 
 ## Goal

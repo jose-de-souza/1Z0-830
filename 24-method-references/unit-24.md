@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Method References
 
 ## Goal

@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Object Lifecycle, Nested Types, Enums, and Object Contracts
 
 ## Goal

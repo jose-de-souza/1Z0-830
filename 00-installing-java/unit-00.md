@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Installing Oracle JDK 21
 
 ## Goal

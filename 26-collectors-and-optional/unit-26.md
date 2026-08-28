@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Collectors and Optional
 
 ## Goal

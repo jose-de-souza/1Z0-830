@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Paths, Files, Attributes, and Traversal
 
 ## Goal

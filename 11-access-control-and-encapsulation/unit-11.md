@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Access Control and Encapsulation
 
 ## Goal

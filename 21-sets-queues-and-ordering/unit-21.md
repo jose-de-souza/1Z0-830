@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Sets, Queues, and Ordering
 
 ## Goal

@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Inheritance and Polymorphism
 
 ## Goal

@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Loops, Labels, and Assertions
 
 ## Goal

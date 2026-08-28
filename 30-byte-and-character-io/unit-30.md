@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Byte and Character I/O
 
 ## Goal

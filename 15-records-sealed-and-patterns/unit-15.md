@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Records, Sealed Types, and Patterns
 
 ## Goal

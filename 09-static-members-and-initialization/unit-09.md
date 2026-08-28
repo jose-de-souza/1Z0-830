@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Static Members and Initialization
 
 ## Goal

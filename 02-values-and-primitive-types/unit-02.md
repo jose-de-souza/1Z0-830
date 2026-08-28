@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Values and Primitive Types
 
 ## Goal

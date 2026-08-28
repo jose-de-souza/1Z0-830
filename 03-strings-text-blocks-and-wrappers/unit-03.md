@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Strings, Text Blocks, and Wrappers
 
 ## Goal

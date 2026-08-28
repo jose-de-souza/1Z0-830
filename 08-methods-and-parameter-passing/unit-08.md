@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Methods and Parameter Passing
 
 ## Goal

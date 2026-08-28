@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Deques and Wildcard Generics
 
 ## Goal

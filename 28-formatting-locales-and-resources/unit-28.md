@@ -1,3 +1,5 @@
+[Index](../README.md)
+
 # Formatting, Locales, and Resource Bundles
 
 ## Goal
