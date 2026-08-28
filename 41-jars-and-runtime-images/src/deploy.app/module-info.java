@@ -1,3 +1,3 @@
 module deploy.app {
-    exports deploy.app;
+    requires shipping.rules;
 }
