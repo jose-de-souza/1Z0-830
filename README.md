@@ -6,18 +6,19 @@ Use these explanations, runnable examples, exam-style questions, debugging guide
 
 Start with Unit 00 and continue in this order so each topic builds on concepts you have already practiced:
 
-1. **Tooling and expressions:** Units 00-04, then Unit 36
+1. **Tooling and expressions:** Units 00-04, then Unit 35
 2. **Flow, scope, methods, and classes:** Units 05-15
-3. **Completed object model:** Unit 37
+3. **Completed object model:** Unit 36
 4. **Exceptions and collections:** Units 16-22
-5. **Deques and advanced generics:** Unit 38
+5. **Deques and advanced generics:** Unit 37
 6. **Lambdas and core streams:** Units 23-26
-7. **Advanced and parallel streams:** Unit 39
+7. **Advanced and parallel streams:** Unit 38
 8. **Date-time, localization, and I/O:** Units 27-31
-9. **Annotations and logging:** Unit 40
-10. **Modules and deployment:** Unit 32, then Units 41-42
-11. **Concurrency and JDBC:** Units 33-35
-12. **Mixed Java questions:** Unit 43
+9. **Annotations and logging:** Unit 39
+10. **Modules and deployment:** Unit 32, then Units 40-41
+11. **Concurrency:** Units 33-34
+12. **Mixed Java questions:** Unit 42
+13. **Complete database-backed system:** Unit 43
 
 ## Learning Path
 
@@ -93,28 +94,28 @@ Choose a unit below and begin with its explanation and example.
 	[Goal](33-executors-and-synchronization/unit-33.md#goal) | [Run](33-executors-and-synchronization/unit-33.md#run-this-unit-independently) | [Reading](33-executors-and-synchronization/unit-33.md#reading-the-example) | [Mental Model](33-executors-and-synchronization/unit-33.md#first-mental-model) | [Glossary](33-executors-and-synchronization/unit-33.md#glossary) | [Exam Traps](33-executors-and-synchronization/unit-33.md#exam-traps) | [Quiz](33-executors-and-synchronization/unit-33.md#quiz) | [Debugging](33-executors-and-synchronization/unit-33.md#debugging) | [Practice Lab](33-executors-and-synchronization/unit-33.md#practice-lab)
 34. [Threads and Virtual Threads](34-threads-and-virtual-threads/unit-34.md)  
 	[Goal](34-threads-and-virtual-threads/unit-34.md#goal) | [Run](34-threads-and-virtual-threads/unit-34.md#run-this-unit-independently) | [Reading](34-threads-and-virtual-threads/unit-34.md#reading-the-example) | [Mental Model](34-threads-and-virtual-threads/unit-34.md#first-mental-model) | [Glossary](34-threads-and-virtual-threads/unit-34.md#glossary) | [Exam Traps](34-threads-and-virtual-threads/unit-34.md#exam-traps) | [Quiz](34-threads-and-virtual-threads/unit-34.md#quiz) | [Debugging](34-threads-and-virtual-threads/unit-34.md#debugging) | [Practice Lab](34-threads-and-virtual-threads/unit-34.md#practice-lab)
-35. [JDBC and Transactions](35-jdbc-and-transactions/unit-35.md)  
-	[Goal](35-jdbc-and-transactions/unit-35.md#goal) | [Run](35-jdbc-and-transactions/unit-35.md#run-this-unit-independently) | [Reading](35-jdbc-and-transactions/unit-35.md#reading-the-example) | [Mental Model](35-jdbc-and-transactions/unit-35.md#first-mental-model) | [Glossary](35-jdbc-and-transactions/unit-35.md#glossary) | [Exam Traps](35-jdbc-and-transactions/unit-35.md#exam-traps) | [Quiz](35-jdbc-and-transactions/unit-35.md#quiz) | [Debugging](35-jdbc-and-transactions/unit-35.md#debugging) | [Practice Lab](35-jdbc-and-transactions/unit-35.md#practice-lab)
-36. [Math, StringBuilder, and Expression Precedence](36-math-stringbuilder-and-precedence/unit-36.md)  
-	[Goal](36-math-stringbuilder-and-precedence/unit-36.md#goal) | [Run](36-math-stringbuilder-and-precedence/unit-36.md#run-this-unit-independently) | [Reading](36-math-stringbuilder-and-precedence/unit-36.md#reading-the-example) | [Mental Model](36-math-stringbuilder-and-precedence/unit-36.md#first-mental-model) | [Glossary](36-math-stringbuilder-and-precedence/unit-36.md#glossary) | [Exam Traps](36-math-stringbuilder-and-precedence/unit-36.md#exam-traps) | [Quiz](36-math-stringbuilder-and-precedence/unit-36.md#quiz) | [Debugging](36-math-stringbuilder-and-precedence/unit-36.md#debugging) | [Practice Lab](36-math-stringbuilder-and-precedence/unit-36.md#practice-lab)
-37. [Object Lifecycle, Nested Types, Enums, and Object Contracts](37-object-lifecycle-nested-types-and-enums/unit-37.md)  
-	[Goal](37-object-lifecycle-nested-types-and-enums/unit-37.md#goal) | [Run](37-object-lifecycle-nested-types-and-enums/unit-37.md#run-this-unit-independently) | [Reading](37-object-lifecycle-nested-types-and-enums/unit-37.md#reading-the-example) | [Mental Model](37-object-lifecycle-nested-types-and-enums/unit-37.md#first-mental-model) | [Glossary](37-object-lifecycle-nested-types-and-enums/unit-37.md#glossary) | [Exam Traps](37-object-lifecycle-nested-types-and-enums/unit-37.md#exam-traps) | [Quiz](37-object-lifecycle-nested-types-and-enums/unit-37.md#quiz) | [Debugging](37-object-lifecycle-nested-types-and-enums/unit-37.md#debugging) | [Practice Lab](37-object-lifecycle-nested-types-and-enums/unit-37.md#practice-lab)
-38. [Deques and Wildcard Generics](38-deques-and-wildcard-generics/unit-38.md)  
-	[Goal](38-deques-and-wildcard-generics/unit-38.md#goal) | [Run](38-deques-and-wildcard-generics/unit-38.md#run-this-unit-independently) | [Reading](38-deques-and-wildcard-generics/unit-38.md#reading-the-example) | [Mental Model](38-deques-and-wildcard-generics/unit-38.md#first-mental-model) | [Glossary](38-deques-and-wildcard-generics/unit-38.md#glossary) | [Exam Traps](38-deques-and-wildcard-generics/unit-38.md#exam-traps) | [Quiz](38-deques-and-wildcard-generics/unit-38.md#quiz) | [Debugging](38-deques-and-wildcard-generics/unit-38.md#debugging) | [Practice Lab](38-deques-and-wildcard-generics/unit-38.md#practice-lab)
-39. [Advanced Streams and Parallel Processing](39-advanced-streams-and-parallel-processing/unit-39.md)  
-	[Goal](39-advanced-streams-and-parallel-processing/unit-39.md#goal) | [Run](39-advanced-streams-and-parallel-processing/unit-39.md#run-this-unit-independently) | [Reading](39-advanced-streams-and-parallel-processing/unit-39.md#reading-the-example) | [Mental Model](39-advanced-streams-and-parallel-processing/unit-39.md#first-mental-model) | [Glossary](39-advanced-streams-and-parallel-processing/unit-39.md#glossary) | [Exam Traps](39-advanced-streams-and-parallel-processing/unit-39.md#exam-traps) | [Quiz](39-advanced-streams-and-parallel-processing/unit-39.md#quiz) | [Debugging](39-advanced-streams-and-parallel-processing/unit-39.md#debugging) | [Practice Lab](39-advanced-streams-and-parallel-processing/unit-39.md#practice-lab)
-40. [Annotations and Java Logging](40-annotations-and-logging/unit-40.md)  
-	[Goal](40-annotations-and-logging/unit-40.md#goal) | [Run](40-annotations-and-logging/unit-40.md#run-this-unit-independently) | [Reading](40-annotations-and-logging/unit-40.md#reading-the-example) | [Mental Model](40-annotations-and-logging/unit-40.md#first-mental-model) | [Glossary](40-annotations-and-logging/unit-40.md#glossary) | [Exam Traps](40-annotations-and-logging/unit-40.md#exam-traps) | [Quiz](40-annotations-and-logging/unit-40.md#quiz) | [Debugging](40-annotations-and-logging/unit-40.md#debugging) | [Practice Lab](40-annotations-and-logging/unit-40.md#practice-lab)
-41. [JPMS Services and Reflective Access](41-jpms-services-and-reflection/unit-41.md)  
-	[Goal](41-jpms-services-and-reflection/unit-41.md#goal) | [Run](41-jpms-services-and-reflection/unit-41.md#run-this-unit-independently) | [Reading](41-jpms-services-and-reflection/unit-41.md#reading-the-example) | [Mental Model](41-jpms-services-and-reflection/unit-41.md#first-mental-model) | [Glossary](41-jpms-services-and-reflection/unit-41.md#glossary) | [Exam Traps](41-jpms-services-and-reflection/unit-41.md#exam-traps) | [Quiz](41-jpms-services-and-reflection/unit-41.md#quiz) | [Debugging](41-jpms-services-and-reflection/unit-41.md#debugging) | [Practice Lab](41-jpms-services-and-reflection/unit-41.md#practice-lab)
-42. [JARs, Module Paths, and Runtime Images](42-jars-and-runtime-images/unit-42.md)  
-	[Goal](42-jars-and-runtime-images/unit-42.md#goal) | [Run](42-jars-and-runtime-images/unit-42.md#run-this-unit-independently) | [Reading](42-jars-and-runtime-images/unit-42.md#reading-the-example) | [Mental Model](42-jars-and-runtime-images/unit-42.md#first-mental-model) | [Glossary](42-jars-and-runtime-images/unit-42.md#glossary) | [Exam Traps](42-jars-and-runtime-images/unit-42.md#exam-traps) | [Quiz](42-jars-and-runtime-images/unit-42.md#quiz) | [Debugging](42-jars-and-runtime-images/unit-42.md#debugging) | [Practice Lab](42-jars-and-runtime-images/unit-42.md#practice-lab)
-43. [Reading Java Code Questions](43-exam-conventions-and-objective-drills/unit-43.md)  
-	[Goal](43-exam-conventions-and-objective-drills/unit-43.md#goal) | [Run](43-exam-conventions-and-objective-drills/unit-43.md#run-this-unit-independently) | [Reading](43-exam-conventions-and-objective-drills/unit-43.md#reading-the-example) | [Mental Model](43-exam-conventions-and-objective-drills/unit-43.md#first-mental-model) | [Glossary](43-exam-conventions-and-objective-drills/unit-43.md#glossary) | [Exam Traps](43-exam-conventions-and-objective-drills/unit-43.md#exam-traps) | [Quiz](43-exam-conventions-and-objective-drills/unit-43.md#quiz) | [Debugging](43-exam-conventions-and-objective-drills/unit-43.md#debugging) | [Practice Lab](43-exam-conventions-and-objective-drills/unit-43.md#practice-lab)
+35. [Math, StringBuilder, and Expression Precedence](35-math-stringbuilder-and-precedence/unit-35.md)
+	[Goal](35-math-stringbuilder-and-precedence/unit-35.md#goal) | [Run](35-math-stringbuilder-and-precedence/unit-35.md#run-this-unit-independently) | [Reading](35-math-stringbuilder-and-precedence/unit-35.md#reading-the-example) | [Mental Model](35-math-stringbuilder-and-precedence/unit-35.md#first-mental-model) | [Glossary](35-math-stringbuilder-and-precedence/unit-35.md#glossary) | [Exam Traps](35-math-stringbuilder-and-precedence/unit-35.md#exam-traps) | [Quiz](35-math-stringbuilder-and-precedence/unit-35.md#quiz) | [Debugging](35-math-stringbuilder-and-precedence/unit-35.md#debugging) | [Practice Lab](35-math-stringbuilder-and-precedence/unit-35.md#practice-lab)
+36. [Object Lifecycle, Nested Types, Enums, and Object Contracts](36-object-lifecycle-nested-types-and-enums/unit-36.md)
+	[Goal](36-object-lifecycle-nested-types-and-enums/unit-36.md#goal) | [Run](36-object-lifecycle-nested-types-and-enums/unit-36.md#run-this-unit-independently) | [Reading](36-object-lifecycle-nested-types-and-enums/unit-36.md#reading-the-example) | [Mental Model](36-object-lifecycle-nested-types-and-enums/unit-36.md#first-mental-model) | [Glossary](36-object-lifecycle-nested-types-and-enums/unit-36.md#glossary) | [Exam Traps](36-object-lifecycle-nested-types-and-enums/unit-36.md#exam-traps) | [Quiz](36-object-lifecycle-nested-types-and-enums/unit-36.md#quiz) | [Debugging](36-object-lifecycle-nested-types-and-enums/unit-36.md#debugging) | [Practice Lab](36-object-lifecycle-nested-types-and-enums/unit-36.md#practice-lab)
+37. [Deques and Wildcard Generics](37-deques-and-wildcard-generics/unit-37.md)
+	[Goal](37-deques-and-wildcard-generics/unit-37.md#goal) | [Run](37-deques-and-wildcard-generics/unit-37.md#run-this-unit-independently) | [Reading](37-deques-and-wildcard-generics/unit-37.md#reading-the-example) | [Mental Model](37-deques-and-wildcard-generics/unit-37.md#first-mental-model) | [Glossary](37-deques-and-wildcard-generics/unit-37.md#glossary) | [Exam Traps](37-deques-and-wildcard-generics/unit-37.md#exam-traps) | [Quiz](37-deques-and-wildcard-generics/unit-37.md#quiz) | [Debugging](37-deques-and-wildcard-generics/unit-37.md#debugging) | [Practice Lab](37-deques-and-wildcard-generics/unit-37.md#practice-lab)
+38. [Advanced Streams and Parallel Processing](38-advanced-streams-and-parallel-processing/unit-38.md)
+	[Goal](38-advanced-streams-and-parallel-processing/unit-38.md#goal) | [Run](38-advanced-streams-and-parallel-processing/unit-38.md#run-this-unit-independently) | [Reading](38-advanced-streams-and-parallel-processing/unit-38.md#reading-the-example) | [Mental Model](38-advanced-streams-and-parallel-processing/unit-38.md#first-mental-model) | [Glossary](38-advanced-streams-and-parallel-processing/unit-38.md#glossary) | [Exam Traps](38-advanced-streams-and-parallel-processing/unit-38.md#exam-traps) | [Quiz](38-advanced-streams-and-parallel-processing/unit-38.md#quiz) | [Debugging](38-advanced-streams-and-parallel-processing/unit-38.md#debugging) | [Practice Lab](38-advanced-streams-and-parallel-processing/unit-38.md#practice-lab)
+39. [Annotations and Java Logging](39-annotations-and-logging/unit-39.md)
+	[Goal](39-annotations-and-logging/unit-39.md#goal) | [Run](39-annotations-and-logging/unit-39.md#run-this-unit-independently) | [Reading](39-annotations-and-logging/unit-39.md#reading-the-example) | [Mental Model](39-annotations-and-logging/unit-39.md#first-mental-model) | [Glossary](39-annotations-and-logging/unit-39.md#glossary) | [Exam Traps](39-annotations-and-logging/unit-39.md#exam-traps) | [Quiz](39-annotations-and-logging/unit-39.md#quiz) | [Debugging](39-annotations-and-logging/unit-39.md#debugging) | [Practice Lab](39-annotations-and-logging/unit-39.md#practice-lab)
+40. [JPMS Services and Reflective Access](40-jpms-services-and-reflection/unit-40.md)
+	[Goal](40-jpms-services-and-reflection/unit-40.md#goal) | [Run](40-jpms-services-and-reflection/unit-40.md#run-this-unit-independently) | [Reading](40-jpms-services-and-reflection/unit-40.md#reading-the-example) | [Mental Model](40-jpms-services-and-reflection/unit-40.md#first-mental-model) | [Glossary](40-jpms-services-and-reflection/unit-40.md#glossary) | [Exam Traps](40-jpms-services-and-reflection/unit-40.md#exam-traps) | [Quiz](40-jpms-services-and-reflection/unit-40.md#quiz) | [Debugging](40-jpms-services-and-reflection/unit-40.md#debugging) | [Practice Lab](40-jpms-services-and-reflection/unit-40.md#practice-lab)
+41. [JARs, Module Paths, and Runtime Images](41-jars-and-runtime-images/unit-41.md)
+	[Goal](41-jars-and-runtime-images/unit-41.md#goal) | [Run](41-jars-and-runtime-images/unit-41.md#run-this-unit-independently) | [Reading](41-jars-and-runtime-images/unit-41.md#reading-the-example) | [Mental Model](41-jars-and-runtime-images/unit-41.md#first-mental-model) | [Glossary](41-jars-and-runtime-images/unit-41.md#glossary) | [Exam Traps](41-jars-and-runtime-images/unit-41.md#exam-traps) | [Quiz](41-jars-and-runtime-images/unit-41.md#quiz) | [Debugging](41-jars-and-runtime-images/unit-41.md#debugging) | [Practice Lab](41-jars-and-runtime-images/unit-41.md#practice-lab)
+42. [Reading Java Code Questions](42-exam-conventions-and-objective-drills/unit-42.md)
+	[Goal](42-exam-conventions-and-objective-drills/unit-42.md#goal) | [Run](42-exam-conventions-and-objective-drills/unit-42.md#run-this-unit-independently) | [Reading](42-exam-conventions-and-objective-drills/unit-42.md#reading-the-example) | [Mental Model](42-exam-conventions-and-objective-drills/unit-42.md#first-mental-model) | [Glossary](42-exam-conventions-and-objective-drills/unit-42.md#glossary) | [Exam Traps](42-exam-conventions-and-objective-drills/unit-42.md#exam-traps) | [Quiz](42-exam-conventions-and-objective-drills/unit-42.md#quiz) | [Debugging](42-exam-conventions-and-objective-drills/unit-42.md#debugging) | [Practice Lab](42-exam-conventions-and-objective-drills/unit-42.md#practice-lab)
+43. [Complete Database-Backed System](43-jdbc-and-transactions/unit-43.md)
+	[Goal](43-jdbc-and-transactions/unit-43.md#goal) | [Run](43-jdbc-and-transactions/unit-43.md#run-this-unit-independently) | [Reading](43-jdbc-and-transactions/unit-43.md#reading-the-example) | [Mental Model](43-jdbc-and-transactions/unit-43.md#first-mental-model) | [Glossary](43-jdbc-and-transactions/unit-43.md#glossary) | [Exam Traps](43-jdbc-and-transactions/unit-43.md#exam-traps) | [Quiz](43-jdbc-and-transactions/unit-43.md#quiz) | [Debugging](43-jdbc-and-transactions/unit-43.md#debugging) | [Practice Lab](43-jdbc-and-transactions/unit-43.md#practice-lab)
 
 ## Run One Unit
 
-Unit 00 is documentation-only. Most units have one independently compilable Java example. Units 41 and 42 use real module source trees, and each unit's Run section gives its exact commands.
+Unit 00 is documentation-only. Most units have one independently compilable Java example. Units 40 and 41 use real module source trees, and each unit's Run section gives its exact commands.
 
 ```sh
 cd 01-java-source-and-main
@@ -122,7 +123,7 @@ javac JavaProgramExample.java
 java JavaProgramExample
 ```
 
-All examples use Java 21 and only JDK APIs except Unit 35, which bundles the H2 JDBC driver for its real local database lab.
+All examples use Java 21 and only JDK APIs except Unit 43, which is reserved for the final complete system. It will combine an H2 database, JDBC transactions, a backend API built with the JDK HTTP server, a pure HTML/CSS/JavaScript frontend, SQL instruction, and UML architecture views.
 
 ## 1Z0-830 Objective Coverage
 
@@ -130,49 +131,49 @@ Use this table to locate the explanations and runnable practice for each **Java 
 
 | Official objective | Primary teaching | Runnable practice |
 | --- | --- | --- |
-| Primitives, literals, wrappers, conversions, casting | Units 02-04, 36 | Units 02-04, 36 |
-| Arithmetic, bitwise, shift, ternary and Boolean expressions; precedence; Math API | Units 04, 36 | Units 04, 36 |
-| String queries/transforms, StringBuilder mutation/capacity, text blocks | Units 03, 36 | Units 03, 36 |
+| Primitives, literals, wrappers, conversions, casting | Units 02-04, 35 | Units 02-04, 35 |
+| Arithmetic, bitwise, shift, ternary and Boolean expressions; precedence; Math API | Units 04, 35 | Units 04, 35 |
+| String queries/transforms, StringBuilder mutation/capacity, text blocks | Units 03, 35 | Units 03, 35 |
 | Date, time, duration, period, instant, zones, DST | Unit 27 | Unit 27 |
 | if/else, switch statements and expressions | Unit 05 | Unit 05 |
 | Loops, break, continue, labels | Unit 06 | Unit 06 |
-| Object creation, references, reassignment, reachability, GC | Units 10, 37 | Units 10, 37 |
-| Nested class objects | Unit 37 | Unit 37 |
+| Object creation, references, reassignment, reachability, GC | Units 10, 36 | Units 10, 36 |
+| Nested class objects | Unit 36 | Unit 36 |
 | Classes, records, fields, methods, constructors, initializers | Units 09-10, 15 | Units 09-10, 15 |
-| Overloading and varargs | Units 08, 38 | Units 08, 38 |
+| Overloading and varargs | Units 08, 37 | Units 08, 37 |
 | Scope, encapsulation, immutable objects, var | Units 07, 10-11 | Units 07, 10-11 |
 | Inheritance, abstract/sealed types, records, polymorphism | Units 12-15 | Units 12-15 |
 | Object/reference types, casts, instanceof, guarded/nested patterns and null cases | Units 12, 14-15 | Units 12, 14-15 |
-| Object method overrides and contracts | Unit 37 | Unit 37 |
+| Object method overrides and contracts | Unit 36 | Unit 36 |
 | Interfaces, functional interfaces, private/static/default methods | Units 13, 23 | Units 13, 23 |
-| Enums with fields, methods, constructors | Unit 37 | Unit 37 |
+| Enums with fields, methods, constructors | Unit 36 | Unit 36 |
 | try/catch/finally, multi-catch, custom exceptions | Unit 16 | Unit 16 lab |
 | Try-with-resources, reverse closure and suppressed exceptions | Unit 17 | Unit 17 failure trace |
-| Arrays algorithms; List, Set, Map, Queue, Deque and sequenced operations | Units 18-22, 38 | Units 18-22, 38 |
+| Arrays algorithms; List, Set, Map, Queue, Deque and sequenced operations | Units 18-22, 37 | Units 18-22, 37 |
 | Natural ordering, comparator composition and null ordering | Units 20-21 | Unit 21 |
-| Generics and wildcards | Units 22, 38 | Units 22, 38 |
+| Generics and wildcards | Units 22, 37 | Units 22, 37 |
 | Lambdas, Bi/operator/primitive functional interfaces and method references | Units 23-24 | Units 23-24 |
-| Object and primitive streams; create/filter/map/sort/process | Units 25, 39 | Units 25, 39 |
-| Stream generation, prefix operations, concatenation, flattening and reduction | Units 25, 39 | Units 25, 39 |
-| Primitive optionals, statistics and Spliterator behavior | Unit 39 | Unit 39 |
-| Grouping, partitioning, downstream/nested collectors and toMap collisions | Units 26, 39 | Units 26, 39 |
-| Sequential and parallel streams | Units 34, 39 | Unit 39 |
-| Modules, exports/opens, dependencies, reflection | Units 32, 41 | Unit 41 multi-module app |
-| JPMS services, providers and consumers | Unit 41 | Unit 41 multi-module app |
-| Modular/non-modular JARs, automatic/unnamed modules | Units 41-42 | Unit 42 |
-| Runtime images and migration tooling | Unit 42 | Unit 42 jlink image |
+| Object and primitive streams; create/filter/map/sort/process | Units 25, 38 | Units 25, 38 |
+| Stream generation, prefix operations, concatenation, flattening and reduction | Units 25, 38 | Units 25, 38 |
+| Primitive optionals, statistics and Spliterator behavior | Unit 38 | Unit 38 |
+| Grouping, partitioning, downstream/nested collectors and toMap collisions | Units 26, 38 | Units 26, 38 |
+| Sequential and parallel streams | Units 34, 38 | Unit 38 |
+| Modules, exports/opens, dependencies, reflection | Units 32, 40 | Unit 40 multi-module app |
+| JPMS services, providers and consumers | Unit 40 | Unit 40 multi-module app |
+| Modular/non-modular JARs, automatic/unnamed modules | Units 40-41 | Unit 41 |
+| Runtime images and migration tooling | Unit 41 | Unit 41 jlink image |
 | Platform and virtual threads, Runnable and Callable | Units 33-34 | Units 33-34 |
 | Executors, scheduling, Future timeout/cancellation and coordination APIs | Units 33-34 | Units 33-34 |
 | Thread safety, locks, interruption, atomics and concurrent collections | Units 33-34 | Units 33-34 |
-| Concurrent collection processing and parallel streams | Units 34, 39 | Unit 39 |
+| Concurrent collection processing and parallel streams | Units 34, 38 | Unit 38 |
 | Console, Scanner, byte/character bridges and writer behavior | Unit 30 | Unit 30 |
 | Serialization graphs, transient/static state, compatibility and failures | Unit 31 | Unit 31 |
 | Path construction, options, stream/visitor traversal, CRUD and attributes | Unit 29 | Unit 29 |
 | Locales and resource bundles | Unit 28 | Unit 28 with properties bundles |
 | Messages, dates, times, numbers, currency, percentages | Units 27-28 | Units 27-28 |
-| Java Logging API | Unit 40 | Unit 40 |
-| Override, FunctionalInterface, Deprecated, SuppressWarnings, SafeVarargs | Units 23, 38, 40 | Units 38, 40 |
-| Official code-fragment assumptions | Unit 43 | Unit 43 drills |
+| Java Logging API | Unit 39 | Unit 39 |
+| Override, FunctionalInterface, Deprecated, SuppressWarnings, SafeVarargs | Units 23, 37, 39 | Units 37, 39 |
+| Official code-fragment assumptions | Unit 42 | Unit 42 drills |
 
 ### Check Your Understanding
 

@@ -8,7 +8,7 @@ JDBC stands for Java Database Connectivity. It is the standard Java API for send
 
 ## Run This Unit Independently
 
-Open a terminal in this Unit 35 directory. The classpath is the list of locations where Java searches for classes. It must include the current directory and the H2 JAR at runtime.
+Open a terminal in this Unit 43 directory. The classpath is the list of locations where Java searches for classes. It must include the current directory and the H2 JAR at runtime.
 
 **Windows PowerShell or Command Prompt** uses a semicolon between classpath entries:
 
@@ -216,7 +216,7 @@ Extend this H2 lab with `PRODUCT` and `STOCK_MOVEMENT` tables.
 
 Test the monitor with one successful stock-in, one rejected stock-out with rollback, and one joined report.
 
-## Test Your Understanding: Units 23-35
+## Test Your Understanding
 
 1. Identify source, intermediate operations, and terminal operation in a stream pipeline.
 2. Explain why `Optional.get()` is risky without a presence check.
