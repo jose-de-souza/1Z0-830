@@ -171,6 +171,8 @@ Encapsulation cannot replace transaction or concurrency control. Two validated r
 
 C. A declaration with no access modifier has package-private access.
 
+[Read more](#access-control-mechanics)
+
 </details>
 
 <br>
@@ -186,6 +188,8 @@ C. A declaration with no access modifier has package-private access.
 <summary>Show answer</summary>
 
 A and D. A top-level class can be public or package-private.
+
+[Read more](#access-control-mechanics)
 
 </details>
 
@@ -203,6 +207,8 @@ A and D. A top-level class can be public or package-private.
 
 B. Package-private members are accessible to types in the same package.
 
+[Read more](#access-control-mechanics)
+
 </details>
 
 <br>
@@ -218,6 +224,8 @@ B. Package-private members are accessible to types in the same package.
 <summary>Show answer</summary>
 
 C. Member accessibility cannot overcome an inaccessible declaring type.
+
+[Read more](#exam-level-combinations)
 
 </details>
 
@@ -235,6 +243,8 @@ C. Member accessibility cannot overcome an inaccessible declaring type.
 
 A and C. Encapsulation centralizes valid operations and hides representation; it does not automatically provide concurrency or transaction control.
 
+[Read more](#encapsulation-mechanics)
+
 </details>
 
 <br>
@@ -250,6 +260,8 @@ A and C. Encapsulation centralizes valid operations and hides representation; it
 <summary>Show answer</summary>
 
 B. Private access belongs to the declaring top-level nest, not an individual object or package.
+
+[Read more](#access-control-mechanics)
 
 </details>
 
@@ -267,6 +279,8 @@ B. Private access belongs to the declaring top-level nest, not an individual obj
 
 C. Cross-package protected access has a receiver restriction in addition to requiring subclass code.
 
+[Read more](#access-control-mechanics)
+
 </details>
 
 <br>
@@ -282,6 +296,8 @@ C. Cross-package protected access has a receiver restriction in addition to requ
 <summary>Show answer</summary>
 
 A. Wildcards cover accessible types in one package, not subpackages or inaccessible declarations.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -299,6 +315,8 @@ A. Wildcards cover accessible types in one package, not subpackages or inaccessi
 
 B. Private access protects the field name, not a mutable object leaked through its reference.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -314,6 +332,8 @@ B. Private access protects the field name, not a mutable object leaked through i
 <summary>Show answer</summary>
 
 B. Rejection occurs before mutation, so insufficient stock leaves quantity unchanged.
+
+[Read more](#encapsulation-mechanics)
 
 </details>
 

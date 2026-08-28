@@ -171,6 +171,8 @@ Validation in constructors prevents an invalid object from escaping. Validation 
 
 B. A constructor exactly matches the class name and declares no return type.
 
+[Read more](#constructor-rules)
+
 </details>
 
 <br>
@@ -186,6 +188,8 @@ B. A constructor exactly matches the class name and declares no return type.
 <summary>Show answer</summary>
 
 B. Declaring any constructor prevents compiler generation of the default constructor.
+
+[Read more](#constructor-rules)
 
 </details>
 
@@ -203,6 +207,8 @@ B. Declaring any constructor prevents compiler generation of the default constru
 
 C. Constructor delegation must occur first so initialization follows one valid chain.
 
+[Read more](#constructor-rules)
+
 </details>
 
 <br>
@@ -218,6 +224,8 @@ C. Constructor delegation must occur first so initialization follows one valid c
 <summary>Show answer</summary>
 
 A. `this.name` is the current object's field; unqualified `name` resolves to the parameter.
+
+[Read more](#constructor-rules)
 
 </details>
 
@@ -235,6 +243,8 @@ A. `this.name` is the current object's field; unqualified `name` resolves to the
 
 A. It copies a reference and creates an alias; only `new` created the product.
 
+[Read more](#compare-construction-concepts)
+
 </details>
 
 <br>
@@ -250,6 +260,8 @@ A. It copies a reference and creates an alias; only `new` created the product.
 <summary>Show answer</summary>
 
 B. Reference `==` tests whether both references identify the same object.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -267,6 +279,8 @@ B. Reference `==` tests whether both references identify the same object.
 
 A and C. It must receive exactly one assignment during initialization of each object.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -282,6 +296,8 @@ A and C. It must receive exactly one assignment during initialization of each ob
 <summary>Show answer</summary>
 
 C. Abrupt constructor completion prevents the creation expression from yielding a reference to the caller.
+
+[Read more](#class-and-object-mechanics)
 
 </details>
 
@@ -299,6 +315,8 @@ C. Abrupt constructor completion prevents the creation expression from yielding 
 
 C. Each constructor invokes the other, so no chain can reach superclass construction.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -314,6 +332,8 @@ C. Each constructor invokes the other, so no chain can reach superclass construc
 <summary>Show answer</summary>
 
 B. Remaining aliases keep an object reachable even if another variable is cleared.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

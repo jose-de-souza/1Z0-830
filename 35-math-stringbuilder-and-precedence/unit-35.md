@@ -620,6 +620,8 @@ Search current text before optional edits and check for `-1`. For structured for
 
 B. Division and multiplication share precedence and associate left to right: `(20 / 5) * 2`.
 
+[Read more](#operator-mechanics)
+
 </details>
 
 <br>
@@ -635,6 +637,8 @@ B. Division and multiplication share precedence and associate left to right: `(2
 <summary>Show answer</summary>
 
 A. Both operands are int, so integer division produces `3` before widening to `double`.
+
+[Read more](#promotion-division-and-assignment)
 
 </details>
 
@@ -652,6 +656,8 @@ A. Both operands are int, so integer division produces `3` before widening to `d
 
 A and B. The floor expressions produce `-3` and `2`, respectively.
 
+[Read more](#remainder-floor-division-and-ceiling-division)
+
 </details>
 
 <br>
@@ -667,6 +673,8 @@ A and B. The floor expressions produce `-3` and `2`, respectively.
 <summary>Show answer</summary>
 
 C. The exact method reports an int result that cannot fit instead of wrapping.
+
+[Read more](#overflow-and-exact-arithmetic)
 
 </details>
 
@@ -684,6 +692,8 @@ C. The exact method reports an int result that cannot fit instead of wrapping.
 
 B. Floor moves toward negative infinity and ceiling toward positive infinity; both return double.
 
+[Read more](#math-api-mechanics)
+
 </details>
 
 <br>
@@ -699,6 +709,8 @@ B. Floor moves toward negative infinity and ceiling toward positive infinity; bo
 <summary>Show answer</summary>
 
 B. The half-open range removes characters at indexes one and two.
+
+[Read more](#stringbuilder-mutation-mechanics)
 
 </details>
 
@@ -716,6 +728,8 @@ B. The half-open range removes characters at indexes one and two.
 
 C. Validate the result before using it as a mutation index.
 
+[Read more](#stringbuilder-mutation-mechanics)
+
 </details>
 
 <br>
@@ -731,6 +745,8 @@ C. Validate the result before using it as a mutation index.
 <summary>Show answer</summary>
 
 A and C. Builder equality is identity-based, and capacity need not shrink after deletion.
+
+[Read more](#snapshots-identity-and-content)
 
 </details>
 
@@ -748,6 +764,8 @@ A and C. Builder equality is identity-based, and capacity need not shrink after 
 
 C. Extension appends null characters, which may be invisible in ordinary output.
 
+[Read more](#stringbuilder-construction-and-capacity)
+
 </details>
 
 <br>
@@ -763,6 +781,8 @@ C. Extension appends null characters, which may be invisible in ordinary output.
 <summary>Show answer</summary>
 
 A. Widening an operand changes binary numeric promotion before multiplication; casting the completed product can be too late.
+
+[Read more](#promotion-division-and-assignment)
 
 </details>
 

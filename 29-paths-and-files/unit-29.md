@@ -398,6 +398,8 @@ Treat symbolic links as a policy decision. Archival, cleanup, and upload code sh
 
 C. Path is a location value and does not imply existence or access.
 
+[Read more](#vocabulary-and-purpose)
+
 </details>
 
 <br>
@@ -413,6 +415,8 @@ C. Path is a location value and does not imply existence or access.
 <summary>Show answer</summary>
 
 B. normalize does not require filesystem access or resolve symbolic links.
+
+[Read more](#resolve-relativize-normalize-and-real-paths)
 
 </details>
 
@@ -430,6 +434,8 @@ B. normalize does not require filesystem access or resolve symbolic links.
 
 B. An absolute argument is already complete and replaces the base in resolution.
 
+[Read more](#resolve-relativize-normalize-and-real-paths)
+
 </details>
 
 <br>
@@ -445,6 +451,8 @@ B. An absolute argument is already complete and replaces the base in resolution.
 <summary>Show answer</summary>
 
 C. createDirectories creates missing directories throughout the requested path.
+
+[Read more](#creating-reading-and-writing)
 
 </details>
 
@@ -462,6 +470,8 @@ C. createDirectories creates missing directories throughout the requested path.
 
 A and B. Directory traversal streams hold open resources and belong in try-with-resources.
 
+[Read more](#listing-and-searching)
+
 </details>
 
 <br>
@@ -477,6 +487,8 @@ A and B. Directory traversal streams hold open resources and belong in try-with-
 <summary>Show answer</summary>
 
 B. Unknown status means neither existence nor confirmed absence is established.
+
+[Read more](#testing-and-attributes)
 
 </details>
 
@@ -494,6 +506,8 @@ B. Unknown status means neither existence nor confirmed absence is established.
 
 B. REPLACE_EXISTING belongs to StandardCopyOption.
 
+[Read more](#copy-move-and-delete)
+
 </details>
 
 <br>
@@ -509,6 +523,8 @@ B. REPLACE_EXISTING belongs to StandardCopyOption.
 <summary>Show answer</summary>
 
 C. The directory is reached, but its contents are not visited.
+
+[Read more](#walking-with-a-visitor)
 
 </details>
 
@@ -526,6 +542,8 @@ C. The directory is reached, but its contents are not visited.
 
 B. The directory can be empty by the time its post-visit callback executes.
 
+[Read more](#walking-with-a-visitor)
+
 </details>
 
 <br>
@@ -541,6 +559,8 @@ B. The directory can be empty by the time its post-visit callback executes.
 <summary>Show answer</summary>
 
 C. File size is measured in bytes, not decoded characters.
+
+[Read more](#testing-and-attributes)
 
 </details>
 

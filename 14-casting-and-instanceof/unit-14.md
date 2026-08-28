@@ -185,6 +185,8 @@ Generic wildcard tests verify container shape, not element contracts. Validate e
 
 C. A cast produces another typed view of the same object and does not transform it.
 
+[Read more](#reference-conversion-mechanics)
+
 </details>
 
 <br>
@@ -200,6 +202,8 @@ C. A cast produces another typed view of the same object and does not transform 
 <summary>Show answer</summary>
 
 C. Moving from a subtype to its superclass is a widening reference conversion.
+
+[Read more](#reference-conversion-mechanics)
 
 </details>
 
@@ -217,6 +221,8 @@ C. Moving from a subtype to its superclass is a widening reference conversion.
 
 B. The runtime object does not satisfy the requested target reference type.
 
+[Read more](#reference-conversion-mechanics)
+
 </details>
 
 <br>
@@ -232,6 +238,8 @@ B. The runtime object does not satisfy the requested target reference type.
 <summary>Show answer</summary>
 
 B. `instanceof` safely returns false for null.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -249,6 +257,8 @@ B. `instanceof` safely returns false for null.
 
 C. Casting null to a reference type succeeds; dereferencing it later can fail.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -264,6 +274,8 @@ C. Casting null to a reference type succeeds; dereferencing it later can fail.
 <summary>Show answer</summary>
 
 B. The right operand runs only after the left pattern succeeds.
+
+[Read more](#instanceof-and-pattern-mechanics)
 
 </details>
 
@@ -281,6 +293,8 @@ B. The right operand runs only after the left pattern succeeds.
 
 B. Execution of the right operand does not prove the left-side match succeeded.
 
+[Read more](#instanceof-and-pattern-mechanics)
+
 </details>
 
 <br>
@@ -296,6 +310,8 @@ B. Execution of the right operand does not prove the left-side match succeeded.
 <summary>Show answer</summary>
 
 C. `List<?>` is reifiable; concrete generic arguments are erased and cannot be tested.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -313,6 +329,8 @@ C. `List<?>` is reifiable; concrete generic arguments are erased and cannot be t
 
 A. If the nonmatching path completes abruptly, every continuing path has matched.
 
+[Read more](#instanceof-and-pattern-mechanics)
+
 </details>
 
 <br>
@@ -328,6 +346,8 @@ A. If the nonmatching path completes abruptly, every continuing path has matched
 <summary>Show answer</summary>
 
 B. Finality can let the compiler prove that no runtime object could make the conversion succeed.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

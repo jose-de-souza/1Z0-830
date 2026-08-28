@@ -442,6 +442,8 @@ Target types are part of readable design. Assigning a complex or overloaded refe
 
 B. A type name followed by a static method name is the static reference form, subject to declaration resolution.
 
+[Read more](#static-method-references)
+
 </details>
 
 2. What is the equivalent lambda shape for `labeler::label`?
@@ -455,6 +457,8 @@ B. A type name followed by a static method name is the static reference form, su
 <summary>Show answer</summary>
 
 B. The bound receiver is captured; the SAM argument supplies only the method argument.
+
+[Read more](#bound-instance-references)
 
 </details>
 
@@ -470,6 +474,8 @@ B. The bound receiver is captured; the SAM argument supplies only the method arg
 
 B. The function input supplies the receiver, and `summary` supplies the string result.
 
+[Read more](#unbound-instance-references)
+
 </details>
 
 4. For `BiPredicate<OrderRequest,Integer> test = OrderRequest::hasMinimumQuantity`, what supplies the receiver?
@@ -483,6 +489,8 @@ B. The function input supplies the receiver, and `summary` supplies the string r
 <summary>Show answer</summary>
 
 B. Unbound instance references use their first SAM argument as receiver.
+
+[Read more](#unbound-instance-references)
 
 </details>
 
@@ -498,6 +506,8 @@ B. Unbound instance references use their first SAM argument as receiver.
 
 C. `Function` and `BiFunction` provide different parameter lists that select applicable overloads.
 
+[Read more](#overload-selection)
+
 </details>
 
 6. Which target fits `OrderRequest[]::new`?
@@ -511,6 +521,8 @@ C. `Function` and `BiFunction` provide different parameter lists that select app
 <summary>Show answer</summary>
 
 C. An array constructor consumes a length and returns the typed array.
+
+[Read more](#array-constructor-references)
 
 </details>
 
@@ -526,6 +538,8 @@ C. An array constructor consumes a length and returns the typed array.
 
 B. A bound reference captures the receiver value established at creation.
 
+[Read more](#bound-instance-references)
+
 </details>
 
 8. What happens when a bound receiver evaluates to null?
@@ -539,6 +553,8 @@ B. A bound reference captures the receiver value established at creation.
 <summary>Show answer</summary>
 
 C. Bound-reference creation checks the evaluated receiver.
+
+[Read more](#null-bound-receiver)
 
 </details>
 
@@ -554,6 +570,8 @@ C. Bound-reference creation checks the evaluated receiver.
 
 A and B. Their target signatures select the no-argument and integer-capacity constructors.
 
+[Read more](#overloaded-constructors)
+
 </details>
 
 10. What is the best first debugging step for an ambiguous method reference?
@@ -567,6 +585,8 @@ A and B. Their target signatures select the no-argument and integer-capacity con
 <summary>Show answer</summary>
 
 B. Receiver and argument positions become explicit in the expanded lambda and target signature.
+
+[Read more](#ambiguous-overloads)
 
 </details>
 

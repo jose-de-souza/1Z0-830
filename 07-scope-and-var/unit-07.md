@@ -160,6 +160,8 @@ The audit text is built locally because it is specific to one reservation call. 
 
 C. Local inference requires an initializer with a complete compile-time type.
 
+[Read more](#local-inference)
+
 </details>
 
 <br>
@@ -177,6 +179,8 @@ C. Local inference requires an initializer with a complete compile-time type.
 
 A and C.
 
+[Read more](#compare-declaration-kinds)
+
 </details>
 
 <br>
@@ -192,6 +196,8 @@ A and C.
 <summary>Show answer</summary>
 
 B. The unsuffixed integer literal has primitive type `int`.
+
+[Read more](#local-inference)
 
 </details>
 
@@ -217,6 +223,8 @@ System.out.println(reserved);
 
 C. The local is in scope, but it is not definitely assigned on every path reaching the read.
 
+[Read more](#scope-and-definite-assignment)
+
 </details>
 
 <br>
@@ -233,6 +241,8 @@ C. The local is in scope, but it is not definitely assigned on every path reachi
 
 B. The unqualified name resolves to the shadowing parameter; `this.code` selects the instance field.
 
+[Read more](#scope-and-definite-assignment)
+
 </details>
 
 <br>
@@ -248,6 +258,8 @@ B. The unqualified name resolves to the shadowing parameter; `this.code` selects
 <summary>Show answer</summary>
 
 B. Explicit array creation has type `int[]`; the other initializers or declaration forms cannot be used with `var`.
+
+[Read more](#compare-declaration-kinds)
 
 </details>
 
@@ -268,6 +280,8 @@ var number = true ? 1 : 2L;
 <summary>Show answer</summary>
 
 B. Numeric promotion gives the conditional expression type `long` before local inference occurs.
+
+[Read more](#exam-level-combinations)
 
 </details>
 
@@ -291,6 +305,8 @@ for (var index = 0; index < 2; index++) {
 
 D. Both declarations belong to scopes that end with the loop statement.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -307,6 +323,8 @@ D. Both declarations belong to scopes that end with the loop statement.
 
 C. Java permits a local to shadow a field, not another local whose scope overlaps.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -322,6 +340,8 @@ C. Java permits a local to shadow a field, not another local whose scope overlap
 <summary>Show answer</summary>
 
 C. Later assignments must remain compatible with the inferred compile-time type.
+
+[Read more](#local-inference)
 
 </details>
 

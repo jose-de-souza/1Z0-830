@@ -153,6 +153,8 @@ Mutating a passed draft is useful during assembly, but returning an immutable or
 
 A. Primitive widening precedes boxing.
 
+[Read more](#compare-method-behaviors)
+
 </details>
 
 <br>
@@ -170,6 +172,8 @@ A. Primitive widening precedes boxing.
 
 A and B. Varargs is last and only one is permitted.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -183,6 +187,8 @@ A and B. Varargs is last and only one is permitted.
 <summary>Show answer</summary>
 
 B. The reference was passed by value.
+
+[Read more](#first-mental-model)
 
 </details>
 
@@ -200,6 +206,8 @@ B. The reference was passed by value.
 
 C. A method may have one varargs parameter, and it must be last.
 
+[Read more](#declarations-and-invocation)
+
 </details>
 
 <br>
@@ -216,6 +224,8 @@ C. A method may have one varargs parameter, and it must be last.
 
 C. Method invocation cannot combine primitive widening and then boxing.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -231,6 +241,8 @@ C. Method invocation cannot combine primitive widening and then boxing.
 <summary>Show answer</summary>
 
 B. Neither unrelated reference type is more specific than the other for null. With `Object` and `String`, `String` is more specific.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -258,6 +270,8 @@ System.out.println(text);
 
 B. Mutation reaches the shared object; reassigning the copied parameter does not replace `text`.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -273,6 +287,8 @@ B. Mutation reaches the shared object; reassigning the copied parameter does not
 <summary>Show answer</summary>
 
 C. Every reachable normal-completion path of a non-void method must return a compatible value.
+
+[Read more](#declarations-and-invocation)
 
 </details>
 
@@ -290,6 +306,8 @@ C. Every reachable normal-completion path of a non-void method must return a com
 
 C. A method signature consists of the name and parameter types, including their order.
 
+[Read more](#declarations-and-invocation)
+
 </details>
 
 <br>
@@ -305,6 +323,8 @@ C. A method signature consists of the name and parameter types, including their 
 <summary>Show answer</summary>
 
 A. Boxing is considered before varargs, so the fixed-arity wrapper overload wins.
+
+[Read more](#compare-method-behaviors)
 
 </details>
 

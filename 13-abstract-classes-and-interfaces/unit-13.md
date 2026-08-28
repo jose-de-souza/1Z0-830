@@ -189,6 +189,8 @@ Multiple small interfaces can make roles precise, but excessive capability fragm
 
 C. An abstract class cannot be directly constructed, even when it has no abstract methods.
 
+[Read more](#abstract-class-mechanics)
+
 </details>
 
 <br>
@@ -204,6 +206,8 @@ C. An abstract class cannot be directly constructed, even when it has no abstrac
 <summary>Show answer</summary>
 
 A and B. Abstract classes can own state and initialize the superclass portion of subclass objects.
+
+[Read more](#abstract-class-mechanics)
 
 </details>
 
@@ -221,6 +225,8 @@ A and B. Abstract classes can own state and initialize the superclass portion of
 
 C. A bodyless interface instance method is public and abstract unless another permitted form is written.
 
+[Read more](#interface-mechanics)
+
 </details>
 
 <br>
@@ -236,6 +242,8 @@ C. A bodyless interface instance method is public and abstract unless another pe
 <summary>Show answer</summary>
 
 C. Static interface methods belong to the interface and are not inherited by implementers.
+
+[Read more](#interface-mechanics)
 
 </details>
 
@@ -253,6 +261,8 @@ C. Static interface methods belong to the interface and are not inherited by imp
 
 A. Private interface methods share internal implementation without joining the public contract.
 
+[Read more](#interface-mechanics)
+
 </details>
 
 <br>
@@ -268,6 +278,8 @@ A. Private interface methods share internal implementation without joining the p
 <summary>Show answer</summary>
 
 B. Neither unrelated default is more specific, so the class must choose behavior explicitly.
+
+[Read more](#conflict-and-inheritance-rules)
 
 </details>
 
@@ -285,6 +297,8 @@ B. Neither unrelated default is more specific, so the class must choose behavior
 
 B. Concrete class hierarchy behavior takes precedence over an interface default.
 
+[Read more](#conflict-and-inheritance-rules)
+
 </details>
 
 <br>
@@ -300,6 +314,8 @@ B. Concrete class hierarchy behavior takes precedence over an interface default.
 <summary>Show answer</summary>
 
 B. Interface fields are public static final constants and must be initialized.
+
+[Read more](#interface-mechanics)
 
 </details>
 
@@ -317,6 +333,8 @@ B. Interface fields are public static final constants and must be initialized.
 
 C. Only an abstract class may leave an abstract obligation incomplete.
 
+[Read more](#abstract-class-mechanics)
+
 </details>
 
 <br>
@@ -332,6 +350,8 @@ C. Only an abstract class may leave an abstract obligation incomplete.
 <summary>Show answer</summary>
 
 B. Interfaces allow unrelated class hierarchies to promise the same capability.
+
+[Read more](#practical-design-tradeoffs)
 
 </details>
 

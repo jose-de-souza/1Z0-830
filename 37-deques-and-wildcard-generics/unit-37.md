@@ -573,6 +573,8 @@ Use generic varargs only when the API benefit justifies the array interaction. A
 
 B. The poll family uses null to report absence.
 
+[Read more](#deque-method-families)
+
 </details>
 
 <br>
@@ -588,6 +590,8 @@ B. The poll family uses null to report absence.
 <summary>Show answer</summary>
 
 B. Elements enter at the back and leave from the front.
+
+[Read more](#queue-and-stack-views)
 
 </details>
 
@@ -605,6 +609,8 @@ B. Elements enter at the back and leave from the front.
 
 A and B. They correspond to `addFirst` and `removeFirst`; `peek` corresponds to `peekFirst`.
 
+[Read more](#queue-and-stack-views)
+
 </details>
 
 <br>
@@ -620,6 +626,8 @@ A and B. They correspond to `addFirst` and `removeFirst`; `peek` corresponds to 
 <summary>Show answer</summary>
 
 B. Invariance prevents writes through a wider alias from violating the original element type.
+
+[Read more](#generic-invariance)
 
 </details>
 
@@ -637,6 +645,8 @@ B. Invariance prevents writes through a wider alias from violating the original 
 
 C. The unknown exact subtype can be read as its upper bound, but non-null Number values cannot safely be added.
 
+[Read more](#upper-bounded-wildcards)
+
 </details>
 
 <br>
@@ -652,6 +662,8 @@ C. The unknown exact subtype can be read as its upper bound, but non-null Number
 <summary>Show answer</summary>
 
 A and B. Integer is accepted by every possible lower-bounded target, while Object is the guaranteed read type.
+
+[Read more](#lower-bounded-wildcards)
 
 </details>
 
@@ -669,6 +681,8 @@ A and B. Integer is accepted by every possible lower-bounded target, while Objec
 
 A. The recursive bound supports natural comparison declared on T or inherited from a parent contract.
 
+[Read more](#type-parameters-and-bounds)
+
 </details>
 
 <br>
@@ -684,6 +698,8 @@ A. The recursive bound supports natural comparison declared on T or inherited fr
 <summary>Show answer</summary>
 
 C. An unbounded wildcard test does not require a reified element type.
+
+[Read more](#unbounded-wildcards-and-capture)
 
 </details>
 
@@ -701,6 +717,8 @@ C. An unbounded wildcard test does not require a reified element type.
 
 B. Runtime array checks see erased List components, so an incompatible parameterized list can be stored and fail later.
 
+[Read more](#generic-arrays-varargs-and-heap-pollution)
+
 </details>
 
 <br>
@@ -716,6 +734,8 @@ B. Runtime array checks see erased List components, so an incompatible parameter
 <summary>Show answer</summary>
 
 C. The annotation does not enforce safety; the implementation must avoid unsafe varargs-array operations.
+
+[Read more](#safevarargs-contract)
 
 </details>
 

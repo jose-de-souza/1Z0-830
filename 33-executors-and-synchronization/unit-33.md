@@ -385,6 +385,8 @@ Make timeout and cancellation policy explicit. A timeout limits how long a calle
 
 B. `invokeAll` waits for the tasks and returns futures in the input collection's iteration order.
 
+[Read more](#tasks-submission-and-results)
+
 </details>
 
 <br>
@@ -400,6 +402,8 @@ B. `invokeAll` waits for the tasks and returns futures in the input collection's
 <summary>Show answer</summary>
 
 B. Submitted task failures are exposed from `get` through `ExecutionException`.
+
+[Read more](#future-states-and-failures)
 
 </details>
 
@@ -417,6 +421,8 @@ B. Submitted task failures are exposed from `get` through `ExecutionException`.
 
 A and B. Cancellation changes the future's state, while interruption remains a cooperative request to a running task.
 
+[Read more](#future-states-and-failures)
+
 </details>
 
 <br>
@@ -432,6 +438,8 @@ A and B. Cancellation changes the future's state, while interruption remains a c
 <summary>Show answer</summary>
 
 C. Volatile supplies visibility but does not make the separate read, addition, and write indivisible.
+
+[Read more](#volatile-atomicity-and-visibility)
 
 </details>
 
@@ -449,6 +457,8 @@ C. Volatile supplies visibility but does not make the separate read, addition, a
 
 B. `finally` releases the lock on normal return and exceptional exit.
 
+[Read more](#explicit-locks)
+
 </details>
 
 <br>
@@ -464,6 +474,8 @@ B. `finally` releases the lock on normal return and exceptional exit.
 <summary>Show answer</summary>
 
 B. Orderly shutdown rejects new submissions and lets previously submitted work proceed.
+
+[Read more](#executor-types-and-lifecycle)
 
 </details>
 
@@ -481,6 +493,8 @@ B. Orderly shutdown rejects new submissions and lets previously submitted work p
 
 B. `merge` supplies one atomic per-key compound operation; separate `get` and `put` calls do not.
 
+[Read more](#concurrent-collections-and-coordination)
+
 </details>
 
 <br>
@@ -496,6 +510,8 @@ B. `merge` supplies one atomic per-key compound operation; separate `get` and `p
 <summary>Show answer</summary>
 
 B. Fixed delay waits after an execution completes; fixed rate targets a period between starts.
+
+[Read more](#scheduling)
 
 </details>
 
@@ -513,6 +529,8 @@ B. Fixed delay waits after an execution completes; fixed rate targets a period b
 
 A and B. They coordinate progress but do not make unrelated shared mutations atomic.
 
+[Read more](#concurrent-collections-and-coordination)
+
 </details>
 
 <br>
@@ -528,6 +546,8 @@ A and B. They coordinate progress but do not make unrelated shared mutations ato
 <summary>Show answer</summary>
 
 D. Timeout describes the caller's wait; the task may be running, queued, or completing concurrently and is not automatically canceled.
+
+[Read more](#future-states-and-failures)
 
 </details>
 

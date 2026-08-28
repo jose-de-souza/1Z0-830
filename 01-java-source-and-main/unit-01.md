@@ -208,6 +208,8 @@ Keep `main` thin in larger programs: parse startup inputs, construct collaborato
 
 C. The launcher receives the class name without a file suffix.
 
+[Read more](#compiled-mode-and-source-file-mode)
+
 </details>
 
 <br>
@@ -225,6 +227,8 @@ C. The launcher receives the class name without a file suffix.
 
 A and C.
 
+[Read more](#the-entry-point)
+
 </details>
 
 <br>
@@ -240,6 +244,8 @@ A and C.
 <summary>Show answer</summary>
 
 B.
+
+[Read more](#source-file-structure)
 
 </details>
 
@@ -257,6 +263,8 @@ B.
 
 B. Each command-line value becomes one string element, so `arguments.length` is `3`.
 
+[Read more](#the-entry-point)
+
 </details>
 
 <br>
@@ -272,6 +280,8 @@ B. Each command-line value becomes one string element, so `arguments.length` is 
 <summary>Show answer</summary>
 
 A. Modifier order may vary, `final` is allowed, and `String...` has the required `String[]` parameter type.
+
+[Read more](#the-entry-point)
 
 </details>
 
@@ -289,6 +299,8 @@ A. Modifier order may vary, `final` is allowed, and `String...` has the required
 
 C. The launcher needs the classpath root and the package-qualified class name.
 
+[Read more](#packages-and-imports)
+
 </details>
 
 <br>
@@ -304,6 +316,8 @@ C. The launcher needs the classpath root and the package-qualified class name.
 <summary>Show answer</summary>
 
 B. An on-demand import covers accessible types in that package, not its subpackages.
+
+[Read more](#packages-and-imports)
 
 </details>
 
@@ -321,6 +335,8 @@ B. An on-demand import covers accessible types in that package, not its subpacka
 
 C. Check the classpath and qualified class name before tracing program statements.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -337,6 +353,8 @@ C. Check the classpath and qualified class name before tracing program statement
 
 D. The array is non-null but has length zero, so index `0` is outside its bounds.
 
+[Read more](#the-entry-point)
+
 </details>
 
 <br>
@@ -352,6 +370,8 @@ D. The array is non-null but has length zero, so index `0` is outside its bounds
 <summary>Show answer</summary>
 
 C. Use one import and a qualified name for the other type, or qualify the ambiguous use directly.
+
+[Read more](#packages-and-imports)
 
 </details>
 

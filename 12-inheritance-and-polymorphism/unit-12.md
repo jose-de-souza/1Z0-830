@@ -185,6 +185,8 @@ Static method hiding is shown for language mechanics, not recommended for varyin
 
 B. Dynamic dispatch selects the most specific override from the runtime class.
 
+[Read more](#overriding-and-dispatch)
+
 </details>
 
 <br>
@@ -200,6 +202,8 @@ B. Dynamic dispatch selects the most specific override from the runtime class.
 <summary>Show answer</summary>
 
 C. The superclass portion of the one subclass object is initialized first.
+
+[Read more](#inheritance-mechanics)
 
 </details>
 
@@ -217,6 +221,8 @@ C. The superclass portion of the one subclass object is initialized first.
 
 A and B. An override may widen access and narrow a reference return type, but cannot broaden checked exceptions or override final behavior.
 
+[Read more](#overriding-and-dispatch)
+
 </details>
 
 <br>
@@ -232,6 +238,8 @@ A and B. An override may widen access and narrow a reference return type, but ca
 <summary>Show answer</summary>
 
 C. Static methods are selected by compile-time type and can be hidden, not overridden.
+
+[Read more](#overriding-and-dispatch)
 
 </details>
 
@@ -249,6 +257,8 @@ C. Static methods are selected by compile-time type and can be hidden, not overr
 
 C. Only the reference view changes; the runtime object remains the subtype.
 
+[Read more](#references-casts-and-patterns)
+
 </details>
 
 <br>
@@ -264,6 +274,8 @@ C. Only the reference view changes; the runtime object remains the subtype.
 <summary>Show answer</summary>
 
 C. The cast is runtime-checked and the locker object is not a delivery.
+
+[Read more](#references-casts-and-patterns)
 
 </details>
 
@@ -281,6 +293,8 @@ C. The cast is runtime-checked and the locker object is not a delivery.
 
 B. Type-test `instanceof` returns false for null.
 
+[Read more](#references-casts-and-patterns)
+
 </details>
 
 <br>
@@ -296,6 +310,8 @@ B. Type-test `instanceof` returns false for null.
 <summary>Show answer</summary>
 
 B. Dynamic dispatch still applies inside inherited instance behavior.
+
+[Read more](#overriding-and-dispatch)
 
 </details>
 
@@ -313,6 +329,8 @@ B. Dynamic dispatch still applies inside inherited instance behavior.
 
 B. Runtime dispatch can reach an override while subclass state still has default values.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -328,6 +346,8 @@ B. Runtime dispatch can reach an override while subclass state still has default
 <summary>Show answer</summary>
 
 C. Arrays are covariant, but the JVM protects the actual component type at each store.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

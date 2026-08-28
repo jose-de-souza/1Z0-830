@@ -198,6 +198,8 @@ Compact constructors centralize small value invariants. Validation requiring dat
 
 B. A record accessor has the same name and return type as its component.
 
+[Read more](#record-mechanics)
+
 </details>
 
 <br>
@@ -213,6 +215,8 @@ B. A record accessor has the same name and return type as its component.
 <summary>Show answer</summary>
 
 B. The body validates or normalizes parameters, then implicit field assignments occur.
+
+[Read more](#record-mechanics)
 
 </details>
 
@@ -230,6 +234,8 @@ B. The body validates or normalizes parameters, then implicit field assignments 
 
 A and B. Records already extend `Record`, are final, and may not add instance state beyond components.
 
+[Read more](#record-mechanics)
+
 </details>
 
 <br>
@@ -245,6 +251,8 @@ A and B. Records already extend `Record`, are final, and may not add instance st
 <summary>Show answer</summary>
 
 A. Each direct permitted subtype declares whether its branch closes, remains restricted, or reopens.
+
+[Read more](#sealed-type-mechanics)
 
 </details>
 
@@ -262,6 +270,8 @@ A. Each direct permitted subtype declares whether its branch closes, remains res
 
 B. A sealed declaration controls direct subtypes; the non-sealed branch allows later descendants.
 
+[Read more](#sealed-type-mechanics)
+
 </details>
 
 <br>
@@ -277,6 +287,8 @@ B. A sealed declaration controls direct subtypes; the non-sealed branch allows l
 <summary>Show answer</summary>
 
 B. The general case would dominate the subset if placed first.
+
+[Read more](#pattern-switch-mechanics)
 
 </details>
 
@@ -294,6 +306,8 @@ B. The general case would dominate the subset if placed first.
 
 C. Non-null subtype exhaustiveness does not include null handling.
 
+[Read more](#pattern-switch-mechanics)
+
 </details>
 
 <br>
@@ -309,6 +323,8 @@ C. Non-null subtype exhaustiveness does not include null handling.
 <summary>Show answer</summary>
 
 A. A nested record pattern requiring deconstruction does not match a null nested value.
+
+[Read more](#pattern-switch-mechanics)
 
 </details>
 
@@ -326,6 +342,8 @@ A. A nested record pattern requiring deconstruction does not match a null nested
 
 B. The compiler forces the switch to address hierarchy evolution explicitly.
 
+[Read more](#pattern-switch-mechanics)
+
 </details>
 
 <br>
@@ -341,6 +359,8 @@ B. The compiler forces the switch to address hierarchy evolution explicitly.
 <summary>Show answer</summary>
 
 B. Same record type and equal normalized component values produce equality.
+
+[Read more](#record-mechanics)
 
 </details>
 

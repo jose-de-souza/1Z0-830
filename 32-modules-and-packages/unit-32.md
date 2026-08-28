@@ -387,6 +387,8 @@ Automatic modules support staged migration, but explicit modules provide stable 
 
 B. Readability is present, but the catalog does not export `ecommerce.catalog.internal`.
 
+[Read more](#concealed-package)
+
 </details>
 
 <br>
@@ -402,6 +404,8 @@ B. Readability is present, but the catalog does not export `ecommerce.catalog.in
 <summary>Show answer</summary>
 
 C. Transitive readability propagates to modules that read `store.checkout`.
+
+[Read more](#common-requires-forms)
 
 </details>
 
@@ -419,6 +423,8 @@ C. Transitive readability propagates to modules that read `store.checkout`.
 
 A and C. Opening supports deep reflection; it neither exports the package for ordinary access nor changes Java access modifiers.
 
+[Read more](#exports-opens-and-services)
+
 </details>
 
 <br>
@@ -434,6 +440,8 @@ A and C. Opening supports deep reflection; it neither exports the package for or
 <summary>Show answer</summary>
 
 C. A named service consumer declares `uses` for the service type.
+
+[Read more](#exports-opens-and-services)
 
 </details>
 
@@ -451,6 +459,8 @@ C. A named service consumer declares `uses` for the service type.
 
 C. The `provides` directive registers the implementation without exporting its package to consumers.
 
+[Read more](#exports-opens-and-services)
+
 </details>
 
 <br>
@@ -466,6 +476,8 @@ C. The `provides` directive registers the implementation without exporting its p
 <summary>Show answer</summary>
 
 B. A static requirement is checked during compilation but may be absent at run time if execution does not need it.
+
+[Read more](#common-requires-forms)
 
 </details>
 
@@ -483,6 +495,8 @@ B. A static requirement is checked during compilation but may be absent at run t
 
 A and B. An automatic module has no explicit descriptor, receives a module name, and broadly exports its packages.
 
+[Read more](#class-path-and-module-path)
+
 </details>
 
 <br>
@@ -498,6 +512,8 @@ A and B. An automatic module has no explicit descriptor, receives a module name,
 <summary>Show answer</summary>
 
 C. An on-demand import includes accessible types in exactly the named package, not its subpackages.
+
+[Read more](#package-and-import-mechanics)
 
 </details>
 
@@ -515,6 +531,8 @@ C. An on-demand import includes accessible types in exactly the named package, n
 
 A. Exporting controls exposure, while `requires` controls readability.
 
+[Read more](#access-and-module-boundaries)
+
 </details>
 
 <br>
@@ -530,6 +548,8 @@ A. Exporting controls exposure, while `requires` controls readability.
 <summary>Show answer</summary>
 
 C. `jlink` assembles a tailored runtime image from a resolved module graph.
+
+[Read more](#tooling-and-packaging)
 
 </details>
 

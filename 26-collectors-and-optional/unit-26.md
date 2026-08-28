@@ -398,6 +398,8 @@ Do not use Optional merely to support fluent syntax. If callers always replace a
 
 B. Without a downstream collector, each group accumulates its elements into a list.
 
+[Read more](#grouping-and-downstream-collectors)
+
 </details>
 
 <br>
@@ -413,6 +415,8 @@ B. Without a downstream collector, each group accumulates its elements into a li
 <summary>Show answer</summary>
 
 B. Category supplies `String` keys and `counting()` produces `Long` values.
+
+[Read more](#grouping-and-downstream-collectors)
 
 </details>
 
@@ -430,6 +434,8 @@ B. Category supplies `String` keys and `counting()` produces `Long` values.
 
 C. A predicate divides elements into Boolean partitions, and both keys are represented.
 
+[Read more](#grouping-versus-partitioning)
+
 </details>
 
 <br>
@@ -445,6 +451,8 @@ C. A predicate divides elements into Boolean partitions, and both keys are repre
 <summary>Show answer</summary>
 
 C. That overload has no collision policy. Supply a merge function when duplicate mapped keys are valid.
+
+[Read more](#building-maps-and-handling-collisions)
 
 </details>
 
@@ -462,6 +470,8 @@ C. That overload has no collision policy. Supply a merge function when duplicate
 
 B. The supplied factory creates the desired collection type.
 
+[Read more](#basic-collector-factories)
+
 </details>
 
 <br>
@@ -477,6 +487,8 @@ B. The supplied factory creates the desired collection type.
 <summary>Show answer</summary>
 
 C. Use `ofNullable` when the input reference may be null.
+
+[Read more](#optional-creation)
 
 </details>
 
@@ -494,6 +506,8 @@ C. Use `ofNullable` when the input reference may be null.
 
 B. `orElseGet` is lazy; `orElse` receives an already evaluated argument.
 
+[Read more](#optional-consumption-and-transformation)
+
 </details>
 
 <br>
@@ -509,6 +523,8 @@ B. `orElseGet` is lazy; `orElse` receives an already evaluated argument.
 <summary>Show answer</summary>
 
 A. `flatMap` avoids nesting an optional-returning query inside another Optional.
+
+[Read more](#optional-consumption-and-transformation)
 
 </details>
 
@@ -526,6 +542,8 @@ A. `flatMap` avoids nesting an optional-returning query inside another Optional.
 
 B. There is no value to test, so the predicate is not invoked and absence is preserved.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -541,6 +559,8 @@ B. There is no value to test, so the predicate is not invoked and absence is pre
 <summary>Show answer</summary>
 
 B. It adapts a downstream collector to consume mapped values.
+
+[Read more](#grouping-and-downstream-collectors)
 
 </details>
 

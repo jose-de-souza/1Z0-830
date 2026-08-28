@@ -337,6 +337,8 @@ Use primitive streams for numeric aggregation when they improve clarity and avoi
 
 C. A stream describes a one-use computation; it does not store source elements.
 
+[Read more](#vocabulary-and-purpose)
+
 </details>
 
 <br>
@@ -352,6 +354,8 @@ C. A stream describes a one-use computation; it does not store source elements.
 <summary>Show answer</summary>
 
 D. `count` is terminal. The intermediate operations are lazy.
+
+[Read more](#vocabulary-and-purpose)
 
 </details>
 
@@ -369,6 +373,8 @@ D. `count` is terminal. The intermediate operations are lazy.
 
 B. Reference-stream `map` produces `Integer` elements. `mapToInt` would produce an `IntStream`.
 
+[Read more](#primitive-streams)
+
 </details>
 
 <br>
@@ -384,6 +390,8 @@ B. Reference-stream `map` produces `Integer` elements. `mapToInt` would produce 
 <summary>Show answer</summary>
 
 A. `takeWhile` emits the matching prefix `2, 4` and stops at `1`.
+
+[Read more](#intermediate-operations)
 
 </details>
 
@@ -401,6 +409,8 @@ A. `takeWhile` emits the matching prefix `2, 4` and stops at `1`.
 
 A and C. Each can stop once it has enough information to determine its result.
 
+[Read more](#terminal-operations)
+
 </details>
 
 <br>
@@ -416,6 +426,8 @@ A and C. Each can stop once it has enough information to determine its result.
 <summary>Show answer</summary>
 
 C. Stream reuse is a runtime lifecycle error. Create a fresh stream from the source.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -433,6 +445,8 @@ C. Stream reuse is a runtime lifecycle error. Create a fresh stream from the sou
 
 B. The stateful sort cannot finish reading an infinite source. Limiting before sorting makes the input finite.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -448,6 +462,8 @@ B. The stateful sort cannot finish reading an infinite source. Limiting before s
 <summary>Show answer</summary>
 
 C. `flatMap(list -> list.stream())` emits each nested list's elements into one stream.
+
+[Read more](#intermediate-operations)
 
 </details>
 
@@ -465,6 +481,8 @@ C. `flatMap(list -> list.stream())` emits each nested list's elements into one s
 
 A. No element violates the predicate, so `allMatch` is true for an empty stream.
 
+[Read more](#terminal-operations)
+
 </details>
 
 <br>
@@ -480,6 +498,8 @@ A. No element violates the predicate, so `allMatch` is true for an empty stream.
 <summary>Show answer</summary>
 
 B. Partial reductions can be grouped differently, so associativity and a valid identity are required.
+
+[Read more](#reduction)
 
 </details>
 

@@ -575,6 +575,8 @@ Do not force garbage collection or finalization for correctness. Explicitly own 
 
 B. Assignment copies the reference value; it does not invoke a constructor.
 
+[Read more](#references-identity-and-aliasing)
+
 </details>
 
 <br>
@@ -590,6 +592,8 @@ B. Assignment copies the reference value; it does not invoke a constructor.
 <summary>Show answer</summary>
 
 B. Eligibility depends on the entire reachability graph, not one variable.
+
+[Read more](#reachability-and-garbage-collection)
 
 </details>
 
@@ -607,6 +611,8 @@ B. Eligibility depends on the entire reachability graph, not one variable.
 
 B. A member record is implicitly static and needs no enclosing Order.
 
+[Read more](#static-nested-types)
+
 </details>
 
 <br>
@@ -622,6 +628,8 @@ B. A member record is implicitly static and needs no enclosing Order.
 <summary>Show answer</summary>
 
 C. Every Summary is associated with one explicit enclosing Order.
+
+[Read more](#member-inner-classes)
 
 </details>
 
@@ -639,6 +647,8 @@ C. Every Summary is associated with one explicit enclosing Order.
 
 C. Reassigning a captured local variable prevents capture.
 
+[Read more](#local-classes)
+
 </details>
 
 <br>
@@ -654,6 +664,8 @@ C. Reassigning a captured local variable prevents capture.
 <summary>Show answer</summary>
 
 C. `valueOf` requires the exact constant name and enum constructors cannot be called by clients.
+
+[Read more](#enum-construction-and-identity)
 
 </details>
 
@@ -671,6 +683,8 @@ C. `valueOf` requires the exact constant name and enum constructors cannot be ca
 
 A and B. Hash collisions are legal, and a non-null object must compare false to null.
 
+[Read more](#equals-contract)
+
 </details>
 
 <br>
@@ -686,6 +700,8 @@ A and B. Hash collisions are legal, and a non-null object must compare false to 
 <summary>Show answer</summary>
 
 B. Equality and hash fields should remain stable while an object is used as a key.
+
+[Read more](#hashcode-contract)
 
 </details>
 
@@ -703,6 +719,8 @@ B. Equality and hash fields should remain stable while an object is used as a ke
 
 B. The inner object carries a hidden reference to its enclosing Order.
 
+[Read more](#reachability-and-garbage-collection)
+
 </details>
 
 <br>
@@ -718,6 +736,8 @@ B. The inner object carries a hidden reference to its enclosing Order.
 <summary>Show answer</summary>
 
 C. `toString` is diagnostic unless an application explicitly gives its format another contract.
+
+[Read more](#tostring-contract)
 
 </details>
 

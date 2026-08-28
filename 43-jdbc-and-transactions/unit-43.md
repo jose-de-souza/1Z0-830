@@ -228,7 +228,7 @@ Test the monitor with one successful stock-in, one rejected stock-out with rollb
 <summary>Show answers</summary>
 
 
-1. Source collection, transformations such as filter/map, terminal such as findFirst. 2. An empty Optional throws. 3. Period is date-based; Duration is time-based. 4. It waits and returns or reports task failure. 5. Java value to bound SQL parameter, stored column, query column, Java value.
+1. Source collection, transformations such as filter/map, terminal such as findFirst. [Read more](../25-stream-pipelines/unit-25.md#vocabulary-and-purpose) 2. An empty Optional throws. [Read more](../26-collectors-and-optional/unit-26.md#optional-consumption-and-transformation) 3. Period is date-based; Duration is time-based. [Read more](../27-date-time/unit-27.md#period-and-duration) 4. It waits and returns or reports task failure. [Read more](../33-executors-and-synchronization/unit-33.md#future-states-and-failures) 5. Java value to bound SQL parameter, stored column, query column, Java value. [Read more](#java-to-database-data-flow)
 
 </details>
 
@@ -275,6 +275,8 @@ JDBC sends Java data to a database and receives database data back. A transactio
 
 B.
 
+[Read more](#java-to-database-data-flow)
+
 </details>
 
 <br>
@@ -292,6 +294,8 @@ B.
 
 A and B.
 
+[Read more](#connection-lifecycle)
+
 </details>
 
 <br>
@@ -307,6 +311,8 @@ A and B.
 <summary>Show answer</summary>
 
 B.
+
+[Read more](#connection-lifecycle)
 
 </details>
 

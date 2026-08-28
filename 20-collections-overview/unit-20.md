@@ -403,6 +403,8 @@ Program to interfaces, but still understand the implementation contract. Perform
 
 B. A set rejects equal duplicate elements and models membership.
 
+[Read more](#list-set-queue-and-map-contracts)
+
 </details>
 
 2. Which statement about `Map` is true?
@@ -416,6 +418,8 @@ B. A set rejects equal duplicate elements and models membership.
 <summary>Show answer</summary>
 
 C. Map keys are unique; values may repeat, and ordering depends on implementation.
+
+[Read more](#list-set-queue-and-map-contracts)
 
 </details>
 
@@ -437,6 +441,8 @@ boolean result = skus.add("KB-21");
 
 B. Equal membership already exists, so the set does not change.
 
+[Read more](#return-values-reveal-prior-state)
+
 </details>
 
 4. What does `states.put("O-1", "PACKED")` return when `O-1` was mapped to `ACCEPTED`?
@@ -450,6 +456,8 @@ B. Equal membership already exists, so the set does not change.
 <summary>Show answer</summary>
 
 B. `put` returns the previous value while installing the new value.
+
+[Read more](#return-values-reveal-prior-state)
 
 </details>
 
@@ -465,6 +473,8 @@ B. `put` returns the previous value while installing the new value.
 
 B and C. Set factories reject duplicate elements, and all shown immutable factories reject null.
 
+[Read more](#duplicate-factory-inputs)
+
 </details>
 
 6. Why does `Collection<Object> values = new ArrayList<String>();` fail to compile?
@@ -478,6 +488,8 @@ B and C. Set factories reject duplicate elements, and all shown immutable factor
 <summary>Show answer</summary>
 
 B. Allowing that assignment would permit non-string values to enter a string list.
+
+[Read more](#generic-invariance)
 
 </details>
 
@@ -493,6 +505,8 @@ B. Allowing that assignment would permit non-string values to enter a string lis
 
 B. `reversed()` exposes the same elements in opposite encounter order.
 
+[Read more](#java-21-sequenced-collections)
+
 </details>
 
 8. What happens to forward `[A, B, C]` after `reversed.addFirst("X")` on its mutable reversed view?
@@ -506,6 +520,8 @@ B. `reversed()` exposes the same elements in opposite encounter order.
 <summary>Show answer</summary>
 
 B. The reversed front corresponds to the forward end, and the view shares storage.
+
+[Read more](#reversed-view-endpoint-mapping)
 
 </details>
 
@@ -521,6 +537,8 @@ B. The reversed front corresponds to the forward end, and the view shares storag
 
 C. `containsKey` reports whether the mapping exists independently of its value.
 
+[Read more](#absent-versus-null-map-values)
+
 </details>
 
 10. Which declaration best communicates FIFO work awaiting processing without requiring implementation-specific methods?
@@ -534,6 +552,8 @@ C. `containsKey` reports whether the mapping exists independently of its value.
 <summary>Show answer</summary>
 
 B. `Queue` states the processing contract, while `ArrayDeque` supplies an efficient implementation.
+
+[Read more](#interface-versus-implementation)
 
 </details>
 

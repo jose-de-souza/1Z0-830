@@ -158,6 +158,8 @@ The import payload is a text block because a small fixture should remain readabl
 
 B. `==` compares object identity for references. The literal and the newly constructed String are different objects.
 
+[Read more](#strings-and-text-blocks)
+
 </details>
 
 <br>
@@ -174,6 +176,8 @@ B. `==` compares object identity for references. The literal and the newly const
 
 
 A. The start index is included and the end index is excluded, so indexes 4 through 8 form `green`.
+
+[Read more](#strings-and-text-blocks)
 
 </details>
 
@@ -196,6 +200,8 @@ A. The start index is included and the end index is excluded, so indexes 4 throu
 
 C. Converting a null wrapper reference to a primitive requires unboxing and fails at runtime.
 
+[Read more](#wrapper-types)
+
 </details>
 
 <br>
@@ -211,6 +217,8 @@ C. Converting a null wrapper reference to a primitive requires unboxing and fail
 <summary>Show answer</summary>
 
 B. The negative limit preserves the trailing empty field, producing `"A"`, `"B"`, and `""`.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -234,6 +242,8 @@ System.out.println("[" + name + "]");
 
 B. `strip()` returns a new String, and the returned reference was not assigned.
 
+[Read more](#strings-and-text-blocks)
+
 </details>
 
 <br>
@@ -249,6 +259,8 @@ B. `strip()` returns a new String, and the returned reference was not assigned.
 <summary>Show answer</summary>
 
 B. The Java String `"\\."` supplies the regex `\.`; the backslash makes the period literal.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -266,6 +278,8 @@ B. The Java String `"\\."` supplies the regex `\.`; the backslash makes the peri
 
 B. `parseInt` returns `int`; `valueOf(String)` returns an `Integer` wrapper.
 
+[Read more](#wrapper-types)
+
 </details>
 
 <br>
@@ -282,6 +296,8 @@ B. `parseInt` returns `int`; `valueOf(String)` returns an `Integer` wrapper.
 
 B. A half-open range with equal valid endpoints contains no characters.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -297,6 +313,8 @@ B. A half-open range with equal valid endpoints contains no characters.
 <summary>Show answer</summary>
 
 C. The known non-null literal receives the content comparison, so a null argument simply produces false.
+
+[Read more](#compare-text-and-numeric-operations)
 
 </details>
 
@@ -320,6 +338,8 @@ System.out.println(fields[0] + ":" + (threshold + 1));
 <summary>Show answer</summary>
 
 B. The outer `strip` removes surrounding row whitespace, `split` produces `"KB-21"` and `"12"`, parsing creates an `Integer`, and arithmetic unboxes it before adding one.
+
+[Read more](#exam-level-combinations)
 
 </details>
 

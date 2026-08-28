@@ -204,6 +204,8 @@ Broad `catch (Exception)` at an application boundary can prevent thread terminat
 
 C. An `Exception` subtype outside the `RuntimeException` branch participates in catch-or-declare.
 
+[Read more](#exception-hierarchy-and-mechanics)
+
 </details>
 
 <br>
@@ -219,6 +221,8 @@ C. An `Exception` subtype outside the `RuntimeException` branch participates in 
 <summary>Show answer</summary>
 
 B. A throws clause is a declaration, not an action that creates or handles a failure.
+
+[Read more](#exception-hierarchy-and-mechanics)
 
 </details>
 
@@ -236,6 +240,8 @@ B. A throws clause is a declaration, not an action that creates or handles a fai
 
 B. The narrow catch must precede the broad catch so both remain reachable.
 
+[Read more](#catching-and-propagation)
+
 </details>
 
 <br>
@@ -251,6 +257,8 @@ B. The narrow catch must precede the broad catch so both remain reachable.
 <summary>Show answer</summary>
 
 B. Alternatives use `|`, share one parameter, and cannot overlap by inheritance.
+
+[Read more](#catching-and-propagation)
 
 </details>
 
@@ -268,6 +276,8 @@ B. Alternatives use `|`, share one parameter, and cannot overlap by inheritance.
 
 B. The shared parameter cannot be reassigned.
 
+[Read more](#catching-and-propagation)
+
 </details>
 
 <br>
@@ -283,6 +293,8 @@ B. The shared parameter cannot be reassigned.
 <summary>Show answer</summary>
 
 B. Java saves the return value, runs the normally completing finally block, and returns the saved value.
+
+[Read more](#finally-and-completion)
 
 </details>
 
@@ -300,6 +312,8 @@ B. Java saves the return value, runs the normally completing finally block, and 
 
 B. Abrupt completion from finally replaces the pending return, which is why such control flow is discouraged.
 
+[Read more](#finally-and-completion)
+
 </details>
 
 <br>
@@ -315,6 +329,8 @@ B. Abrupt completion from finally replaces the pending return, which is why such
 <summary>Show answer</summary>
 
 A. Passing the original exception as cause preserves its type and stack trace.
+
+[Read more](#custom-exceptions-and-translation)
 
 </details>
 
@@ -332,6 +348,8 @@ A. Passing the original exception as cause preserves its type and stack trace.
 
 C. An override may remove checked exceptions but cannot broaden or add unrelated checked types.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -347,6 +365,8 @@ C. An override may remove checked exceptions but cannot broaden or add unrelated
 <summary>Show answer</summary>
 
 B. A failure thrown by a catch propagates outward unless an enclosing handler catches it.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

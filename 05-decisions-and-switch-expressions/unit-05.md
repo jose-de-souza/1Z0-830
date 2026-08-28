@@ -154,6 +154,8 @@ Returning strings keeps this early feature runnable, but later object-modeling u
 
 C. Java does not convert numbers or references to Boolean conditions.
 
+[Read more](#if-else-and-switch-mechanics)
+
 </details>
 
 <br>
@@ -170,6 +172,8 @@ C. Java does not convert numbers or references to Boolean conditions.
 
 
 B and C. Arrow expressions yield directly; a block uses `yield`.
+
+[Read more](#if-else-and-switch-mechanics)
 
 </details>
 
@@ -198,6 +202,8 @@ System.out.println(checks);
 
 C. Traditional colon cases fall through until the switch ends or a transfer such as `break` occurs.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -213,6 +219,8 @@ C. Traditional colon cases fall through until the switch ends or a transfer such
 <summary>Show answer</summary>
 
 B. Listing every enum constant covers all non-null enum values known to the compiler.
+
+[Read more](#if-else-and-switch-mechanics)
 
 </details>
 
@@ -230,6 +238,8 @@ B. Listing every enum constant covers all non-null enum values known to the comp
 
 C. A reference selector is checked for null before ordinary constant or `default` matching.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -246,6 +256,8 @@ C. A reference selector is checked for null before ordinary constant or `default
 
 D. Ordinary switch selection does not support `long`, `float`, `double`, or `boolean`.
 
+[Read more](#if-else-and-switch-mechanics)
+
 </details>
 
 <br>
@@ -261,6 +273,8 @@ D. Ordinary switch selection does not support `long`, `float`, `double`, or `boo
 <summary>Show answer</summary>
 
 C. `yield` completes the selected switch block with its expression value.
+
+[Read more](#if-else-and-switch-mechanics)
 
 </details>
 
@@ -287,6 +301,8 @@ else
 
 A. The true condition selects the one controlled assignment statement.
 
+[Read more](#if-else-and-switch-mechanics)
+
 </details>
 
 <br>
@@ -303,6 +319,8 @@ A. The true condition selects the one controlled assignment statement.
 
 D. Case values must be unique even when their source expressions look different.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -318,6 +336,8 @@ D. Case values must be unique even when their source expressions look different.
 <summary>Show answer</summary>
 
 B. A path that always throws cannot complete without a switch value, so no `yield` is needed.
+
+[Read more](#exam-level-combinations)
 
 </details>
 

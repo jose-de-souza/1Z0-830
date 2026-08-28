@@ -168,6 +168,8 @@ Answer each option independently before opening the feedback.
 
 B. Binary numeric promotion turns the `byte` expression into `int`; an explicit cast or compound assignment is required.
 
+[Read more](#numeric-rules)
+
 </details>
 
 <br>
@@ -184,6 +186,8 @@ B. Binary numeric promotion turns the `byte` expression into `int`; an explicit 
 
 A and B. Both are widening primitive conversions. Widening does not necessarily preserve exact precision, but `byte` is narrower and `boolean` is not numeric.
 
+[Read more](#numeric-rules)
+
 </details>
 
 <br>
@@ -199,6 +203,8 @@ A and B. Both are widening primitive conversions. Widening does not necessarily 
 <summary>Show answer</summary>
 
 B. `&&` short-circuits when its left operand already determines the result.
+
+[Read more](#boolean-and-assignment-operators)
 
 </details>
 
@@ -220,6 +226,8 @@ long total = 50_000 * 50_000;
 
 B. Both operands are `int`, so multiplication overflows as `int` before the wrapped value widens to `long`.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -235,6 +243,8 @@ B. Both operands are `int`, so multiplication overflows as `int` before the wrap
 <summary>Show answer</summary>
 
 B. Casting one operand before multiplication promotes the other operand and makes the operation `long` arithmetic.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -252,6 +262,8 @@ B. Casting one operand before multiplication promotes the other operand and make
 
 C. Compound assignment includes narrowing back to `byte`, and integral overflow wraps.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -268,6 +280,8 @@ C. Compound assignment includes narrowing back to `byte`, and integral overflow 
 
 B. An `int` shift uses only the low five distance bits; 32 is therefore treated as zero.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -283,6 +297,8 @@ B. An `int` shift uses only the low five distance bits; 32 is therefore treated 
 <summary>Show answer</summary>
 
 C. Bitwise OR sets every bit present in either option mask, producing `3`.
+
+[Read more](#boolean-and-assignment-operators)
 
 </details>
 
@@ -306,6 +322,8 @@ System.out.println(value + ":" + quantity);
 
 A. Postfix increment contributes the old value `2`, then changes quantity to `3`.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -325,6 +343,8 @@ eligible && stock >= requested || managerOverride
 <summary>Show answer</summary>
 
 B. Relational comparison groups before `&&`, and `&&` has higher precedence than `||`.
+
+[Read more](#exam-level-combinations)
 
 </details>
 

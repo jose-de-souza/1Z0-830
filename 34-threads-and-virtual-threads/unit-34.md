@@ -1131,6 +1131,8 @@ Make output and tests deterministic through logical coordination. Latches, queue
 
 C. Direct `run()` invocation does not start a new path of execution.
 
+[Read more](#start-run-and-join)
+
 </details>
 
 <br>
@@ -1146,6 +1148,8 @@ C. Direct `run()` invocation does not start a new path of execution.
 <summary>Show answer</summary>
 
 B. Thread termination is safely published to a thread that successfully returns from joining it.
+
+[Read more](#happens-before-in-practical-terms)
 
 </details>
 
@@ -1163,6 +1167,8 @@ B. Thread termination is safely published to a thread that successfully returns 
 
 A and B. `Thread.interrupted()` reads and clears current status; interruptible waits normally clear status when throwing.
 
+[Read more](#interruption-in-depth)
+
 </details>
 
 <br>
@@ -1178,6 +1184,8 @@ A and B. `Thread.interrupted()` reads and clears current status; interruptible w
 <summary>Show answer</summary>
 
 C. `BLOCKED` specifically includes waiting to acquire an intrinsic monitor.
+
+[Read more](#lifecycle-state-machine)
 
 </details>
 
@@ -1195,6 +1203,8 @@ C. `BLOCKED` specifically includes waiting to acquire an intrinsic monitor.
 
 A and C. Virtual threads improve scalable concurrency, not data-race safety or individual operation latency.
 
+[Read more](#platform-threads-and-virtual-threads)
+
 </details>
 
 <br>
@@ -1210,6 +1220,8 @@ A and C. Virtual threads improve scalable concurrency, not data-race safety or i
 <summary>Show answer</summary>
 
 B. Pinning can occupy a carrier during blocking; it is primarily a scalability concern.
+
+[Read more](#mounting-unmounting-and-pinning)
 
 </details>
 
@@ -1227,6 +1239,8 @@ B. Pinning can occupy a carrier during blocking; it is primarily a scalability c
 
 B. Cleanup prevents context leakage on reused threads and shortens value retention.
 
+[Read more](#thread-local-state-at-scale)
+
 </details>
 
 <br>
@@ -1242,6 +1256,8 @@ B. Cleanup prevents context leakage on reused threads and shortens value retenti
 <summary>Show answer</summary>
 
 C. Fork/join targets recursively decomposable CPU work with a finite base case.
+
+[Read more](#forkjoin-mechanics)
 
 </details>
 
@@ -1259,6 +1275,8 @@ C. Fork/join targets recursively decomposable CPU work with a finite base case.
 
 C. The cyclic wait prevents every participant from progressing.
 
+[Read more](#race-deadlock-livelock-and-starvation)
+
 </details>
 
 <br>
@@ -1274,6 +1292,8 @@ C. The cyclic wait prevents every participant from progressing.
 <summary>Show answer</summary>
 
 B. Virtual threads can remain abundant while permits model the carrier API's real concurrency limit.
+
+[Read more](#virtual-threads-and-scarce-resources)
 
 </details>
 

@@ -860,6 +860,8 @@ Updating can be fast for local experiments. Clean rebuilds avoid stale entries a
 
 B. The compiled descriptor makes a JAR an explicit module.
 
+[Read more](#jar-anatomy)
+
 </details>
 
 <br>
@@ -875,6 +877,8 @@ B. The compiled descriptor makes a JAR an explicit module.
 <summary>Show answer</summary>
 
 B. Entries are added relative to the selected directory, preserving correct package paths.
+
+[Read more](#jar-anatomy)
 
 </details>
 
@@ -892,6 +896,8 @@ B. Entries are added relative to the selected directory, preserving correct pack
 
 A and B. Its manifest supports executable and automatic-module use, but it has no explicit descriptor.
 
+[Read more](#automatic-modules)
+
 </details>
 
 <br>
@@ -907,6 +913,8 @@ A and B. Its manifest supports executable and automatic-module use, but it has n
 <summary>Show answer</summary>
 
 B. Transitive requires propagates readability to modules that require `shipping.rules`.
+
+[Read more](#module-metadata-in-jars)
 
 </details>
 
@@ -924,6 +932,8 @@ B. Transitive requires propagates readability to modules that require `shipping.
 
 A. `jdeps` analyzes compiled dependencies; it does not build the runtime image.
 
+[Read more](#dependency-analysis-with-jdeps)
+
 </details>
 
 <br>
@@ -939,6 +949,8 @@ A. `jdeps` analyzes compiled dependencies; it does not build the runtime image.
 <summary>Show answer</summary>
 
 A. Reduced output is sufficient to reproduce the closure; it is not a flat inventory of every resolved module.
+
+[Read more](#dependency-analysis-with-jdeps)
 
 </details>
 
@@ -956,6 +968,8 @@ A. Reduced output is sufficient to reproduce the closure; it is not a flat inven
 
 B. JMODs are rich linking inputs and are not accepted by the Java launcher.
 
+[Read more](#jmod-files)
+
 </details>
 
 <br>
@@ -971,6 +985,8 @@ B. JMODs are rich linking inputs and are not accepted by the Java launcher.
 <summary>Show answer</summary>
 
 A and B. Linking assembles a selected compiled graph for a target platform.
+
+[Read more](#runtime-images-with-jlink)
 
 </details>
 
@@ -988,6 +1004,8 @@ A and B. Linking assembles a selected compiled graph for a target platform.
 
 A. Resource inclusion is a packaging responsibility and must be verified from the artifact.
 
+[Read more](#resources-and-reproducibility)
+
 </details>
 
 <br>
@@ -1003,6 +1021,8 @@ A. Resource inclusion is a packaging responsibility and must be verified from th
 <summary>Show answer</summary>
 
 B. Static analysis cannot infer all exports, reflection, services, and design intent.
+
+[Read more](#dependency-analysis-with-jdeps)
 
 </details>
 

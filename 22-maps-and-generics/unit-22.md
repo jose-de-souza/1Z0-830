@@ -416,6 +416,8 @@ Generics move type failures toward compilation, but overly broad wildcards can m
 
 B. `put` returns the previous value while installing the new value.
 
+[Read more](#core-lookup-and-update-methods)
+
 </details>
 
 2. A map contains `"A" -> null`. What does `map.getOrDefault("A", "fallback")` return?
@@ -429,6 +431,8 @@ B. `put` returns the previous value while installing the new value.
 <summary>Show answer</summary>
 
 B. The key is present, so the default is not used even though its value is null.
+
+[Read more](#getordefault-does-not-replace-null)
 
 </details>
 
@@ -444,6 +448,8 @@ B. The key is present, so the default is not used even though its value is null.
 
 A and C. It computes for absent or null-mapped keys and installs only a non-null result.
 
+[Read more](#compute-methods)
+
 </details>
 
 4. What happens when `computeIfPresent` returns null for an existing non-null mapping?
@@ -457,6 +463,8 @@ A and C. It computes for absent or null-mapped keys and installs only a non-null
 <summary>Show answer</summary>
 
 C. Null is the removal signal for `computeIfPresent`.
+
+[Read more](#compute-null-semantics-differ)
 
 </details>
 
@@ -472,6 +480,8 @@ C. Null is the removal signal for `computeIfPresent`.
 
 B. Absence or a null old value causes direct installation of the supplied non-null value.
 
+[Read more](#merge-skips-the-remapper)
+
 </details>
 
 6. Which view is best when iteration needs both typed keys and typed values?
@@ -485,6 +495,8 @@ B. Absence or a null old value causes direct installation of the supplied non-nu
 <summary>Show answer</summary>
 
 C. Each `Map.Entry<K,V>` exposes both values without a second lookup.
+
+[Read more](#views-and-entry-iteration)
 
 </details>
 
@@ -500,6 +512,8 @@ C. Each `Map.Entry<K,V>` exposes both values without a second lookup.
 
 B. Otherwise a non-integer `Number` could be added through the broader reference.
 
+[Read more](#invariance-and-wildcards)
+
 </details>
 
 8. Which method declaration correctly introduces two generic method type parameters?
@@ -513,6 +527,8 @@ B. Otherwise a non-integer `Number` could be added through the broader reference
 <summary>Show answer</summary>
 
 B. Method type parameters appear before the return type.
+
+[Read more](#generic-methods)
 
 </details>
 
@@ -528,6 +544,8 @@ B. Method type parameters appear before the return type.
 
 C. Erasure removes most runtime type-argument information and causes the other listed restrictions.
 
+[Read more](#erasure-and-raw-types)
+
 </details>
 
 10. What can safely be added through `List<? super Integer>`?
@@ -541,6 +559,8 @@ C. Erasure removes most runtime type-argument information and causes the other l
 <summary>Show answer</summary>
 
 C. The unknown list element type is `Integer` or one of its supertypes, so adding an integer is safe.
+
+[Read more](#invariance-and-wildcards)
 
 </details>
 

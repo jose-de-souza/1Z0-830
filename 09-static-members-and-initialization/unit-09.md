@@ -182,6 +182,8 @@ First-use initialization may add latency or fail on a request. Expensive or fail
 
 B. A `static final String` initialized by a constant expression can be used without active use of its declaring class.
 
+[Read more](#static-and-instance-mechanics)
+
 </details>
 
 <br>
@@ -197,6 +199,8 @@ B. A `static final String` initialized by a constant expression can be used with
 <summary>Show answer</summary>
 
 B. Class initialization runs once; object initialization runs five times.
+
+[Read more](#initialization-order)
 
 </details>
 
@@ -214,6 +218,8 @@ B. Class initialization runs once; object initialization runs five times.
 
 C. A static method has class context but no implicit object receiver.
 
+[Read more](#static-and-instance-mechanics)
+
 </details>
 
 <br>
@@ -229,6 +235,8 @@ C. A static method has class context but no implicit object receiver.
 <summary>Show answer</summary>
 
 C. Instance initializers share textual order and precede the constructor body.
+
+[Read more](#initialization-order)
 
 </details>
 
@@ -246,6 +254,8 @@ C. Instance initializers share textual order and precede the constructor body.
 
 C. An initializer cannot read the later field using its simple name.
 
+[Read more](#initialization-order)
+
 </details>
 
 <br>
@@ -261,6 +271,8 @@ C. An initializer cannot read the later field using its simple name.
 <summary>Show answer</summary>
 
 D. A method invocation is not a constant expression.
+
+[Read more](#static-and-instance-mechanics)
 
 </details>
 
@@ -278,6 +290,8 @@ D. A method invocation is not a constant expression.
 
 B and D. `final` prevents replacing the reference, not mutating the shared object.
 
+[Read more](#static-and-instance-mechanics)
+
 </details>
 
 <br>
@@ -293,6 +307,8 @@ B and D. `final` prevents replacing the reference, not mutating the shared objec
 <summary>Show answer</summary>
 
 C. Invoking a declared static method is active use.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -310,6 +326,8 @@ C. Invoking a declared static method is active use.
 
 B. Later use through that class loader normally receives `NoClassDefFoundError`.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -325,6 +343,8 @@ B. Later use through that class loader normally receives `NoClassDefFoundError`.
 <summary>Show answer</summary>
 
 C. Concurrent updates can interfere, and process restart loses in-memory state.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

@@ -156,6 +156,8 @@ This first slice uses trusted literals. `Product` does not yet reject a negative
 
 B and D. `var` needs an initializer from which a concrete type can be inferred. The array creation and arithmetic expression provide one; `null` and a standalone method reference do not.
 
+[Read more](#local-type-inference-with-var)
+
 </details>
 
 <br>
@@ -170,6 +172,8 @@ B and D. `var` needs an initializer from which a concrete type can be inferred. 
 <summary>Show answer</summary>
 
 B. The first division is integer division and produces `2`; the second produces `2.5`. Addition promotes the first result to `double`.
+
+[Read more](#expression-evaluation)
 
 </details>
 
@@ -186,6 +190,8 @@ B. The first division is integer division and produces `2`; the second produces 
 
 A and D. Underscores may separate digits. Eight is invalid in an octal literal, and an underscore cannot touch the decimal point.
 
+[Read more](#primitive-values-references-and-variables)
+
 </details>
 
 <br>
@@ -201,6 +207,8 @@ A and D. Underscores may separate digits. Eight is invalid in an octal literal, 
 <summary>Show answer</summary>
 
 B. The `L` makes the first operand a `long`, so binary numeric promotion converts `8` to `long` before multiplication.
+
+[Read more](#compare-the-primitive-types)
 
 </details>
 
@@ -224,6 +232,8 @@ byte total = stock + incoming;
 
 A. Addition promotes both `byte` operands to `int`; an explicit cast is required to narrow the result.
 
+[Read more](#expression-evaluation)
+
 </details>
 
 <br>
@@ -239,6 +249,8 @@ A. Addition promotes both `byte` operands to `int`; an explicit cast is required
 <summary>Show answer</summary>
 
 C. Narrowing retains the low eight bits; Java does not throw for primitive numeric overflow.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -256,6 +268,8 @@ C. Narrowing retains the low eight bits; Java does not throw for primitive numer
 
 B. The false left operand determines the result of `&&`, so Java skips the right operand.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -271,6 +285,8 @@ B. The false left operand determines the result of `&&`, so Java skips the right
 <summary>Show answer</summary>
 
 B. The literal suffix determines `long`, and local type inference fixes that primitive type at compile time.
+
+[Read more](#local-type-inference-with-var)
 
 </details>
 
@@ -288,6 +304,8 @@ B. The literal suffix determines `long`, and local type inference fixes that pri
 
 C. Numeric promotion converts the `char` value for `A`, which is 65, to `int` before addition.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -303,6 +321,8 @@ C. Numeric promotion converts the `char` value for `A`, which is 65, to `int` be
 <summary>Show answer</summary>
 
 C and D. They produce positive infinity and `NaN`. A is a compile-time error, while B throws `ArithmeticException` at runtime.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

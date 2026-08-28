@@ -288,6 +288,8 @@ This phase model scales from a one-file program to packaged applications and mod
 
 B. The JVM executes bytecode. `javac` creates bytecode, while `PATH` and the classpath locate different kinds of resources.
 
+[Read more](#toolchain-mechanics)
+
 </details>
 
 <br>
@@ -303,6 +305,8 @@ B. The JVM executes bytecode. `javac` creates bytecode, while `PATH` and the cla
 <summary>Show answer</summary>
 
 A and B. Check both because the shell can select them from different installations.
+
+[Read more](#compare-the-tools-and-settings)
 
 </details>
 
@@ -320,6 +324,8 @@ A and B. Check both because the shell can select them from different installatio
 
 C. `--release` selects the target platform rules. It neither installs nor activates a JDK, and Java 21 bytecode is not guaranteed to run on older JVMs.
 
+[Read more](#control-the-compiler-and-launcher)
+
 </details>
 
 <br>
@@ -335,6 +341,8 @@ C. `--release` selects the target platform rules. It neither installs nor activa
 <summary>Show answer</summary>
 
 B. Inspect the executable paths and correct `PATH`, `JAVA_HOME`, or the operating system's Java selection.
+
+[Read more](#compare-the-tools-and-settings)
 
 </details>
 
@@ -352,6 +360,8 @@ B. Inspect the executable paths and correct `PATH`, `JAVA_HOME`, or the operatin
 
 C. The compiler's `-d` option selects the class-file destination. `-cp` selects search locations, not output.
 
+[Read more](#control-the-compiler-and-launcher)
+
 </details>
 
 <br>
@@ -367,6 +377,8 @@ C. The compiler's `-d` option selects the class-file destination. `-cp` selects 
 <summary>Show answer</summary>
 
 A. The launcher searches `out` for the compiled class and receives the class name without `.class`.
+
+[Read more](#control-the-compiler-and-launcher)
 
 </details>
 
@@ -384,6 +396,8 @@ A. The launcher searches `out` for the compiled class and receives the class nam
 
 C. The shell uses `PATH` to locate commands. The classpath is used by Java tools after those commands have been found.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -399,6 +413,8 @@ C. The shell uses `PATH` to locate commands. The classpath is used by Java tools
 <summary>Show answer</summary>
 
 A and B. Both prevent class lookup during launch. The other choices concern execution after the class is found.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -416,6 +432,8 @@ A and B. Both prevent class lookup during launch. The other choices concern exec
 
 C. The launcher found a class file, but the older runtime could not load its newer class-file version.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -431,6 +449,8 @@ C. The launcher found a class file, but the older runtime could not load its new
 <summary>Show answer</summary>
 
 B. `JAVA_HOME` is a convention used by cooperating tools; the shell normally resolves `java` through `PATH`.
+
+[Read more](#toolchain-mechanics)
 
 </details>
 

@@ -378,6 +378,8 @@ Use `removeIf` for bulk predicate removal. It communicates intent and cooperates
 
 B. The interface type states the contract, while `ArrayList` provides a mutable implementation.
 
+[Read more](#interface-and-implementation)
+
 </details>
 
 2. What is the size of `new ArrayList<String>(20)` immediately after construction?
@@ -391,6 +393,8 @@ B. The interface type states the contract, while `ArrayList` provides a mutable 
 <summary>Show answer</summary>
 
 A. The argument sets initial capacity, not element count.
+
+[Read more](#constructor-capacity-is-not-size)
 
 </details>
 
@@ -412,6 +416,8 @@ skus.set(2, "D");
 
 B. Indexed `add` inserts and shifts; `set` then replaces `C` with `D`.
 
+[Read more](#core-operations)
+
 </details>
 
 4. What is printed?
@@ -431,6 +437,8 @@ System.out.println(values.remove(1) + ":" + values);
 
 B. Primitive `1` selects `remove(int)`, which removes and returns the element at index one.
 
+[Read more](#the-remove-overloads)
+
 </details>
 
 5. Choose two. Which operations are supported by the result of `Arrays.asList(array)`?
@@ -444,6 +452,8 @@ B. Primitive `1` selects `remove(int)`, which removes and returns the element at
 <summary>Show answer</summary>
 
 A and D. The list is fixed-size and array-backed, so replacement is shared but size changes are rejected.
+
+[Read more](#arraysaslist)
 
 </details>
 
@@ -459,6 +469,8 @@ A and D. The list is fixed-size and array-backed, so replacement is shared but s
 
 C. `List.of` rejects mutators and null elements.
 
+[Read more](#factories-and-copies)
+
 </details>
 
 7. Given `List<String> view = list.subList(1, 3);`, which original indexes initially belong to the view?
@@ -473,6 +485,8 @@ C. `List.of` rejects mutators and null elements.
 
 B. The start is inclusive and the end is exclusive.
 
+[Read more](#sublist-views)
+
 </details>
 
 8. Which technique safely removes every matching element while traversing a mutable `ArrayList`?
@@ -486,6 +500,8 @@ B. The start is inclusive and the end is exclusive.
 <summary>Show answer</summary>
 
 C. `removeIf` performs predicate-based structural removal through the collection's supported mechanism.
+
+[Read more](#iteration-and-safe-removal)
 
 </details>
 
@@ -506,6 +522,8 @@ List<int[]> list = Arrays.asList(values);
 
 B. The primitive array is one reference element because generic type arguments cannot be primitive types.
 
+[Read more](#arraysaslist)
+
 </details>
 
 10. Which expression returns a `String[]` rather than an `Object[]` from `List<String> skus`?
@@ -519,6 +537,8 @@ B. The primitive array is one reference element because generic type arguments c
 <summary>Show answer</summary>
 
 C. The generator overload creates an array with the requested runtime component type. Casting the `Object[]` result would fail.
+
+[Read more](#converting-between-lists-and-arrays)
 
 </details>
 

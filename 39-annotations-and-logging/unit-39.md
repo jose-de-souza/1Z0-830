@@ -1444,6 +1444,8 @@ Do not use reflection as an excuse to skip contracts. Runtime engines must valid
 
 C. RUNTIME preserves annotation metadata for reflective lookup.
 
+[Read more](#retention-policies)
+
 </details>
 
 <br>
@@ -1459,6 +1461,8 @@ C. RUNTIME preserves annotation metadata for reflective lookup.
 <summary>Show answer</summary>
 
 B. A one-dimensional array of a legal element type is permitted.
+
+[Read more](#annotation-declaration-syntax)
 
 </details>
 
@@ -1476,6 +1480,8 @@ B. A one-dimensional array of a legal element type is permitted.
 
 A and B. Default methods do not add to the single abstract method requirement.
 
+[Read more](#built-in-functionalinterface)
+
 </details>
 
 <br>
@@ -1491,6 +1497,8 @@ A and B. Default methods do not add to the single abstract method requirement.
 <summary>Show answer</summary>
 
 A. Processor source is not executable; a later compilation loads its already compiled class.
+
+[Read more](#why-the-processor-compiles-first)
 
 </details>
 
@@ -1508,6 +1516,8 @@ A. Processor source is not executable; a later compilation loads its already com
 
 A. Newly generated declarations become roots for a later round.
 
+[Read more](#processing-rounds)
+
 </details>
 
 <br>
@@ -1523,6 +1533,8 @@ A. Newly generated declarations become roots for a later round.
 <summary>Show answer</summary>
 
 B. The Elements service combines explicit values with defaults from the annotation declaration.
+
+[Read more](#annotationmirror-and-annotationvalue)
 
 </details>
 
@@ -1540,6 +1552,8 @@ B. The Elements service combines explicit values with defaults from the annotati
 
 C. An ERROR diagnostic makes the compilation unsuccessful.
 
+[Read more](#validation-with-messager)
+
 </details>
 
 <br>
@@ -1555,6 +1569,8 @@ C. An ERROR diagnostic makes the compilation unsuccessful.
 <summary>Show answer</summary>
 
 A. Reflection wraps a target failure; unwrapping preserves the business failure and its cause chain.
+
+[Read more](#reflective-failure-semantics)
 
 </details>
 
@@ -1572,6 +1588,8 @@ A. Reflection wraps a target failure; unwrapping preserves the business failure 
 
 B. The LogRecord then retains the Throwable and its complete diagnostic context.
 
+[Read more](#logrecord-and-throwable-preservation)
+
 </details>
 
 <br>
@@ -1587,6 +1605,8 @@ B. The LogRecord then retains the Throwable and its complete diagnostic context.
 <summary>Show answer</summary>
 
 B. Handler filtering is a separate gate after logger acceptance.
+
+[Read more](#logger-and-handler-filtering)
 
 </details>
 

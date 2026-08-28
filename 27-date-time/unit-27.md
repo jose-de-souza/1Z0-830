@@ -340,6 +340,8 @@ Validate local appointments against zone rules when gaps or overlaps require use
 
 C. An Instant identifies one global timeline point without local calendar fields.
 
+[Read more](#vocabulary-and-purpose)
+
 </details>
 
 <br>
@@ -355,6 +357,8 @@ C. An Instant identifies one global timeline point without local calendar fields
 <summary>Show answer</summary>
 
 B. Standard java.time value types are immutable.
+
+[Read more](#calendar-arithmetic)
 
 </details>
 
@@ -372,6 +376,8 @@ B. Standard java.time value types are immutable.
 
 B. Duration is time-based and represents elapsed seconds and nanoseconds.
 
+[Read more](#period-and-duration)
+
 </details>
 
 <br>
@@ -387,6 +393,8 @@ B. Duration is time-based and represents elapsed seconds and nanoseconds.
 <summary>Show answer</summary>
 
 C. The result adjusts to the last valid day of the target month.
+
+[Read more](#calendar-arithmetic)
 
 </details>
 
@@ -404,6 +412,8 @@ C. The result adjusts to the last valid day of the target month.
 
 B and C. Each includes an offset that maps its local fields to the timeline.
 
+[Read more](#zone-aware-types)
+
 </details>
 
 <br>
@@ -419,6 +429,8 @@ B and C. Each includes an offset that maps its local fields to the timeline.
 <summary>Show answer</summary>
 
 B. No offset can represent a local clock time skipped by a forward transition.
+
+[Read more](#zone-conversion-versus-reinterpretation)
 
 </details>
 
@@ -436,6 +448,8 @@ B. No offset can represent a local clock time skipped by a forward transition.
 
 B. Local fields and offset may change, but the timeline point remains the same.
 
+[Read more](#zone-conversion-versus-reinterpretation)
+
 </details>
 
 <br>
@@ -451,6 +465,8 @@ B. Local fields and offset may change, but the timeline point remains the same.
 <summary>Show answer</summary>
 
 B. Normalization converts the total months into two years and two months.
+
+[Read more](#period-and-duration)
 
 </details>
 
@@ -468,6 +484,8 @@ B. Normalization converts the total months into two years and two months.
 
 C. LocalDate has no time-of-day field for the duration's seconds.
 
+[Read more](#period-and-duration)
+
 </details>
 
 <br>
@@ -483,6 +501,8 @@ C. LocalDate has no time-of-day field for the duration's seconds.
 <summary>Show answer</summary>
 
 B. The same local clock fields are retained with the later of the two valid offsets.
+
+[Read more](#step-by-step-execution-trace)
 
 </details>
 

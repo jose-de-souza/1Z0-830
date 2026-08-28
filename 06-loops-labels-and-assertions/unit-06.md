@@ -148,6 +148,8 @@ Answer each option independently before opening feedback.
 
 B. A `do` loop evaluates its condition after its first body execution.
 
+[Read more](#loop-forms)
+
 </details>
 
 <br>
@@ -165,6 +167,8 @@ B. A `do` loop evaluates its condition after its first body execution.
 
 A and B. Java has no general `goto`; labeled `break` and `continue` have defined loop or switch control-flow meanings.
 
+[Read more](#labels-and-assertions)
+
 </details>
 
 <br>
@@ -180,6 +184,8 @@ A and B. Java has no general `goto`; labeled `break` and `continue` have defined
 <summary>Show answer</summary>
 
 B. `-ea` means enable assertions. The normal launcher leaves them disabled.
+
+[Read more](#labels-and-assertions)
 
 </details>
 
@@ -206,6 +212,8 @@ System.out.println(total);
 
 C. The loop adds 0, skips 1, adds 2 and 3, and still performs the update after `continue`.
 
+[Read more](#exam-level-combinations)
+
 </details>
 
 <br>
@@ -228,6 +236,8 @@ while (ready) {
 
 C. No body operation changes `ready` or exits the loop.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -244,6 +254,8 @@ C. No body operation changes `ready` or exits the loop.
 
 C. It abandons the remaining inner work and advances the labeled outer loop.
 
+[Read more](#compare-loop-forms-and-transfers)
+
 </details>
 
 <br>
@@ -259,6 +271,8 @@ C. It abandons the remaining inner work and advances the labeled outer loop.
 <summary>Show answer</summary>
 
 B. The first condition check occurs after the body.
+
+[Read more](#loop-forms)
 
 </details>
 
@@ -281,6 +295,8 @@ assert ++count > 0;
 
 B. The assertion expression is not evaluated when assertions are disabled.
 
+[Read more](#labels-and-assertions)
+
 </details>
 
 <br>
@@ -297,6 +313,8 @@ B. The assertion expression is not evaluated when assertions are disabled.
 
 C. The loop variable receives each element value; no index is exposed automatically.
 
+[Read more](#boundary-and-failure-cases)
+
 </details>
 
 <br>
@@ -312,6 +330,8 @@ C. The loop variable receives each element value; no index is exposed automatica
 <summary>Show answer</summary>
 
 B. A labeled `break` continues after the labeled statement.
+
+[Read more](#compare-loop-forms-and-transfers)
 
 </details>
 

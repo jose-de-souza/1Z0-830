@@ -207,6 +207,8 @@ Try-with-resources solves deterministic closure, not retry, transaction compensa
 
 B. Successfully initialized resources close in reverse declaration order.
 
+[Read more](#resource-mechanics)
+
 </details>
 
 <br>
@@ -222,6 +224,8 @@ B. Successfully initialized resources close in reverse declaration order.
 <summary>Show answer</summary>
 
 B. The body failure remains primary, and reverse-order close failures are attached in occurrence order.
+
+[Read more](#primary-and-suppressed-failures)
 
 </details>
 
@@ -239,6 +243,8 @@ B. The body failure remains primary, and reverse-order close failures are attach
 
 A. The first close failure becomes primary when no body failure exists.
 
+[Read more](#primary-and-suppressed-failures)
+
 </details>
 
 <br>
@@ -254,6 +260,8 @@ A. The first close failure becomes primary when no body failure exists.
 <summary>Show answer</summary>
 
 C. All initializers must succeed before the body starts, and completed earlier resources are closed.
+
+[Read more](#resource-mechanics)
 
 </details>
 
@@ -271,6 +279,8 @@ C. All initializers must succeed before the body starts, and completed earlier r
 
 B. Java 9 resource reuse requires a final or effectively final local variable or parameter of a closeable type.
 
+[Read more](#resource-mechanics)
+
 </details>
 
 <br>
@@ -286,6 +296,8 @@ B. Java 9 resource reuse requires a final or effectively final local variable or
 <summary>Show answer</summary>
 
 B. The catch sees the final primary exception with suppression already attached.
+
+[Read more](#desugaring-and-finally)
 
 </details>
 
@@ -303,6 +315,8 @@ B. The catch sees the final primary exception with suppression already attached.
 
 B. The method returns a non-null array containing zero or more suppressed exceptions.
 
+[Read more](#primary-and-suppressed-failures)
+
 </details>
 
 <br>
@@ -318,6 +332,8 @@ B. The method returns a non-null array containing zero or more suppressed except
 <summary>Show answer</summary>
 
 C. Null resources are not passed to `close()`.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 
@@ -335,6 +351,8 @@ C. Null resources are not passed to `close()`.
 
 B. Translation commonly records causes, while cleanup commonly creates suppressed failures.
 
+[Read more](#primary-and-suppressed-failures)
+
 </details>
 
 <br>
@@ -350,6 +368,8 @@ B. Translation commonly records causes, while cleanup commonly creates suppresse
 <summary>Show answer</summary>
 
 B. One clear owner avoids duplicate closure and confusing secondary failures.
+
+[Read more](#boundary-and-failure-cases)
 
 </details>
 

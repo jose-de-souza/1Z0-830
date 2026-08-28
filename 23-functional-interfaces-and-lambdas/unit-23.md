@@ -450,6 +450,8 @@ Validate injected functional dependencies. A constructor accepting six behaviors
 
 B. `Predicate<T>.test` accepts one `T` and returns primitive boolean.
 
+[Read more](#four-core-shapes)
+
 </details>
 
 2. Which statement about a functional interface is true?
@@ -463,6 +465,8 @@ B. `Predicate<T>.test` accepts one `T` and returns primitive boolean.
 <summary>Show answer</summary>
 
 C. Default, static, and private methods do not prevent functional-interface status.
+
+[Read more](#the-sam-rule)
 
 </details>
 
@@ -478,6 +482,8 @@ C. Default, static, and private methods do not prevent functional-interface stat
 
 B. A lambda needs contextual target typing, which this initializer lacks.
 
+[Read more](#target-typing)
+
 </details>
 
 4. Choose two. Which parameter lists are valid lambda syntax?
@@ -491,6 +497,8 @@ B. A lambda needs contextual target typing, which this initializer lacks.
 <summary>Show answer</summary>
 
 A and C. Parameter declarations cannot mix inferred, explicit, or `var` styles.
+
+[Read more](#lambda-syntax)
 
 </details>
 
@@ -506,6 +514,8 @@ A and C. Parameter declarations cannot mix inferred, explicit, or `var` styles.
 
 B. `ToIntFunction<T>.applyAsInt` converts `T` to int.
 
+[Read more](#primitive-specializations)
+
 </details>
 
 6. For predicates `first` and `second`, when does `second` run in `first.and(second)`?
@@ -519,6 +529,8 @@ B. `ToIntFunction<T>.applyAsInt` converts `T` to int.
 <summary>Show answer</summary>
 
 B. Predicate `and` short-circuits when the first result is false.
+
+[Read more](#predicate-composition)
 
 </details>
 
@@ -534,6 +546,8 @@ B. Predicate `and` short-circuits when the first result is false.
 
 A. Trim produces the string that length consumes.
 
+[Read more](#compose-versus-andthen)
+
 </details>
 
 8. Which local variable can a lambda capture?
@@ -547,6 +561,8 @@ A. Trim produces the string that length consumes.
 <summary>Show answer</summary>
 
 A. Captured locals must be final or effectively final.
+
+[Read more](#local-capture)
 
 </details>
 
@@ -562,6 +578,8 @@ A. Captured locals must be final or effectively final.
 
 C. Composition executes in order; abrupt completion prevents the later consumer.
 
+[Read more](#consumer-composition)
+
 </details>
 
 10. Which statement about checked exceptions in lambdas is true?
@@ -575,6 +593,8 @@ C. Composition executes in order; abrupt completion prevents the later consumer.
 <summary>Show answer</summary>
 
 B. The target method's throws clause controls checked exceptions from the lambda.
+
+[Read more](#checked-exceptions)
 
 </details>
 

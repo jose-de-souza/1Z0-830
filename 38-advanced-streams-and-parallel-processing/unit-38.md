@@ -637,6 +637,8 @@ Use parallel streams for CPU-bound, splittable, stateless work after measurement
 
 C. `flatMap` flattens the streams of lines into one line stream.
 
+[Read more](#concatenation-and-flattening)
+
 </details>
 
 <br>
@@ -652,6 +654,8 @@ C. `flatMap` flattens the streams of lines into one line stream.
 <summary>Show answer</summary>
 
 A. `range` excludes its upper bound.
+
+[Read more](#primitive-streams)
 
 </details>
 
@@ -669,6 +673,8 @@ A. `range` excludes its upper bound.
 
 C. The primitive optional represents the absence of a maximum.
 
+[Read more](#primitive-optionals-and-statistics)
+
 </details>
 
 <br>
@@ -684,6 +690,8 @@ C. The primitive optional represents the absence of a maximum.
 <summary>Show answer</summary>
 
 B. The classifier creates String keys and downstream counting creates Long values.
+
+[Read more](#grouping-and-downstream-collectors)
 
 </details>
 
@@ -701,6 +709,8 @@ B. The classifier creates String keys and downstream counting creates Long value
 
 C. Partitioning is specialized for a Boolean predicate and represents both sides.
 
+[Read more](#partitioning)
+
 </details>
 
 <br>
@@ -716,6 +726,8 @@ C. Partitioning is specialized for a Boolean predicate and represents both sides
 <summary>Show answer</summary>
 
 D. A merge function is required when duplicate mapped keys are valid.
+
+[Read more](#tomap-and-duplicate-keys)
 
 </details>
 
@@ -733,6 +745,8 @@ D. A merge function is required when duplicate mapped keys are valid.
 
 A and B. Parallel partitions may regroup values, so identity and associativity are essential.
 
+[Read more](#reduction-laws)
+
 </details>
 
 <br>
@@ -748,6 +762,8 @@ A and B. Parallel partitions may regroup values, so identity and associativity a
 <summary>Show answer</summary>
 
 B. It preserves encounter order, potentially with additional coordination.
+
+[Read more](#order-in-parallel-pipelines)
 
 </details>
 
@@ -765,6 +781,8 @@ B. It preserves encounter order, potentially with additional coordination.
 
 C. Null indicates that no useful or supported split is available.
 
+[Read more](#spliterator-mechanics)
+
 </details>
 
 <br>
@@ -780,6 +798,8 @@ C. Null indicates that no useful or supported split is available.
 <summary>Show answer</summary>
 
 B. Characteristics report guarantees; they do not impose transformations.
+
+[Read more](#spliterator-characteristics)
 
 </details>
 

@@ -813,6 +813,8 @@ Eager metadata validation makes failures deterministic at startup. Lazy validati
 
 B. `opens` controls deep reflection, not ordinary compiled access.
 
+[Read more](#opens-and-deep-reflection)
+
 </details>
 
 <br>
@@ -828,6 +830,8 @@ B. `opens` controls deep reflection, not ordinary compiled access.
 <summary>Show answer</summary>
 
 B. Declared constructors include private constructors; public constructors do not.
+
+[Read more](#public-and-declared-members)
 
 </details>
 
@@ -845,6 +849,8 @@ B. Declared constructors include private constructors; public constructors do no
 
 A and B. The consumer reads the shared API and declares service consumption.
 
+[Read more](#services-as-a-discovery-boundary)
+
 </details>
 
 <br>
@@ -860,6 +866,8 @@ A and B. The consumer reads the shared API and declares service consumption.
 <summary>Show answer</summary>
 
 C. `getType()` gives the raw class; `getParameterizedType()` preserves declaration metadata.
+
+[Read more](#generic-types-at-runtime)
 
 </details>
 
@@ -877,6 +885,8 @@ C. `getType()` gives the raw class; `getParameterizedType()` preserves declarati
 
 A. The class token supplies the raw runtime type erased `T` cannot provide itself.
 
+[Read more](#reflective-construction)
+
 </details>
 
 <br>
@@ -892,6 +902,8 @@ A. The class token supplies the raw runtime type erased `T` cannot provide itsel
 <summary>Show answer</summary>
 
 B. The wrapper separates target failure from lookup and access machinery.
+
+[Read more](#reflective-method-invocation)
 
 </details>
 
@@ -909,6 +921,8 @@ B. The wrapper separates target failure from lookup and access machinery.
 
 B. The method cannot override module encapsulation and reports failure.
 
+[Read more](#accessibleobject-and-jpms-checks)
+
 </details>
 
 <br>
@@ -924,6 +938,8 @@ B. The method cannot override module encapsulation and reports failure.
 <summary>Show answer</summary>
 
 B. `count()` crosses the proxy; self-invocation on the target does not.
+
+[Read more](#dynamic-proxies)
 
 </details>
 
@@ -941,6 +957,8 @@ B. `count()` crosses the proxy; self-invocation on the target does not.
 
 A. Framework policy must reject ambiguity rather than depend on unspecified order.
 
+[Read more](#reflection-is-mechanism-framework-code-is-policy)
+
 </details>
 
 <br>
@@ -956,6 +974,8 @@ A. Framework policy must reject ambiguity rather than depend on unspecified orde
 <summary>Show answer</summary>
 
 A and B. Service registration preserves implementation concealment, and loading is lazy.
+
+[Read more](#services-as-a-discovery-boundary)
 
 </details>
 

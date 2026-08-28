@@ -404,6 +404,8 @@ Use sentinel queue methods when normal control flow includes emptiness. Exceptio
 
 B. `LinkedHashSet` uses equality-based uniqueness while retaining insertion order.
 
+[Read more](#hash-linked-and-sorted-sets)
+
 </details>
 
 2. What determines duplicate positions in a `TreeSet`?
@@ -417,6 +419,8 @@ B. `LinkedHashSet` uses equality-based uniqueness while retaining insertion orde
 <summary>Show answer</summary>
 
 C. The sorted set treats comparison-zero elements as occupying the same position.
+
+[Read more](#sorted-set-duplicate-rules)
 
 </details>
 
@@ -432,6 +436,8 @@ C. The sorted set treats comparison-zero elements as occupying the same position
 
 C. `peek` examines the head and uses null as its empty sentinel.
 
+[Read more](#two-operation-families)
+
 </details>
 
 4. Choose two. Which statements about `PriorityQueue` are true?
@@ -445,6 +451,8 @@ C. `peek` examines the head and uses null as its empty sentinel.
 <summary>Show answer</summary>
 
 A and C. The head follows priority, but traversal is not sorted and comparison ties may coexist.
+
+[Read more](#priority-queues)
 
 </details>
 
@@ -466,6 +474,8 @@ Comparator.comparingInt(Task::priority)
 
 B. `reversed` applies to the priority comparator before the ascending ID tie-breaker is appended.
 
+[Read more](#chaining-and-reversal)
+
 </details>
 
 6. Why is `return left - right;` unsafe for comparing arbitrary `int` values?
@@ -479,6 +489,8 @@ B. `reversed` applies to the priority comparator before the ascending ID tie-bre
 <summary>Show answer</summary>
 
 B. Overflow can violate ordering; use `Integer.compare` or a comparator factory.
+
+[Read more](#comparator-overflow)
 
 </details>
 
@@ -494,6 +506,8 @@ B. Overflow can violate ordering; use `Integer.compare` or a comparator factory.
 
 B. The wrapper defines null placement, while the nested comparator orders non-null values.
 
+[Read more](#null-placement)
+
 </details>
 
 8. A sorted set contains `10`, `20`, and `30`. What are `floor(20)` and `lower(20)`?
@@ -507,6 +521,8 @@ B. The wrapper defines null placement, while the nested comparator orders non-nu
 <summary>Show answer</summary>
 
 A. `floor` permits equality; `lower` requires a strictly smaller value.
+
+[Read more](#navigable-boundaries)
 
 </details>
 
@@ -522,6 +538,8 @@ A. `floor` permits equality; `lower` requires a strictly smaller value.
 
 C. `remove` is the exception-form head removal; `poll` is the sentinel form.
 
+[Read more](#two-operation-families)
+
 </details>
 
 10. A stable list sort compares two tasks as zero. What happens to their relative order?
@@ -535,6 +553,8 @@ C. `remove` is the exception-form head removal; `poll` is the sentinel form.
 <summary>Show answer</summary>
 
 A. Stable sorting retains encounter order among comparison ties.
+
+[Read more](#stable-sorting)
 
 </details>
 

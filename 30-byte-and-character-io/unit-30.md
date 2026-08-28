@@ -380,6 +380,8 @@ Flush at meaningful protocol boundaries and close deterministically. Successful 
 
 C. InputStream reads bytes; Reader reads decoded characters.
 
+[Read more](#byte-streams)
+
 </details>
 
 <br>
@@ -395,6 +397,8 @@ C. InputStream reads bytes; Reader reads decoded characters.
 <summary>Show answer</summary>
 
 A. Values 0 through 255 represent bytes, while -1 remains distinct as end of input.
+
+[Read more](#byte-streams)
 
 </details>
 
@@ -412,6 +416,8 @@ A. Values 0 through 255 represent bytes, while -1 remains distinct as end of inp
 
 B. Bulk reads return the actual count and may fill only part of the array.
 
+[Read more](#byte-streams)
+
 </details>
 
 <br>
@@ -427,6 +433,8 @@ B. Bulk reads return the actual count and may fill only part of the array.
 <summary>Show answer</summary>
 
 B. InputStreamReader is the byte-input to character-input bridge.
+
+[Read more](#encoding-and-decoding)
 
 </details>
 
@@ -444,6 +452,8 @@ B. InputStreamReader is the byte-input to character-input bridge.
 
 C. An empty line is present data; null means no further line at EOF.
 
+[Read more](#character-streams)
+
 </details>
 
 <br>
@@ -459,6 +469,8 @@ C. An empty line is present data; null means no further line at EOF.
 <summary>Show answer</summary>
 
 A. Mark/reset support and read-limit behavior depend on the implementation.
+
+[Read more](#mark-reset-and-skip)
 
 </details>
 
@@ -476,6 +488,8 @@ A. Mark/reset support and read-limit behavior depend on the implementation.
 
 B. The line method consumes the empty remainder after the token before the line separator.
 
+[Read more](#scanner)
+
 </details>
 
 <br>
@@ -491,6 +505,8 @@ B. The line method consumes the empty remainder after the token before the line 
 <summary>Show answer</summary>
 
 B. PrintWriter follows an internal error-state model rather than throwing from ordinary print methods.
+
+[Read more](#print-streams-and-writers)
 
 </details>
 
@@ -508,6 +524,8 @@ B. PrintWriter follows an internal error-state model rather than throwing from o
 
 C. IDEs and redirected processes commonly have no attached Console.
 
+[Read more](#standard-streams-and-console)
+
 </details>
 
 <br>
@@ -523,6 +541,8 @@ C. IDEs and redirected processes commonly have no attached Console.
 <summary>Show answer</summary>
 
 B. The most recently declared resource closes first.
+
+[Read more](#buffering-flushing-and-closing)
 
 </details>
 

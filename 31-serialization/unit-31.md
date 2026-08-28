@@ -333,6 +333,8 @@ Prefer schema-based formats for durable business records. Explicit schemas make 
 
 B. Serializable is a marker interface with no methods.
 
+[Read more](#serializable-graphs)
+
 </details>
 
 <br>
@@ -348,6 +350,8 @@ B. Serializable is a marker interface with no methods.
 <summary>Show answer</summary>
 
 B. Every reachable object included in the graph must be serializable.
+
+[Read more](#serializable-graphs)
 
 </details>
 
@@ -365,6 +369,8 @@ B. Every reachable object included in the graph must be serializable.
 
 C. transient explicitly excludes an instance field from default serialized state.
 
+[Read more](#default-serialized-state)
+
 </details>
 
 <br>
@@ -380,6 +386,8 @@ C. transient explicitly excludes an instance field from default serialized state
 <summary>Show answer</summary>
 
 B. Static fields belong to the class and are not object state in the stream.
+
+[Read more](#default-serialized-state)
 
 </details>
 
@@ -397,6 +405,8 @@ B. Static fields belong to the class and are not object state in the stream.
 
 C. Serializable-class constructors are skipped, while excluded superclass state is initialized normally.
 
+[Read more](#constructors-and-inheritance)
+
 </details>
 
 <br>
@@ -412,6 +422,8 @@ C. Serializable-class constructors are skipped, while excluded superclass state 
 <summary>Show answer</summary>
 
 B. An explicit UID avoids accidental changes to a compiler-computed identifier.
+
+[Read more](#serialversionuid)
 
 </details>
 
@@ -429,6 +441,8 @@ B. An explicit UID avoids accidental changes to a compiler-computed identifier.
 
 B. The stream handle table preserves identity and avoids rewriting the object.
 
+[Read more](#handle-tables-reset-and-unshared-values)
+
 </details>
 
 <br>
@@ -444,6 +458,8 @@ B. The stream handle table preserves identity and avoids rewriting the object.
 <summary>Show answer</summary>
 
 B. Reset changes future back-reference behavior without rewinding prior output.
+
+[Read more](#handle-tables-reset-and-unshared-values)
 
 </details>
 
@@ -461,6 +477,8 @@ B. Reset changes future back-reference behavior without rewinding prior output.
 
 B. readObject should reject violated invariants with an object-validation failure.
 
+[Read more](#custom-writeobject-and-readobject)
+
 </details>
 
 <br>
@@ -476,6 +494,8 @@ B. readObject should reject violated invariants with an object-validation failur
 <summary>Show answer</summary>
 
 B. Filters inspect graph metadata and can reject dangerous or excessive input.
+
+[Read more](#object-input-filters)
 
 </details>
 

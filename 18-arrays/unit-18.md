@@ -379,6 +379,8 @@ Array covariance supports older APIs but permits runtime store failures. Generic
 
 B. The brackets declare an array type, and `new int[3]` creates three primitive slots with default value zero.
 
+[Read more](#declaration-and-creation)
+
 </details>
 
 2. Given `String[] skus = new String[2];`, what are `skus.length` and `skus[0]`?
@@ -392,6 +394,8 @@ B. The brackets declare an array type, and `new int[3]` creates three primitive 
 <summary>Show answer</summary>
 
 A. The length is two, and reference-array elements default to `null`.
+
+[Read more](#default-values)
 
 </details>
 
@@ -414,6 +418,8 @@ System.out.println(original[0] + ":" + (original == alias));
 
 D. Both variables identify the same mutated array.
 
+[Read more](#identity-aliasing-and-mutation)
+
 </details>
 
 4. A sorted array contains `[10, 20, 30]`. What does `Arrays.binarySearch(values, 25)` return?
@@ -427,6 +433,8 @@ D. Both variables identify the same mutated array.
 <summary>Show answer</summary>
 
 C. Insertion point `2` is encoded as `-2 - 1`, which is `-3`.
+
+[Read more](#sorting-and-binary-search)
 
 </details>
 
@@ -442,6 +450,8 @@ C. Insertion point `2` is encoded as `-2 - 1`, which is `-3`.
 
 B and C. The source keeps its length; the method returns a new array padded with primitive defaults.
 
+[Read more](#copying-and-ranges)
+
 </details>
 
 6. What does `Arrays.copyOfRange(new int[] {4, 5, 6, 7}, 1, 3)` contain?
@@ -455,6 +465,8 @@ B and C. The source keeps its length; the method returns a new array padded with
 <summary>Show answer</summary>
 
 B. The start is inclusive and the end is exclusive.
+
+[Read more](#copying-and-ranges)
 
 </details>
 
@@ -470,6 +482,8 @@ B. The start is inclusive and the end is exclusive.
 
 C. The outer array exists, but `aisles[0]` is `null`; reading that row's length dereferences it.
 
+[Read more](#multidimensional-and-ragged-arrays)
+
 </details>
 
 8. Which method recursively compares two independently created `int[][]` objects by nested values?
@@ -483,6 +497,8 @@ C. The outer array exists, but `aisles[0]` is `null`; reading that row's length 
 <summary>Show answer</summary>
 
 C. `deepEquals` descends into the row arrays.
+
+[Read more](#comparison-and-inspection)
 
 </details>
 
@@ -502,6 +518,8 @@ labels[0] = Integer.valueOf(7);
 <summary>Show answer</summary>
 
 C. The runtime object is a `String[]` and rejects the incompatible store.
+
+[Read more](#covariance-and-runtime-types)
 
 </details>
 
@@ -523,6 +541,8 @@ for (int quantity : quantities) {
 <summary>Show answer</summary>
 
 C. Each iteration copies an integer into the loop variable; incrementing it does not replace the array slot.
+
+[Read more](#enhanced-loops-copy-element-values)
 
 </details>
 

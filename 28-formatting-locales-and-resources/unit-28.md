@@ -332,6 +332,8 @@ Test semantic content as well as exact typography. Locale data can vary between 
 
 B. A Locale identifies language and optional regional conventions, not a zone or value.
 
+[Read more](#vocabulary-and-purpose)
+
 </details>
 
 <br>
@@ -347,6 +349,8 @@ B. A Locale identifies language and optional regional conventions, not a zone or
 <summary>Show answer</summary>
 
 C. Percent formatting treats the input as a ratio and scales it for display.
+
+[Read more](#number-formatting)
 
 </details>
 
@@ -364,6 +368,8 @@ C. Percent formatting treats the input as a ratio and scales it for display.
 
 B. Use ParsePosition and verify that parsing consumed the entire input.
 
+[Read more](#parsing-numbers)
+
 </details>
 
 <br>
@@ -379,6 +385,8 @@ B. Use ParsePosition and verify that parsing consumed the entire input.
 <summary>Show answer</summary>
 
 C. DateTimeFormatter is immutable; NumberFormat and MessageFormat are mutable.
+
+[Read more](#formatter-characteristics)
 
 </details>
 
@@ -396,6 +404,8 @@ C. DateTimeFormatter is immutable; NumberFormat and MessageFormat are mutable.
 
 B. Pattern letters are case-sensitive.
 
+[Read more](#date-and-time-formatting)
+
 </details>
 
 <br>
@@ -411,6 +421,8 @@ B. Pattern letters are case-sensitive.
 <summary>Show answer</summary>
 
 D. Language plus region is checked before language-only and base candidates.
+
+[Read more](#resource-bundle-lookup)
 
 </details>
 
@@ -428,6 +440,8 @@ D. Language plus region is checked before language-only and base candidates.
 
 B. Less-specific matching bundles act as parents for missing keys.
 
+[Read more](#resource-bundle-lookup)
+
 </details>
 
 <br>
@@ -443,6 +457,8 @@ B. Less-specific matching bundles act as parents for missing keys.
 <summary>Show answer</summary>
 
 B. Apostrophes quote pattern text, and two apostrophes produce one literal apostrophe.
+
+[Read more](#messageformat)
 
 </details>
 
@@ -460,6 +476,8 @@ B. Apostrophes quote pattern text, and two apostrophes produce one literal apost
 
 A. The compact formatter may retain one fractional digit instead of rounding to `12K`.
 
+[Read more](#number-formatting)
+
 </details>
 
 <br>
@@ -475,6 +493,8 @@ A. The compact formatter may retain one fractional digit instead of rounding to 
 <summary>Show answer</summary>
 
 C. Missing bundle resources are reported with MissingResourceException.
+
+[Read more](#resource-bundle-lookup)
 
 </details>
 
