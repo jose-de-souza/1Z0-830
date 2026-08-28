@@ -356,7 +356,7 @@ For an unhandled checked exception, start at the throwing call and walk outward.
 
 For an unexpected catch, write the exception's runtime class and test catches top to bottom. For unreachable catches or illegal multi-catch, draw inheritance arrows among alternatives and place narrow handlers before broad ones.
 
-For missing diagnostics after translation, inspect `getCause()` and custom constructors. For a lost return or exception, inspect `finally` for return, throw, or another abrupt statement. Resource closure and `getSuppressed()` belong to Unit 17.
+For missing diagnostics after translation, inspect `getCause()` and custom constructors. For a lost return or exception, inspect `finally` for return, throw, or another abrupt statement. When several failures are involved, distinguish the causal chain from any secondary failures retained by the runtime.
 
 ## Practice Lab
 
@@ -373,4 +373,4 @@ For missing diagnostics after translation, inspect `getCause()` and custom const
 
 **Deliverable:** The order submission feature plus fulfillment exceptions, with direct handling, multi-catch, translation, cause inspection, ordered catches, and non-masking `finally` behavior.
 
-**Requirements:** Do not add `AutoCloseable`, try-with-resources, or suppressed-exception logic because Unit 17 owns them. Write exact output first, compile all Unit 16 files after each signature change, and label every path as normal, caught, translated, or propagated.
+**Requirements:** Use ordinary exception propagation, catching, translation, and `finally`; do not add `AutoCloseable`, try-with-resources, or suppressed-exception logic. Write exact output first, compile all Unit 16 files after each signature change, and label every path as normal, caught, translated, or propagated.

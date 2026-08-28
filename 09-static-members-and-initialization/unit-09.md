@@ -77,7 +77,7 @@ An object referenced by a `static final` field cannot be replaced after assignme
 
 All static fields first have default values. Static field initializers and static blocks then execute in textual order. `OrderNumberSequence` initializes `FIRST_NUMBER` before `nextNumber = FIRST_NUMBER`.
 
-For a new object, Java completes superclass initialization and construction, then runs this class's instance field initializers and blocks together in textual order, followed by the constructor body. Unit 17 develops the full superclass sequence.
+For a new object, Java completes superclass initialization and construction, then runs this class's instance field initializers and blocks together in textual order, followed by the constructor body. Unit 12 develops the full superclass sequence.
 
 Constructors can assign blank final instance fields such as `customerName`; every constructor path must definitely assign each one exactly once. A static initializer can similarly assign a blank static final field.
 

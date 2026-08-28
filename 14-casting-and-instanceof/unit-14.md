@@ -354,4 +354,4 @@ For generic test errors, ask whether the target retains its type information at 
 
 **Deliverable:** The existing order-event intake plus return-event and list-boundary behavior, with successful patterns, rejected inputs, a safe cast, null handling, and one documented compile-time impossibility.
 
-**Requirements:** Do not introduce records, sealed types, record patterns, or pattern `switch`; Unit 15 owns them. Write exact output first, compile all Unit 14 files after each change, and label each conversion as widening, compile-time rejection, or runtime-checked narrowing.
+**Requirements:** Use ordinary classes, reference casts, and `instanceof` type patterns; do not introduce records, sealed types, record patterns, or pattern `switch`. Write exact output first, compile all Unit 14 files after each change, and label each conversion as widening, compile-time rejection, or runtime-checked narrowing.

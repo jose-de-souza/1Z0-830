@@ -393,7 +393,7 @@ Declare `message` outside the block when later code needs it.
 import java.util.ArrayListt;
 ```
 
-Use the exact type name `java.util.ArrayList`. Later units add static-versus-instance and checked-exception error practice at the point those ideas are introduced.
+Use the exact type name `java.util.ArrayList`.
 
 If `javac` is not found, return to Unit 00. If Java says it cannot find `JavaProgramExample`, compile first, run the class name without `.java` or `.class`, and make sure the terminal is in this unit directory. If behavior seems unchanged after editing, run `javac JavaProgramExample.java` again; it overwrites the previous class file.
 

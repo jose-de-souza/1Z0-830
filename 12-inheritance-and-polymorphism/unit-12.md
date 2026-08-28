@@ -354,4 +354,4 @@ For casts, answer two questions separately: can these types overlap according to
 
 **Deliverable:** The existing fulfillment hierarchy plus `ExpressDelivery.java`, with constructor traces, polymorphic summaries, subtype-specific pattern access, overload selection, and rejected casting.
 
-**Requirements:** Keep all classes concrete, since Unit 13 owns abstract classes and interfaces. Write expected output first, compile all Unit 12 files after each change, and label every selected method as compile-time or runtime selection.
+**Requirements:** Keep all classes concrete and solve the exercise with inheritance and overriding. Write expected output first, compile all Unit 12 files after each change, and label every selected method as compile-time or runtime selection.

@@ -605,4 +605,4 @@ Extend checkout with a shipping-rule pipeline.
 9. Write one custom functional interface that permits a checked exception, then compare it with standard `Function`.
 10. Record expected invocation order and output before running the pipeline.
 
-Compile after each focused change and compare actual behavior with your prediction. Keep method-reference conversion for Unit 24 and stream conversion for Unit 25.
+Compile after each focused change and compare actual behavior with your prediction. For every behavior, identify the target interface, its abstract method, and the order in which composed functions run.

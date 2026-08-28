@@ -95,7 +95,7 @@ Two interfaces can declare the same abstract method compatibly; one implementati
 
 An interface can redeclare an `Object` public instance method such as `toString()` abstractly, but it cannot provide a default method override-equivalent to a public `Object` method. Class behavior remains dominant.
 
-An interface with exactly one abstract method is functional even when it has many default, static, or private methods. Methods matching public `Object` methods do not count toward the single abstract-method total. Lambda expressions are developed in Unit 24.
+An interface with exactly one abstract method is functional even when it has many default, static, or private methods. Methods matching public `Object` methods do not count toward the single abstract-method total. Lambda expressions are developed in Unit 23.
 
 ## Compare Abstraction Tools
 
@@ -358,4 +358,4 @@ For an inaccessible helper, classify it as inherited instance behavior, interfac
 
 **Deliverable:** The existing payment feature plus refund and bank-transfer types, demonstrating abstract completion, multiple capabilities, private helpers, static validation, and default conflict resolution.
 
-**Requirements:** Keep casting and `instanceof` out of the solution because Unit 14 owns them. Write expected output first, compile all Unit 13 files after each change, and identify whether each invoked method comes from a class, abstract base, or interface.
+**Requirements:** Solve the exercise through abstract members, interface contracts, overriding, and dynamic dispatch without casting or `instanceof`. Write expected output first, compile all Unit 13 files after each change, and identify whether each invoked method comes from a class, abstract base, or interface.

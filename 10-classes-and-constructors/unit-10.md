@@ -80,7 +80,7 @@ Constructors can be overloaded by parameter lists. The normal method-overload se
 
 The compiler supplies a default constructor only when a class declares no constructors. `CatalogSession` receives one. Because `CatalogProduct` declares constructors, `new CatalogProduct()` does not compile.
 
-A constructor may invoke another constructor in the same class with `this(...)`. That invocation must be the first statement. A constructor cannot directly invoke both `this(...)` and `super(...)`, and constructor delegation cannot form a cycle. The chain eventually reaches a constructor that invokes a superclass constructor, explicitly or implicitly. Unit 17 develops superclass construction.
+A constructor may invoke another constructor in the same class with `this(...)`. That invocation must be the first statement. A constructor cannot directly invoke both `this(...)` and `super(...)`, and constructor delegation cannot form a cycle. The chain eventually reaches a constructor that invokes a superclass constructor, explicitly or implicitly. Unit 12 develops superclass construction.
 
 Constructor parameters are local variables. In `this.sku = sku`, the left side selects the field and the right side selects the shadowing parameter. Omitting `this` on the left would assign the parameter to itself and leave the field unchanged.
 

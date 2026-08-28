@@ -367,4 +367,4 @@ For pattern-switch errors, establish exhaustiveness, read cases top to bottom fo
 
 **Deliverable:** The checkout outcome feature plus delayed outcome records, with validation, nested deconstruction, two guard paths, equality, and compiler-enforced switch updates.
 
-**Requirements:** Keep exception handling out of the main design because Unit 16 owns it. Write exact output first, compile all Unit 15 files after every hierarchy or switch change, and explain direct versus indirect permitted subtypes.
+**Requirements:** Keep the main design focused on records, sealed hierarchies, and pattern matching rather than exception-handling workflows. Write exact output first, compile all Unit 15 files after every hierarchy or switch change, and explain direct versus indirect permitted subtypes.
