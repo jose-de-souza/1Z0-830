@@ -1,0 +1,12 @@
+sybex-full.pdf
+
+*.class
+*.jar
+!43-jdbc-and-transactions/h2-2.4.240.jar
+
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
