@@ -112,7 +112,7 @@ Blank final fields must be definitely assigned exactly once on every constructor
 
 The default constructor is not guaranteed to be public. It receives the same accessibility as its class when the class is top-level. Unit 11 examines accessibility in detail.
 
-`==` compares reference identity, not field contents. Two products built with identical arguments are still different objects. Calling `equals()` can express logical equality only when the class supplies an appropriate implementation; Unit 16 develops object contracts.
+`==` compares reference identity, not field contents. Two products built with identical arguments are still different objects. Calling `equals()` can express logical equality only when the class supplies an appropriate implementation; Unit 36 develops object contracts.
 
 An object becomes eligible for garbage collection when no live path from a garbage-collection root reaches it. Setting one alias to `null` does not make the object eligible while another alias still reaches it. Eligibility does not promise immediate collection, and Java provides no reliable time for object destruction.
 

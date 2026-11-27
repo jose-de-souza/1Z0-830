@@ -128,7 +128,7 @@ Circular static dependencies can expose defaults. If `A` initializes from `B` wh
 
 If unchecked code escapes static initialization, the first active use normally fails with `ExceptionInInitializerError`. The class remains erroneous for that class loader, so later active use normally fails with `NoClassDefFoundError` rather than retrying.
 
-`nextNumber++` is a non-atomic read-modify-write operation. Concurrent calls can interfere, and restart loses the value. Unit 32 develops synchronization and atomic variables. Production numbering also needs durable storage.
+`nextNumber++` is a non-atomic read-modify-write operation. Concurrent calls can interfere, and restart loses the value. Unit 33 develops synchronization and atomic variables. Production numbering also needs durable storage.
 
 Instance blocks can hide construction work. Use them only for setup genuinely shared by constructors that is clearer than field initialization or constructor delegation.
 

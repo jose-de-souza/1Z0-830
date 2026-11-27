@@ -252,7 +252,7 @@ List<? extends Number> producer = integers;
 List<? super Integer> consumer = new ArrayList<Number>();
 ```
 
-An extends-bounded reference safely reads values as the bound but cannot accept ordinary non-null elements. A super-bounded reference safely accepts the lower-bound type but reads as `Object`. Unit 26 develops bounded generic API design further.
+An extends-bounded reference safely reads values as the bound but cannot accept ordinary non-null elements. A super-bounded reference safely accepts the lower-bound type but reads as `Object`. Unit 37 develops bounded generic API design further.
 
 ### Erasure and Raw Types
 

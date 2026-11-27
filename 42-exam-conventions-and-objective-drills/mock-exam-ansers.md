@@ -652,9 +652,9 @@
 
 **A.** "`PreparedStatement` parameter indexes begin at zero" is incorrect. JDBC parameter placeholders are indexed starting at one, so the first `?` is set with index `1`, not `0`.
 
-**B.** "`executeQuery()` is intended for statements producing a `ResultSet`" is correct. `executeQuery` is the method used for SQL that returns rows, yielding a `ResultSet`; data-changing statements instead use `executeUpdate`, which returns an affected-row count. [Read more](../43-jdbc-and-transactions/unit-43.md#connection-lifecycle)
+**B.** "`executeQuery()` is intended for statements producing a `ResultSet`" is correct. `executeQuery` is the method used for SQL that returns rows, yielding a `ResultSet`; data-changing statements instead use `executeUpdate`, which returns an affected-row count. [Read more](../43-jdbc-and-transactions/unit-43.md#persistence-execution)
 
-**C.** "A new connection commonly begins in auto-commit mode unless configured otherwise" is correct. A freshly obtained `Connection` normally starts with auto-commit enabled, so each individual statement commits as its own transaction until `setAutoCommit(false)` is called to begin explicit transaction management. [Read more](../43-jdbc-and-transactions/unit-43.md#connection-lifecycle)
+**C.** "A new connection commonly begins in auto-commit mode unless configured otherwise" is correct. A freshly obtained `Connection` normally starts with auto-commit enabled, so each individual statement commits as its own transaction until `setAutoCommit(false)` is called to begin explicit transaction management. [Read more](../43-jdbc-and-transactions/unit-43.md#persistence-execution)
 
 **D.** "Calling `rollback()` commits pending changes before undoing them" is incorrect. `rollback()` undoes the changes made since the last commit or the start of the transaction; it does not commit anything first, since committing would make those changes durable rather than reversible.
 
@@ -666,7 +666,7 @@
 
 **A.** "Each update commits immediately despite `setAutoCommit(false)`" is incorrect. `setAutoCommit(false)` disables per-statement commits, so neither `executeUpdate` call commits on its own; both remain pending until `connection.commit()` runs.
 
-**B.** "Both successful statements commit together; an SQL failure before commit reaches rollback" is correct. With auto-commit disabled, the inventory update and the audit-log insert are grouped into one transaction; if both `executeUpdate` calls succeed, `commit()` makes both durable together, and if an `SQLException` is thrown before `commit()` runs, the catch block calls `rollback()` to undo any partial changes before rethrowing. [Read more](../43-jdbc-and-transactions/unit-43.md#connection-lifecycle)
+**B.** "Both successful statements commit together; an SQL failure before commit reaches rollback" is correct. With auto-commit disabled, the inventory update and the audit-log insert are grouped into one transaction; if both `executeUpdate` calls succeed, `commit()` makes both durable together, and if an `SQLException` is thrown before `commit()` runs, the catch block calls `rollback()` to undo any partial changes before rethrowing. [Read more](../43-jdbc-and-transactions/unit-43.md#checkout-transaction)
 
 **C.** "`PreparedStatement` cannot be used in a transaction" is incorrect. `PreparedStatement` participates in transactions exactly like any other JDBC statement type; nothing about parameterized SQL prevents it from running under explicit `setAutoCommit(false)` transaction control.
 
