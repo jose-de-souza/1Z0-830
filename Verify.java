@@ -27,12 +27,14 @@ import java.util.stream.Stream;
  *     java Verify.java 02 18      only the units whose folder starts with 02 or 18
  * </pre>
  *
- * <p>It performs two checks:
+ * <p>It performs three checks:
  *
  * <ol>
  *   <li>In every unit lesson it finds each block of {@code javac} and {@code java} commands that
  *       is followed by an "Expected output" block, runs the commands in a temporary copy of the
  *       unit folder, and compares what the program prints with what the lesson says.
+ *   <li>It runs every Java file under a unit's traps/, quiz/ and solution/ folders and confirms
+ *       what the file itself states: that it does not compile, what it prints, or what it throws.
  *   <li>It follows every relative link in every Markdown file and checks that the file and the
  *       heading it points to exist.
  * </ol>
@@ -107,10 +109,12 @@ public class Verify {
         }
         List<Documented> blocks = documentedBlocks(read(lesson));
         if (blocks.isEmpty()) {
+            checkStatedFiles(unit);
             notChecked.add(name + ": no javac/java command block followed by an expected output");
             System.out.println("not checked  " + name);
             return;
         }
+        checkStatedFiles(unit);
         int number = 0;
         for (Documented block : blocks) {
             number++;
@@ -123,6 +127,99 @@ public class Verify {
                 failures.add(label + ": " + problem);
                 System.out.println("FAILED       " + label);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- traps, questions, solutions
+
+    /**
+     * Every Java file under traps/, quiz/ and solution/ is one self-contained program that states,
+     * in comments at its top, what must happen when it is run with {@code java File.java}:
+     *
+     * <pre>
+     *     // expect: does not compile
+     *     // message: incompatible types          (optional, repeatable: text the compiler must print)
+     *
+     *     // expect: output
+     *     // > first line printed
+     *     // > second line printed
+     *
+     *     // expect: throws java.lang.ArithmeticException
+     *     // > a line printed before the exception  (optional, repeatable)
+     * </pre>
+     */
+    private static void checkStatedFiles(Path unit) throws IOException {
+        for (String folder : List.of("traps", "quiz", "solution")) {
+            Path directory = unit.resolve(folder);
+            if (!Files.isDirectory(directory)) {
+                continue;
+            }
+            List<Path> files;
+            try (Stream<Path> children = Files.list(directory)) {
+                files = children.filter(file -> file.toString().endsWith(".java")).sorted().toList();
+            }
+            for (Path file : files) {
+                String label = unit.getFileName() + "/" + folder + "/" + file.getFileName();
+                String problem = statedProblem(file);
+                if (problem == null) {
+                    passed++;
+                } else {
+                    failures.add(label + ": " + problem);
+                    System.out.println("FAILED       " + label);
+                }
+            }
+        }
+    }
+
+    private static List<String> stated(List<String> lines, String prefix) {
+        return lines.stream().filter(line -> line.startsWith(prefix))
+                .map(line -> line.substring(prefix.length()).strip()).filter(text -> !text.isEmpty()).toList();
+    }
+
+    private static String statedProblem(Path file) throws IOException {
+        List<String> lines = read(file).lines().toList();
+        String expect = lines.stream().filter(line -> line.startsWith("// expect:"))
+                .map(line -> line.substring("// expect:".length()).strip()).findFirst().orElse(null);
+        if (expect == null) {
+            return "no '// expect:' line says what must happen";
+        }
+        Path work = Files.createTempDirectory("verify-");
+        try {
+            Files.copy(file, work.resolve(file.getFileName()));
+            Result result = run(work, "java", List.of(file.getFileName().toString()));
+            String printed = result.output();
+            if (expect.equals("does not compile")) {
+                if (!printed.contains("error:")) {
+                    return "it compiles, but the file says it does not";
+                }
+                for (String message : stated(lines, "// message:")) {
+                    if (!printed.contains(message)) {
+                        return "the compiler does not say '" + message + "':\n" + indent(printed);
+                    }
+                }
+                return null;
+            }
+            if (expect.startsWith("throws ")) {
+                String exception = expect.substring("throws ".length()).strip();
+                if (!printed.contains(exception)) {
+                    return "it does not throw " + exception + ":\n" + indent(printed);
+                }
+                for (String line : stated(lines, "// >")) {
+                    if (!printed.contains(line)) {
+                        return "it does not print '" + line + "' before it throws:\n" + indent(printed);
+                    }
+                }
+                return null;
+            }
+            if (expect.equals("output")) {
+                String expected = normalise(lines.stream().filter(line -> line.startsWith("// >"))
+                        .map(line -> line.length() > 5 ? line.substring(5) : "").reduce((a, b) -> a + "\n" + b).orElse(""));
+                String actual = normalise(printed);
+                return expected.equals(actual) ? null : "output differs from the file's own statement\n" + difference(expected, actual);
+            }
+            return "unknown expectation '" + expect + "'";
+        } finally {
+            deleteTree(work);
         }
     }
 

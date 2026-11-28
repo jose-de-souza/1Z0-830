@@ -1,41 +1,52 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [16 Casting and instanceof](../16-casting-and-instanceof/unit-16.md) | Next: [18 Exception Basics](../18-exception-basics/unit-18.md)
 
 # Records, Sealed Types, and Patterns
 
+| | |
+| --- | --- |
+| Exam objective | Using Object-Oriented Concepts in Java: records, sealed classes and interfaces, pattern matching with `instanceof` and `switch`. Controlling Program Flow: `switch` expressions and statements with patterns. |
+| Prerequisites | [Unit 06](../06-decisions-and-switch-expressions/unit-06.md) (`switch` expressions), [Unit 11](../11-classes-and-constructors/unit-11.md) (constructors), [Unit 14](../14-abstract-classes-and-interfaces/unit-14.md) (interfaces), [Unit 16](../16-casting-and-instanceof/unit-16.md) (`instanceof`). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Java 21 records model transparent data, sealed types control direct inheritance, and pattern matching deconstructs known data shapes. This unit develops record contracts and constructors, sealed and non-sealed hierarchies, record patterns, guarded cases, dominance, exhaustiveness, and null handling through checkout outcomes.
+After this unit you can declare a record and say exactly which members the compiler adds to it and which declarations it forbids. You can declare a sealed hierarchy and decide whether a given subtype compiles. You can read a `switch` with type patterns, record patterns and guards, say which case is chosen for a given value, and say whether the `switch` compiles at all. These three features are the centre of what is new in the Java 21 exam, and the exam combines them in one snippet.
+
+The unit has three parts. Each part ends at a point where you can stop for the day.
 
 ## First Mental Model
 
-A record states, "these components are this value's data." Java derives storage, accessors, construction, equality, hashing, and text representation from that declaration.
+A record is a form with fixed boxes. You name the boxes once, and Java builds everything needed to fill in the form, read it, print it and compare two filled-in forms.
 
-A sealed type states, "these are my permitted direct alternatives." A pattern `switch` can use that closed knowledge to require every alternative. Record patterns then test and extract component values in one operation.
+A sealed type is a guest list. The type itself says which types may extend or implement it directly. Nobody else gets in.
 
-## Glossary
+Pattern matching is asking a value two questions at once: "Are you one of these?" and, if so, "Give me your parts." Because a sealed type has a guest list, the compiler can check that a `switch` has asked about every guest. If you add a guest later and forget one `switch`, the code no longer compiles, and the compiler shows you where.
 
-| Word | Meaning in this unit |
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| record | A final class with a declared component state description and derived members. |
-| record component | A name and type in a record header that participates in its state. |
-| canonical constructor | A constructor whose parameter list matches the record header. |
-| compact constructor | A canonical constructor form omitting parameter list and explicit field assignments. |
-| sealed type | A class or interface restricting its direct subtypes. |
-| permitted subtype | A direct subtype authorized by a sealed declaration. |
-| non-sealed class | A permitted subtype reopening its branch to unrestricted subclassing. |
-| type pattern | A pattern testing a type and binding the matched value. |
-| record pattern | A pattern deconstructing a record through its component structure. |
-| nested pattern | A record pattern containing another pattern. |
-| guard | A `when` condition further restricting a matching case. |
-| dominance | A compile-time relationship where an earlier case makes a later case unreachable. |
-| exhaustive switch | A switch covering every possible selector value except null unless null is handled. |
+| record | A class declared with the word `record`, whose state is exactly the components in its header. |
+| component | One name and type in the record header, such as `long cents`. |
+| accessor | The method that returns a component. It has the component's name: `cents()`. |
+| canonical constructor | The constructor whose parameters are the components, in header order. |
+| compact constructor | The canonical constructor written without a parameter list. |
+| sealed type | A class or interface that restricts which types may extend or implement it directly. |
+| permitted subtype | A type that the sealed type allows as a direct subtype. |
+| `non-sealed` | The modifier with which a permitted subtype opens its own branch again. |
+| type pattern | A type and a variable name, as in `String text`. It matches a value of that type and gives it that name. |
+| record pattern | A record type with a pattern for each component, as in `Money(long cents, String currency)`. |
+| pattern variable | A variable declared by a pattern, such as `text` or `cents`. |
+| guard | A condition after `when` that a matched value must also satisfy. |
+| dominated | Said of a case label that can never be chosen because an earlier label catches everything it would match. |
+| exhaustive | Said of a `switch` that has a matching case for every possible value of its selector. |
 
-## Run This Unit Independently
+## Run This Unit
 
-Open this directory and run only its example:
+Open a terminal in this folder. The main example formats the result of a checkout. A checkout can be accepted, rejected, or sent to a review queue.
 
 ```sh
-javac --release 21 -Xlint:all *.java
+javac --release 21 -Xlint:all -Werror *.java
 java ModernCheckoutApplication
 ```
 
@@ -50,343 +61,1042 @@ CART-89 | review queue FRAUD
 Equal money: true
 ```
 
-`CheckoutOutcome` seals the direct alternatives. Records model accepted and rejected values. `CheckoutReview` deliberately opens one branch, and `CheckoutOutcomeFormatter` exhaustively deconstructs the hierarchy.
+The [Worked Trace](#worked-trace) follows these six lines through the code. Before that, each rule gets its own small file with its own output.
 
-## Reading the Example
+## Part 1: Records
 
-Trace construction and matching in order:
+*Since Java 16.*
 
-1. `Money(4_500, "usd")` invokes its compact constructor. The parameters are validated, `currency` is reassigned to uppercase, and the compiler then assigns normalized parameters to private final component fields.
-2. `CustomerRef` normalizes tier similarly. `CheckoutAccepted` validates nested records and implements the sealed interface as a permitted final record.
-3. `CheckoutRejected` carries a nested `RejectionReason` record. `CheckoutReview` is a permitted non-sealed class, so `FraudReview` may extend it without appearing in `CheckoutOutcome`'s `permits` clause.
-4. Switching on null selects explicit `case null`. Exhaustiveness over non-null sealed subtypes does not implicitly handle null.
-5. The standard accepted outcome does not satisfy `cents >= 10_000`; it reaches the following unconditional accepted record pattern.
-6. The priority outcome satisfies the guarded case. Nested patterns extract order ID, customer ID, tier, cents, and currency directly.
-7. The rejected outcome deconstructs both `CheckoutRejected` and its nested reason.
-8. The fraud review matches `case CheckoutReview review`. That one permitted-type case covers `CheckoutReview` and all subclasses in its open branch.
-9. Two separately constructed normalized `Money` values compare equal because record equality is component-based.
+### What the Compiler Generates
 
-## Record Mechanics
+**Rule: from the header of a record, the compiler generates a private final field and a public accessor for every component, a canonical constructor, and `equals`, `hashCode` and `toString`.**
 
-A record header declares components. For each component, Java provides a private final field and a public accessor with the component name, such as `currency()`, not automatically `getCurrency()`. It also provides a canonical constructor and final component-based `equals`, `hashCode`, and `toString` implementations.
+`Money.java` is a record with two components:
 
-A record implicitly extends `java.lang.Record` and is final, so it cannot extend another class or be extended. It can implement interfaces, declare static members, instance methods, nested types, and constructors. It cannot declare additional instance fields or instance initializer blocks.
+```java
+public record Money(long cents, String currency) {
+    public Money {
+        if (cents < 0) {
+            throw new IllegalArgumentException("cents must not be negative");
+        }
+        if (currency == null || currency.isBlank()) {
+            throw new IllegalArgumentException("currency must not be blank");
+        }
+        currency = currency.toUpperCase();
+    }
+}
+```
 
-The canonical constructor must initialize exactly the component state. An explicit canonical constructor has the same parameter list as the header and must assign every component field. Its access cannot be more restrictive than the record.
+`RecordBasics.java` uses what was generated:
 
-A compact constructor writes only the body. Component parameters are in scope, and Java assigns them to fields after the body. Direct assignment such as `this.currency = ...` is not allowed there; normalize by reassigning the parameter as `currency = currency.toUpperCase()`.
+```java
+Money price = new Money(4_500, "usd");
+Money same = new Money(4_500, "USD");
 
-A non-canonical record constructor must delegate to another constructor with `this(...)` as its first statement. Record component references are final, but a component can refer to a mutable object whose contents still change. Make defensive copies when value semantics require them.
+System.out.println(price);
+System.out.println(price.cents() + " " + price.currency());
+System.out.println(price.equals(same) + " " + (price == same));
+System.out.println(price.hashCode() == same.hashCode());
+```
 
-Record equality requires the same record class and equal corresponding component values. Records do not automatically perform deep copies or deep array equality; an array component still uses array reference equality through its `equals` behavior.
+```sh
+javac --release 21 -Xlint:all -Werror RecordBasics.java
+java RecordBasics
+```
 
-## Sealed-Type Mechanics
+Expected output:
 
-A sealed class or interface lists, explicitly or implicitly, the classes and interfaces allowed to extend or implement it directly. Explicit syntax uses `permits`. When permitted types are declared in the same compilation unit, the list can be inferred.
+```text
+Money[cents=4500, currency=USD]
+4500 USD
+true false
+true
+```
 
-Direct permitted subtypes must be accessible to the sealed type and belong to the same named module, or to the same package when code is in the unnamed module. Each direct subtype must declare exactly one direction: `final`, `sealed`, or `non-sealed`.
+Four facts to take from this output:
 
-`final` closes a branch. `sealed` continues restrictions with another permitted set. `non-sealed` reopens a branch to ordinary subclassing. Only a direct permitted subtype needs authorization; `FraudReview` extends non-sealed `CheckoutReview`, not `CheckoutOutcome` directly.
+- `toString` prints the record name and every component in header order.
+- The accessor is called `cents()`. There is no `getCents()`.
+- `equals` is `true` when both objects are of the same record type and every component is equal. `==` still compares references, and these are two objects.
+- Equal records have equal hash codes.
 
-Sealing controls inheritance, not construction or mutability. A sealed class can be concrete or abstract. A sealed interface's permitted implementations can be records, enums, final classes, sealed types, or non-sealed classes as allowed by their forms.
+### Constructors of a Record
 
-The compiler uses the sealed hierarchy for exhaustive type coverage. A case for a non-sealed permitted subtype covers that entire open branch; unknown future subclasses do not require separate cases.
+**Rule: every record object is created through the canonical constructor, and you may write that constructor in a compact form that has no parameter list and assigns no fields.**
 
-## Pattern-Switch Mechanics
+The block `public Money { ... }` above is a compact constructor. Inside it, `cents` and `currency` are the constructor's parameters, not the fields. You may check them and you may give them new values. When the block ends, the compiler assigns the parameters to the fields. This is why `currency = currency.toUpperCase();` changes what is stored, and why `new Money(4_500, "usd")` printed `USD`.
 
-A type pattern tests compatibility and binds the selected value. A record pattern additionally invokes the record's deconstruction structure and recursively matches component patterns. Nested record patterns can extract several levels without accessor boilerplate.
+Three things are forbidden in a compact constructor: assigning to a field (`this.currency = ...`), using `return`, and calling another constructor.
 
-Patterns do not call a record's `equals`; they test type and components structurally. `var` may infer component pattern types, while explicit types document and verify the expected shape.
+A record may have more constructors. Every other constructor must start by calling another constructor of the record with `this(...)`, so that every path ends in the canonical one. `RecordMembers.java` shows it:
 
-A guard follows a case pattern with `when`. The guard runs only after the pattern matches and can use bound variables. The compiler generally cannot reason about arbitrary guard truth, except constant-true guards; order guarded subsets before unguarded cases of the same type.
+```java
+LineItem(String sku, long unitCents) {
+    this(sku, 1, unitCents);
+}
+```
 
-Case labels are tested in source order subject to dominance rules. An unconditional `CheckoutAccepted` pattern before the high-value guarded pattern would dominate it and fail compilation. A broad superclass type pattern can similarly dominate a later subtype pattern.
+You can also write the canonical constructor in its long form, with the full parameter list. Then you must assign every field yourself. A record has either the long form or the compact form, never both. In both forms the constructor must be at least as accessible as the record: a `public` record cannot have a `private` canonical constructor.
 
-A switch expression must be exhaustive. Sealed coverage can avoid `default`, which lets the compiler report a newly added permitted subtype as a missing case. A `default` may hide that useful evolution signal.
+### What a Record May and May Not Declare
 
-Null is outside ordinary type and record patterns. Without `case null`, switching on a null selector throws `NullPointerException`, even when all sealed subtypes are covered. A nested record pattern fails to match if a nested component required for deconstruction is null; a later compatible case may then match.
+**Rule: a record may declare anything that adds no state to its objects.**
 
-## Compare Modern Type Tools
+| Allowed in a record | Not allowed |
+| --- | --- |
+| Static fields, static methods, static initialisers | Instance fields beyond the components |
+| Instance methods | Instance initialiser blocks |
+| Further constructors that call `this(...)` | An `extends` clause |
+| Its own version of an accessor, `equals`, `hashCode` or `toString` | The modifier `abstract` |
+| `implements` with any number of interfaces | Subclasses: a record is implicitly `final` |
+| Nested types, and type parameters such as `Pair<T>` | Assigning to a component field after construction |
 
-| Tool | Primary purpose | Inheritance effect | Generated or checked behavior |
-| --- | --- | --- | --- |
-| Record | Transparent data carrier | Final; extends `Record` | Accessors, canonical construction, equality, hash, text |
-| Sealed type | Control direct subtypes | Requires permitted directions | Enables known-alternative reasoning |
-| `final` subtype | Close one branch | No subclasses | Completes a sealed direction |
-| `sealed` subtype | Continue restrictions | Own permitted set | Preserves closure recursively |
-| `non-sealed` subtype | Reopen one branch | Ordinary subclasses allowed | Exhaustive parent switch covers branch by base case |
-| Record pattern | Test and deconstruct data | None | Binds component values on successful match |
+Every record extends `java.lang.Record`. Since a class has only one superclass, a record cannot extend anything else. A record declared inside another class is implicitly `static`.
 
-| Accepted-outcome case | Values covered | Ordering requirement |
-| --- | --- | --- |
-| Guarded record pattern with `cents >= 10_000` | High-value accepted outcomes | Before unconditional accepted case |
-| Unconditional accepted record pattern | All accepted values whose nested pattern matches | Dominates later same-shape cases |
-| `CheckoutReview review` | Review and every review subclass | Covers the non-sealed branch |
-| `case null` | Null selector only | Independent of subtype exhaustiveness |
+`RecordMembers.java` uses most of the left column:
 
-## Boundary and Failure Cases
+```java
+record LineItem(String sku, int quantity, long unitCents) {
+    static final int MAX_QUANTITY = 99;
 
-A compact constructor that throws prevents record construction. This unit uses unchecked argument validation but leaves exception taxonomy and handling to Unit 18.
+    LineItem {
+        if (quantity < 1 || quantity > MAX_QUANTITY) {
+            throw new IllegalArgumentException("quantity must be 1 to " + MAX_QUANTITY);
+        }
+        sku = sku.strip().toUpperCase();
+    }
+```
 
-Normalization changes the stored record value and therefore equality. Both lowercase and uppercase USD produce the same normalized components. Normalization should be deterministic and preserve the record's documented value meaning.
+```java
+    long totalCents() {
+        return quantity * unitCents;
+    }
 
-A mutable component weakens value stability. If a record stores a mutable list and the list changes after insertion into a hash-based collection, the record's hash code can change. Defensive copying protects the snapshot but may have performance cost.
+    @Override
+    public String sku() {
+        return "SKU-" + sku;
+    }
+}
+```
 
-Adding a direct subtype to a sealed hierarchy makes exhaustive switches without `default` fail to compile until updated. This is valuable when every alternative needs explicit business behavior.
+An accessor you write yourself must be `public`, must have the component's exact type as its return type, and must not declare checked exceptions.
 
-Changing a permitted subtype from final to non-sealed widens future extension but does not make existing exhaustive switches non-exhaustive when they already match that permitted base type. Subtype-specific behavior inside that open branch may still require polymorphism or further checks.
+```sh
+javac --release 21 -Xlint:all -Werror RecordMembers.java
+java RecordMembers
+```
 
-Record-pattern nesting is null-sensitive. `CheckoutAccepted` rejects null nested records, so its formatter patterns are total for valid instances. Without that invariant, a nested pattern could fail and require a broader accepted case to preserve exhaustiveness.
+Expected output:
 
-Generic parameterizations remain erased. A type pattern cannot test `List<String>`, though `List<?>` is reifiable. Record patterns can deconstruct generic records under applicable type rules but do not recover erased element arguments.
+```text
+LineItem[sku=KB-1, quantity=2, unitCents=12999]
+SKU-KB-1 costs 25998
+1 cable, sample costs 0
+rejected: quantity must be 1 to 99
+```
 
-An enum can implement a sealed interface and provides a closed set of instances. A record can implement it and provides unbounded values of one permitted shape. Choose according to whether alternatives are fixed singleton constants or data-bearing values.
+Compare the first two lines. The generated `toString` reads the field, which holds `KB-1`. The accessor that was written by hand returns `SKU-KB-1`. Changing an accessor does not change `toString`, `equals` or `hashCode`. The last line comes from a `try` block, which Unit 18 teaches; here it only shows that the compact constructor refused a quantity of 100.
 
-## Exam-Level Combinations
+### A Record Is Only Shallowly Immutable
 
-Analyze modern-type questions in six passes:
+**Rule: the fields of a record cannot be reassigned, but an object that a field refers to can still change.**
 
-1. Expand record-derived members and verify constructor form and assignments.
-2. List every direct permitted subtype and its required final, sealed, or non-sealed direction.
-3. For a switch, account for each permitted branch and any open branch through its permitted base type.
-4. Read cases top to bottom for dominance before evaluating runtime data.
-5. Deconstruct nested records left to right, then evaluate a guard using bound values.
-6. Handle null selectors and null nested components separately.
+`RecordShallow.java` gives a record an array component. Arrays are taught in Unit 20; all you need here is that an array is an object whose contents can be changed.
 
-Given `record Price(long cents)`, the compiler supplies `cents()`, not `getCents()`. Two prices with equal cents compare equal, while `new long[]{1}` components in two records would not become deeply equal automatically.
+```java
+record Cart(String id, int[] quantities) {
+}
 
-Given permitted `FinalA`, `SealedB`, and `NonSealedC`, an exhaustive switch must cover `FinalA`, every closed branch under `SealedB`, and `NonSealedC` as a type pattern. It need not predict every future subclass of `NonSealedC`.
+record SafeCart(String id, int[] quantities) {
+    SafeCart {
+        quantities = quantities.clone();
+    }
+}
+```
 
-Given a guarded `CheckoutAccepted` case after an unconditional case of the same record shape, compilation fails for dominance. Reversing them lets the subset match first and the general case handle the remainder.
+```java
+int[] quantities = {1, 2};
+Cart cart = new Cart("C-1", quantities);
+SafeCart safeCart = new SafeCart("C-1", quantities);
 
-Given a switch exhaustive for every non-null subtype but lacking `case null`, passing null throws `NullPointerException`. Exhaustiveness and null handling are separate questions.
+quantities[0] = 99;
+```
 
-## Practical Design Tradeoffs
+```sh
+javac --release 21 -Xlint:all -Werror RecordShallow.java
+java RecordShallow
+```
 
-Records fit immutable, transparent values such as money, customer references, and rejection reasons. They are less suitable when identity, hidden mutable representation, or extensive subclassing is central.
+Expected output:
 
-Sealed outcomes make business alternatives explicit and support compiler-checked handling. They work best when one module owns the hierarchy. Plugin ecosystems need open extension points, often interfaces with registration rather than a closed permits list.
+```text
+cart sees 99, safe cart sees 1
+equal carts with equal arrays: false
+```
 
-The non-sealed review branch balances both needs: checkout has three known top-level outcomes, while review categories can expand. That flexibility means code matching individual review subtypes cannot assume a closed list.
+`Cart` stored the reference it was given, so a change made from outside shows up inside the record. `SafeCart` copied the array in its compact constructor. The second line shows a related surprise: the generated `equals` compares each component with that component's own `equals`, and two different arrays are never equal that way, even with the same contents.
 
-Pattern switches keep data-oriented transformations concise. Behavior-rich operations may belong as polymorphic methods instead. Avoid central switches that must change for every operation when each subtype can own stable behavior.
+This is the end of Part 1.
 
-Compact constructors centralize small value invariants. Validation requiring databases, networks, or mutable policy belongs outside value construction so records remain deterministic.
+## Part 2: Sealed Types
+
+*Since Java 17.*
+
+### A Sealed Type Names Its Direct Subtypes
+
+**Rule: a `sealed` class or interface lists after `permits` the only types that may extend or implement it directly.**
+
+```java
+public sealed interface CheckoutOutcome
+        permits CheckoutAccepted, CheckoutRejected, CheckoutReview {
+}
+```
+
+Any other class that writes `implements CheckoutOutcome` does not compile. Three conditions apply to the types on the list:
+
+- Each one must really extend or implement the sealed type directly.
+- Each one must be in the same package as the sealed type. In a named module (Unit 38) the same module is enough.
+- Each one must carry one of the modifiers of the next rule.
+
+The `permits` clause may be left out when all the permitted subtypes are declared in the same source file as the sealed type. The compiler then takes the list from the file.
+
+`sealed`, `permits` and `non-sealed` only have their special meaning in these positions. A variable named `permits` still compiles.
+
+### Every Permitted Subtype Chooses final, sealed or non-sealed
+
+**Rule: a permitted subtype must say how its own branch continues: `final` ends it, `sealed` restricts it again, `non-sealed` opens it to everyone.**
+
+`SealedPayments.java` shows every choice in one hierarchy:
+
+```java
+sealed interface Payment permits Card, Cash, Voucher, Invoice {
+}
+
+record Card(String lastDigits) implements Payment {
+}
+
+enum Cash implements Payment { EUR, USD }
+
+abstract static sealed class Voucher implements Payment permits GiftVoucher, PromoVoucher {
+}
+
+static final class GiftVoucher extends Voucher {
+}
+
+static final class PromoVoucher extends Voucher {
+}
+
+static non-sealed class Invoice implements Payment {
+}
+
+static class LateInvoice extends Invoice {
+}
+```
+
+- `Card` is a record. A record is implicitly `final`, so it needs no modifier.
+- `Cash` is an enum. An enum is implicitly `final` as well, unless one of its constants has a body.
+- `Voucher` is `sealed` and has a list of its own.
+- `Invoice` is `non-sealed`. `LateInvoice` extends it without appearing on any list and without any modifier, because the guest list of `Payment` only controls direct subtypes.
+
+A permitted interface can only be `sealed` or `non-sealed`, since an interface cannot be `final`.
+
+The main example makes the same choice for reviews: `CheckoutReview` is a `non-sealed` class, and `FraudReview` extends it freely.
+
+### A Switch over a Sealed Type Needs No default
+
+**Rule: when a `switch` covers every permitted subtype of a sealed selector type, it is exhaustive without `default`.**
+
+```java
+static String describe(Payment payment) {
+    return switch (payment) {
+        case Card card -> "card ending " + card.lastDigits();
+        case Cash cash -> "cash in " + cash;
+        case GiftVoucher gift -> "gift voucher";
+        case PromoVoucher promo -> "promo voucher";
+        case Invoice invoice -> "invoice";
+    };
+}
+```
+
+The compiler reasons along the guest lists. `Voucher` is abstract and sealed, so covering `GiftVoucher` and `PromoVoucher` covers every voucher. `Invoice` is open, so only a case for `Invoice` itself covers the branch; that case also receives every `LateInvoice`.
+
+```sh
+javac --release 21 -Xlint:all -Werror SealedPayments.java
+java SealedPayments
+```
+
+Expected output:
+
+```text
+card ending 4242
+cash in EUR
+promo voucher
+invoice
+```
+
+Leaving out `default` is a deliberate choice. If a fifth payment type joins the list later, this `switch` stops compiling until it handles the newcomer. A `default` would silently swallow it.
+
+This is the end of Part 2.
+
+## Part 3: Pattern Matching
+
+### Type Patterns and Their Scope
+
+*Since Java 16.*
+
+**Rule: `value instanceof Line line` tests the type and, if the test succeeds, declares `line` as a variable of that type; the variable exists only where the test is known to have succeeded.**
+
+Unit 16 introduced this form. What the exam tests is the scope. `PatternBasics.java` has both directions:
+
+```java
+if (value instanceof Line line && line.end().x() > 0) {
+    System.out.println("type pattern: " + line.end());
+}
+```
+
+To the right of `&&`, the test has succeeded, so `line` exists. To the right of `||` it would not exist, because `||` only evaluates its right side when the test failed.
+
+```java
+static String describe(Object value) {
+    if (!(value instanceof Line line)) {
+        return "not a line";
+    }
+    return "a line starting at " + line.start();
+}
+```
+
+Here the `if` block leaves the method whenever the test fails. Every statement after the block can only be reached when the test succeeded, so `line` is in scope there. `null` never matches a type pattern in `instanceof`: `describe(null)` returns `not a line`.
+
+### Record Patterns
+
+*Since Java 21.*
+
+**Rule: a record pattern matches a record of the named type and matches each component against the pattern written in its position.**
+
+```java
+if (value instanceof Line(Point start, Point end)) {
+    System.out.println("record pattern: " + start + " to " + end);
+}
+if (value instanceof Line(Point(var x1, var y1), Point(int x2, int y2))) {
+    System.out.println("nested pattern: " + (x2 - x1) + " across, " + (y2 - y1) + " up");
+}
+```
+
+A record pattern must list a pattern for every component, in header order. The names are free: they do not have to be the component names. A component pattern may itself be a record pattern, which is called nesting. `var` lets the compiler take the type from the component.
+
+How `null` is treated depends on the kind of pattern in that position:
+
+```java
+Object broken = new Line(null, new Point(1, 1));
+System.out.println("null start, Point(var x, var y): " + (broken instanceof Line(Point(var x, var y), var end)));
+System.out.println("null start, var start: " + (broken instanceof Line(var start, var end)));
+```
+
+A nested record pattern has to take the component apart, so it does not match `null`. A type pattern or `var` in the same position accepts whatever the component holds, including `null`.
+
+```sh
+javac --release 21 -Xlint:all -Werror PatternBasics.java
+java PatternBasics
+```
+
+Expected output:
+
+```text
+type pattern: Point[x=3, y=4]
+record pattern: Point[x=0, y=0] to Point[x=3, y=4]
+nested pattern: 3 across, 4 up
+a line starting at Point[x=0, y=0]
+not a line
+not a line
+null start, Point(var x, var y): false
+null start, var start: true
+```
+
+### Pattern Labels, Guards and Order
+
+*Since Java 21.*
+
+**Rule: a `switch` tries its pattern labels from top to bottom and takes the first one whose pattern matches and whose guard, if any, is `true`.**
+
+`PatternSwitch.java`:
+
+```java
+static String route(Shipment shipment) {
+    return switch (shipment) {
+        case null -> "nothing to route";
+        case Parcel(String id, double kilograms) when kilograms > 30 -> id + ": freight";
+        case Parcel(String id, double kilograms) -> id + ": van";
+        case Letter(String id, boolean registered) when registered -> id + ": courier";
+        case Letter letter -> letter.id() + ": post";
+    };
+}
+```
+
+A guard is written with `when` after the pattern and may use the pattern variables. Because order decides, the compiler rejects an order in which a label could never be reached. The rules it applies:
+
+- A label without a guard dominates every later label for the same type or a subtype. `case Parcel p` before the guarded `Parcel` label does not compile. Neither does `case CharSequence c` before `case String s`.
+- A label with a guard dominates nothing. The compiler does not try to work out what a guard covers.
+- A pattern label must not come after `default`.
+- A constant label such as `case 1` must come before an unguarded pattern label that would match it, such as `case Integer number`.
+
+A guard also does not count towards exhaustiveness. If the unguarded `Parcel` label were removed from `route`, the `switch` would no longer compile, because for all the compiler knows there are parcels that fail the guard.
+
+The second method switches on `Object`, which has no guest list. Such a `switch` needs a `default`:
+
+```java
+static String size(Object value) {
+    return switch (value) {
+        case Integer number when number > 100 -> "large number";
+        case Integer number -> "number";
+        case String text -> "text of " + text.length();
+        case null, default -> "something else";
+    };
+}
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror PatternSwitch.java
+java PatternSwitch
+```
+
+Expected output:
+
+```text
+P-1: freight
+P-2: van
+L-1: courier
+L-2: post
+nothing to route
+large number, number, text of 8, something else, something else
+```
+
+Two more rules complete the picture. A `switch` expression must always be exhaustive. A `switch` statement must be exhaustive as soon as it uses a pattern label or `case null`; only the old kind of statement, over numbers, strings and enum constants, may leave values out.
+
+### null in a Pattern Switch
+
+*Since Java 21.*
+
+**Rule: a `switch` throws `NullPointerException` for a `null` selector unless it has a `case null` label; `default` does not catch `null`.**
+
+This holds for every `switch`, exhaustive or not. `case null` may stand alone, as in `route`, or be combined with `default` in exactly one form: `case null, default`, as in `size`. It cannot be combined with a pattern, so `case null, String text` does not compile.
 
 ## Exam Traps
 
-- Record accessors use component names, not automatic `get` prefixes.
-- Records are final classes extending `Record` and cannot add instance fields.
-- Compact constructors assign component fields implicitly after their body.
-- A mutable record component does not become deeply immutable.
-- Every direct permitted subtype must be final, sealed, or non-sealed.
-- Permits rules apply to direct subtypes, not descendants of a non-sealed branch.
-- Guarded subsets must precede unconditional patterns that dominate them.
-- Sealed exhaustiveness does not handle a null selector automatically.
-- Nested record patterns can fail when a nested component is null.
-- Exhaustive switches without `default` reveal newly added permitted alternatives at compile time.
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: there is no `get` prefix.**
+
+```java
+Money price = new Money(4_500, "USD");
+System.out.println(price.getCents());
+```
+
+```text
+error: cannot find symbol
+  symbol:   method getCents()
+```
+
+Fix: `price.cents()`.
+
+**Trap 2: assigning a field in a compact constructor.**
+
+```java
+Money {
+    this.currency = currency.toUpperCase();
+}
+```
+
+```text
+error: cannot assign a value to final variable currency
+```
+
+Fix: `currency = currency.toUpperCase();`. Change the parameter; the compiler assigns the field after the block.
+
+**Trap 3: an instance field in a record.**
+
+```java
+record Money(long cents, String currency) {
+    private int scale = 2;
+}
+```
+
+```text
+error: field declaration must be static
+```
+
+Fix: `private static final int SCALE = 2;`, or make it a component.
+
+**Trap 4: a second constructor that assigns the fields itself.**
+
+```java
+Money(long cents) {
+    this.cents = cents;
+    this.currency = "EUR";
+}
+```
+
+```text
+error: constructor is not canonical, so its first statement must invoke another constructor of class Money
+```
+
+Fix: `this(cents, "EUR");` as the first statement.
+
+**Trap 5: a permitted class without a modifier.**
+
+```java
+sealed interface Outcome permits Accepted, Rejected {
+}
+
+static class Rejected implements Outcome {
+}
+```
+
+```text
+error: sealed, non-sealed or final modifiers expected
+```
+
+Fix: `static final class Rejected implements Outcome`. Being on the list is not enough; the class must also choose how its branch continues.
+
+**Trap 6: a new permitted subtype breaks a `switch` without `default`.**
+
+```java
+return switch (outcome) {
+    case Accepted accepted -> "accepted " + accepted.orderId();
+    case Rejected rejected -> "rejected: " + rejected.reason();
+};
+```
+
+With `Delayed` on the list of `Outcome`:
+
+```text
+error: the switch expression does not cover all possible input values
+```
+
+Fix: add `case Delayed delayed -> ...`. This error is the benefit of sealing, not a nuisance.
+
+**Trap 7: the general case before the special case.**
+
+```java
+case Money money -> "an amount";
+case Money(long cents, String currency) when cents >= 10_000 -> "a large amount";
+```
+
+```text
+error: this case label is dominated by a preceding case label
+```
+
+Fix: put the guarded label first.
+
+**Trap 8: `default` does not catch `null`.**
+
+```java
+return switch (outcome) {
+    case Accepted accepted -> "accepted";
+    default -> "not accepted";
+};
+```
+
+`format(null)` throws `java.lang.NullPointerException`. Fix: `case null, default -> "not accepted";`.
+
+**Trap 9: a pattern variable after `||`.**
+
+```java
+if (value instanceof String text || text.isEmpty()) {
+```
+
+```text
+error: cannot find symbol
+  symbol:   variable text
+```
+
+Fix: use `&&`. The right side of `||` runs when the test failed, and then there is no `text`.
+
+## Worked Trace
+
+Now back to the main example. `CheckoutOutcomeFormatter.java` contains one `switch`:
+
+```java
+public String format(CheckoutOutcome outcome) {
+    return switch (outcome) {
+        case null -> "No checkout outcome";
+        case CheckoutAccepted(
+                String orderId,
+                CustomerRef(String customerId, String tier),
+                Money(long cents, String currency)) when cents >= 10_000 ->
+                orderId + " | priority " + tier + " customer " + customerId
+                        + " | " + cents + " " + currency;
+        case CheckoutAccepted(
+                String orderId,
+                CustomerRef(String customerId, String tier),
+                Money(long cents, String currency)) ->
+                orderId + " | accepted " + tier + " customer " + customerId
+                        + " | " + cents + " " + currency;
+        case CheckoutRejected(
+                String cartId,
+                RejectionReason(String code, String message)) ->
+                cartId + " | rejected " + code + " | " + message;
+        case CheckoutReview review ->
+                review.cartId() + " | review queue " + review.queue();
+    };
+}
+```
+
+`ModernCheckoutApplication` calls it five times. Number the labels 1 to 5 from the top.
+
+| Call | Labels tried | Pattern variables of the chosen label | Result |
+| --- | --- | --- | --- |
+| `format(null)` | 1 matches. | none | `No checkout outcome` |
+| `ORD-150`, 4,500 cents, tier `standard` | 2: the pattern matches, the guard `4500 >= 10_000` is `false`. 3 matches. | `orderId` ORD-150, `customerId` CUS-4, `tier` STANDARD, `cents` 4500, `currency` USD | `ORD-150 \| accepted STANDARD customer CUS-4 \| 4500 USD` |
+| `ORD-151`, 18,900 cents, tier `gold` | 2: the pattern matches and the guard is `true`. | `orderId` ORD-151, `customerId` CUS-7, `tier` GOLD, `cents` 18900, `currency` EUR | `ORD-151 \| priority GOLD customer CUS-7 \| 18900 EUR` |
+| `CheckoutRejected` for `CART-88` | 2 and 3: wrong type. 4 matches. | `cartId` CART-88, `code` STOCK, `message` keyboard unavailable | `CART-88 \| rejected STOCK \| keyboard unavailable` |
+| `FraudReview` for `CART-89` | 2, 3 and 4: wrong type. 5 matches, because a `FraudReview` is a `CheckoutReview`. | `review` | `CART-89 \| review queue FRAUD` |
+
+Three details are worth a second look.
+
+The tier was passed in as `"standard"` and comes out as `STANDARD`. The compact constructor of `CustomerRef` changed the parameter before it was stored. The pattern reads what is stored.
+
+The `switch` has no `default` and still compiles. `CheckoutOutcome` permits three types. Label 3 covers every `CheckoutAccepted`, label 4 every `CheckoutRejected`, label 5 every `CheckoutReview` and all its subclasses. Label 2 has a guard and contributes nothing to this count.
+
+Labels 3 and 4 use nested record patterns, and a nested record pattern does not match a `null` component. They still cover their types completely as far as the compiler is concerned. If a record really held `null` there, no label would match and the `switch` would throw a `MatchException`. The compact constructors of `CheckoutAccepted` and `CheckoutRejected` refuse `null` components, so that cannot happen here.
+
+The sixth line of the output, `Equal money: true`, compares `new Money(4_500, "usd")` with `new Money(4_500, "USD")`. Both store `USD`, and records are equal when their components are equal.
 
 ## Quiz
 
-1. Which accessor does `record Money(long cents)` receive?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-   - [ ] A. `getCents()` only
-   - [ ] B. `cents()`
-   - [ ] C. `amount()`
-   - [ ] D. A public `cents` field
+1. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-<details>
-<summary>Show answer</summary>
+```java
+public class Q01 {
+    record Money(long cents, String currency) {
+        Money {
+            currency = currency.toUpperCase();
+        }
 
-B. A record accessor has the same name and return type as its component.
+        Money(long cents) {
+            this(cents, "eur");
+        }
+    }
 
-[Read more](#record-mechanics)
+    public static void main(String[] args) {
+        Money first = new Money(500);
+        Money second = new Money(500, "EUR");
+        System.out.println(first + " " + first.equals(second) + " " + (first == second));
+    }
+}
+```
 
+- [ ] A. `Money[cents=500, currency=eur] false false`
+- [ ] B. `Money[cents=500, currency=EUR] true false`
+- [ ] C. `Money[cents=500, currency=EUR] true true`
+- [ ] D. `Money(500, EUR) true false`
+- [ ] E. It does not compile, because a record cannot have two constructors.
+
+<details><summary>Show answer</summary>
+
+B. The one-argument constructor calls the canonical constructor with `"eur"`. The compact constructor changes the parameter to `EUR` before the field is assigned, so both objects hold the same components and `equals` is `true`. They are still two objects, so `==` is `false`. A is wrong because the delegating constructor goes through the compact one. C is wrong because `==` compares references. D is wrong because `toString` uses square brackets and names each component. E is wrong because further constructors are allowed when they start with `this(...)`.
+
+[Read more](#constructors-of-a-record)
 </details>
 
 <br>
 
-2. What happens to component assignments in a compact constructor?
+2. Choose three. Which declarations inside the record do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Components keep default values.
-   - [ ] B. The compiler assigns final component fields after the body.
-   - [ ] C. Every field must be assigned with `this` in the body.
-   - [ ] D. Components become static.
+```java
+public class Q02 {
+    record Order(String id, int items) {
+        static int created;
 
-<details>
-<summary>Show answer</summary>
+        Order {
+            if (items < 0) {
+                items = 0;
+            }
+            this.id = id.strip();
+        }
 
-B. The body validates or normalizes parameters, then implicit field assignments occur.
+        Order(String id) {
+            this.id = id;
+            this.items = 1;
+        }
 
-[Read more](#record-mechanics)
+        String id() {
+            return id.toUpperCase();
+        }
 
+        int doubled() {
+            return items * 2;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(new Order(" a-1 ").doubled());
+    }
+}
+```
+
+- [ ] A. `static int created;`
+- [ ] B. `items = 0;` in the compact constructor
+- [ ] C. `this.id = id.strip();` in the compact constructor
+- [ ] D. The constructor `Order(String id)`
+- [ ] E. The method `String id()`
+- [ ] F. The method `int doubled()`
+
+<details><summary>Show answer</summary>
+
+C, D and E. C fails because a compact constructor must not assign the fields; the compiler does that after the block. D fails because a constructor that is not canonical must start with `this(...)`. E fails because an accessor written by hand must be `public`. A compiles: static fields are allowed. B compiles: in a compact constructor, `items` is a parameter and may be changed. F compiles: a record may have any instance methods.
+
+[Read more](#what-a-record-may-and-may-not-declare)
 </details>
 
 <br>
 
-3. Choose two. A record may:
+3. Choose two. Which class declarations do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Implement interfaces
-   - [ ] B. Declare static fields
-   - [ ] C. Extend an application class
-   - [ ] D. Declare extra instance fields
+```java
+public class Q03 {
+    sealed interface Outcome permits Accepted, Rejected, Review {
+    }
 
-<details>
-<summary>Show answer</summary>
+    record Accepted() implements Outcome {
+    }
 
-A and B. Records already extend `Record`, are final, and may not add instance state beyond components.
+    static final class Rejected implements Outcome {
+    }
 
-[Read more](#record-mechanics)
+    static non-sealed class Review implements Outcome {
+    }
 
+    static class FraudReview extends Review {
+    }
+
+    static final class Late implements Outcome {
+    }
+
+    static final class Paused extends Accepted {
+    }
+
+    public static void main(String[] args) {
+        Outcome outcome = new FraudReview();
+        System.out.println(outcome instanceof Review);
+    }
+}
+```
+
+- [ ] A. `Accepted`, because it has no `final`, `sealed` or `non-sealed` modifier
+- [ ] B. `Review`, because a permitted subtype cannot be open
+- [ ] C. `FraudReview`, because it is not on the `permits` list
+- [ ] D. `Late`
+- [ ] E. `Paused`
+
+<details><summary>Show answer</summary>
+
+D and E. `Late` implements `Outcome` directly without being on its `permits` list. `Paused` extends a record, and a record is implicitly `final`. A is wrong for the same reason: a record needs no modifier because it is already final. B is wrong because `non-sealed` is one of the three allowed choices. C is wrong because `FraudReview` is not a direct subtype of `Outcome`; it extends the open class `Review`.
+
+[Read more](#every-permitted-subtype-chooses-final-sealed-or-non-sealed)
 </details>
 
 <br>
 
-4. Which modifier must a direct permitted class subtype declare?
+4. What does this code print? (Objective: Controlling Program Flow)
 
-   - [ ] A. Exactly one of final, sealed, or non-sealed
-   - [ ] B. Only public
-   - [ ] C. Always abstract
-   - [ ] D. Always static
+```java
+public class Q04 {
+    sealed interface Shipment permits Parcel, Letter {
+    }
 
-<details>
-<summary>Show answer</summary>
+    record Parcel(String id, int kilograms) implements Shipment {
+    }
 
-A. Each direct permitted subtype declares whether its branch closes, remains restricted, or reopens.
+    record Letter(String id, boolean registered) implements Shipment {
+    }
 
-[Read more](#sealed-type-mechanics)
+    static String route(Shipment shipment) {
+        return switch (shipment) {
+            case Parcel parcel when parcel.kilograms() > 30 -> "freight";
+            case Parcel(String id, int kilograms) when kilograms > 5 -> "van";
+            case Parcel parcel -> "bike";
+            case Letter(var id, var registered) when registered -> "courier";
+            case Letter letter -> "post";
+        };
+    }
 
+    public static void main(String[] args) {
+        System.out.println(route(new Parcel("P1", 30)) + " " + route(new Parcel("P2", 5))
+                + " " + route(new Letter("L1", false)) + " " + route(new Parcel("P3", 31)));
+    }
+}
+```
+
+- [ ] A. `freight bike post freight`
+- [ ] B. `van van post freight`
+- [ ] C. `van bike post freight`
+- [ ] D. `van bike courier freight`
+- [ ] E. It does not compile, because there are three labels for `Parcel`.
+
+<details><summary>Show answer</summary>
+
+C. A parcel of 30 kg fails `> 30` and passes `> 5`: `van`. A parcel of 5 kg fails both guards and reaches the unguarded label: `bike`. The letter is not registered, so the guard fails and the last label gives `post`. A parcel of 31 kg passes the first guard: `freight`. A is wrong because 30 is not greater than 30. B is wrong because 5 is not greater than 5. D is wrong because `registered` is `false`. E is wrong because guarded labels dominate nothing; only an unguarded label placed before them would be an error.
+
+[Read more](#pattern-labels-guards-and-order)
 </details>
 
 <br>
 
-5. Why does `FraudReview` not appear in `CheckoutOutcome`'s permits list?
+5. What is the result? (Objective: Controlling Program Flow)
 
-   - [ ] A. It is private.
-   - [ ] B. It is not a direct subtype; it extends non-sealed `CheckoutReview`.
-   - [ ] C. Records cannot permit classes.
-   - [ ] D. Its constructor is public.
+```java
+public class Q05 {
+    sealed interface Outcome permits Accepted, Rejected {
+    }
 
-<details>
-<summary>Show answer</summary>
+    record Accepted() implements Outcome {
+    }
 
-B. A sealed declaration controls direct subtypes; the non-sealed branch allows later descendants.
+    record Rejected() implements Outcome {
+    }
 
-[Read more](#sealed-type-mechanics)
+    static String label(Outcome outcome) {
+        return switch (outcome) {
+            case Accepted accepted -> "ok";
+            default -> "other";
+        };
+    }
 
+    public static void main(String[] args) {
+        System.out.println(label(new Rejected()));
+        System.out.println(label(null));
+        System.out.println("end");
+    }
+}
+```
+
+- [ ] A. `other`, then `other`, then `end`
+- [ ] B. `other`, then a `NullPointerException`
+- [ ] C. A `NullPointerException`, and nothing is printed
+- [ ] D. It does not compile, because `Rejected` has no case.
+- [ ] E. It does not compile, because a sealed selector must not have `default`.
+
+<details><summary>Show answer</summary>
+
+B. `Rejected` is handled by `default`. A `null` selector is not: without `case null`, the `switch` throws `NullPointerException` before any label is tried, and `end` is never printed. A is wrong because `default` does not catch `null`. C is wrong because the first call completes normally. D is wrong because `default` makes the `switch` exhaustive. E is wrong because `default` is allowed with a sealed selector; it is only unwise.
+
+[Read more](#null-in-a-pattern-switch)
 </details>
 
 <br>
 
-6. Which accepted-case order is legal?
+6. What is the result? (Objective: Controlling Program Flow)
 
-   - [ ] A. Unconditional record pattern, then its guarded subset
-   - [ ] B. Guarded subset, then unconditional record pattern
-   - [ ] C. Either order
-   - [ ] D. A guard cannot use record components
+```java
+public class Q06 {
+    static String kind(Object value) {
+        return switch (value) {
+            case Integer number when number > 0 -> "positive";
+            case Integer number -> "integer";
+            case CharSequence characters -> "characters";
+            case String text -> "text";
+            case Number number -> "number";
+            default -> "other";
+        };
+    }
 
-<details>
-<summary>Show answer</summary>
+    public static void main(String[] args) {
+        System.out.println(kind(7) + " " + kind("seven") + " " + kind(7.0));
+    }
+}
+```
 
-B. The general case would dominate the subset if placed first.
+- [ ] A. `positive characters number`
+- [ ] B. `positive text number`
+- [ ] C. It does not compile because of `case Integer number`.
+- [ ] D. It does not compile because of `case String text`.
+- [ ] E. It does not compile because of `case Number number`.
 
-[Read more](#pattern-switch-mechanics)
+<details><summary>Show answer</summary>
 
+D. `String` implements `CharSequence`, so the unguarded label `case CharSequence characters` catches every string, and the later `case String text` can never be chosen. The compiler reports it as dominated. C is wrong because the label before it has a guard, and a guarded label dominates nothing. E is wrong because `Number` is the supertype: a supertype after its subtype `Integer` is the correct order. A and B are wrong because the code does not compile; with the `String` label moved above the `CharSequence` label it would print B.
+
+[Read more](#pattern-labels-guards-and-order)
 </details>
 
 <br>
 
-7. What does an exhaustive sealed switch do when passed null without `case null`?
+7. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Selects the first subtype case
-   - [ ] B. Selects `default` implicitly
-   - [ ] C. Throws `NullPointerException`
-   - [ ] D. Returns null
+```java
+public class Q07 {
+    static String clean(Object value) {
+        if (!(value instanceof String text) || text.isBlank()) {
+            return "skip";
+        }
+        return text.strip().toUpperCase();
+    }
 
-<details>
-<summary>Show answer</summary>
+    static int size(Object value) {
+        if (value instanceof Integer number && number > 10) {
+            return number;
+        }
+        return value instanceof String text ? text.length() : -1;
+    }
 
-C. Non-null subtype exhaustiveness does not include null handling.
+    public static void main(String[] args) {
+        System.out.println(clean(" kb ") + " " + clean(42) + " " + clean("  "));
+        System.out.println(size(42) + " " + size(7) + " " + size("seven"));
+    }
+}
+```
 
-[Read more](#pattern-switch-mechanics)
+- [ ] A. `KB skip skip`, then `42 -1 5`
+- [ ] B. `KB skip skip`, then `42 7 5`
+- [ ] C. `KB skip`, followed by an empty string, then `42 -1 5`
+- [ ] D. It does not compile, because `text` is used after `||`.
+- [ ] E. It does not compile, because `text` is used after the `if` block.
 
+<details><summary>Show answer</summary>
+
+A. In `clean`, the right side of `||` runs only when `!(value instanceof String text)` is `false`, which means the test succeeded, so `text` exists there. The `if` block always returns, so after it the test must have succeeded as well. In `size`, 7 is an `Integer` but not greater than 10, so the method goes on to the last line, where 7 is not a `String`: -1. B is wrong for that reason. C is wrong because a string of two spaces is blank, so `clean` returns `skip` for it. D and E are wrong because the negation turns the scope around: with `!`, the variable is in scope where the whole condition is `false`.
+
+[Read more](#type-patterns-and-their-scope)
 </details>
 
 <br>
 
-8. What can cause a nested record pattern not to match an object of the outer record type?
+8. What does this code print, line by line? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. A nested component needed for deconstruction is null
-   - [ ] B. The record generated `equals`
-   - [ ] C. The accessor is public
-   - [ ] D. The record is final
+```java
+public class Q08 {
+    record Address(String city) {
+    }
 
-<details>
-<summary>Show answer</summary>
+    record Customer(String name, Address address) {
+    }
 
-A. A nested record pattern requiring deconstruction does not match a null nested value.
+    static String city(Object value) {
+        return switch (value) {
+            case Customer(String name, Address(String city)) -> name + " in " + city;
+            case Customer(String name, var address) -> name + " without address";
+            default -> "unknown";
+        };
+    }
 
-[Read more](#pattern-switch-mechanics)
+    public static void main(String[] args) {
+        System.out.println(city(new Customer("Ada", new Address("Paris"))));
+        System.out.println(city(new Customer("Bob", null)));
+        System.out.println(city(new Customer("Cy", new Address(null))));
+    }
+}
+```
 
+- [ ] A. `Ada in Paris`, then `Bob without address`, then `Cy in null`
+- [ ] B. `Ada in Paris`, then `Bob without address`, then `Cy without address`
+- [ ] C. `Ada in Paris`, then `unknown`, then `Cy in null`
+- [ ] D. `Ada in Paris`, then a `NullPointerException`
+- [ ] E. It does not compile, because the second label is dominated by the first.
+
+<details><summary>Show answer</summary>
+
+A. For Bob, the address is `null`. The nested record pattern `Address(String city)` cannot take `null` apart, so the first label does not match; `var address` accepts `null`, so the second does. For Cy, the address exists and its city is `null`. The type pattern `String city` in a component position accepts `null`, so the first label matches and prints `null`. B is wrong because only a nested record pattern refuses `null`, not a type pattern. C is wrong because the second label matches Bob. D is wrong because a pattern that does not match is simply skipped. E is wrong because the first label does not match every `Customer`, as Bob shows.
+
+[Read more](#record-patterns)
 </details>
 
 <br>
 
-9. Why can omitting `default` be useful in a sealed switch?
+9. What is the result? (Objective: Controlling Program Flow)
 
-   - [ ] A. It makes null match automatically.
-   - [ ] B. A new permitted subtype causes a compile-time exhaustiveness failure.
-   - [ ] C. It permits dominated cases.
-   - [ ] D. It disables record validation.
+```java
+public class Q09 {
+    sealed interface Outcome permits Accepted, Rejected, Review {
+    }
 
-<details>
-<summary>Show answer</summary>
+    record Accepted() implements Outcome {
+    }
 
-B. The compiler forces the switch to address hierarchy evolution explicitly.
+    record Rejected() implements Outcome {
+    }
 
-[Read more](#pattern-switch-mechanics)
+    static non-sealed class Review implements Outcome {
+    }
 
+    static final class FraudReview extends Review {
+    }
+
+    static String label(Outcome outcome) {
+        return switch (outcome) {
+            case Accepted accepted -> "accepted";
+            case Rejected rejected -> "rejected";
+            case FraudReview fraud -> "fraud review";
+        };
+    }
+
+    public static void main(String[] args) {
+        System.out.println(label(new FraudReview()));
+    }
+}
+```
+
+- [ ] A. `fraud review`
+- [ ] B. It does not compile, because `FraudReview` is not on the `permits` list.
+- [ ] C. It does not compile, because a `final` class cannot extend a `non-sealed` class.
+- [ ] D. It does not compile, because the `switch` is not exhaustive.
+
+<details><summary>Show answer</summary>
+
+D. `Review` is `non-sealed`: it can be instantiated itself and can have any number of subclasses. A case for `FraudReview` covers only one of them, so the compiler reports that the `switch` expression does not cover all possible input values. Replacing the last label with `case Review review` fixes it. A is wrong because the code does not compile. B is wrong because only direct subtypes of `Outcome` must be on the list. C is wrong because any class may extend a `non-sealed` class.
+
+[Read more](#a-switch-over-a-sealed-type-needs-no-default)
 </details>
 
 <br>
 
-10. Two `Money` records normalize `usd` and `USD` to identical components. What does `equals` return?
+10. What does this code print? Arrays are taught in Unit 20; `{1, 2}` creates an array with the two values, and `quantities[0]` is its first element. (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `false`, because separate objects were constructed
-   - [ ] B. `true`, because record equality compares corresponding components
-   - [ ] C. It throws `ClassCastException`.
-   - [ ] D. Records do not have `equals`.
+```java
+public class Q10 {
+    record Basket(String owner, int[] quantities) {
+    }
 
-<details>
-<summary>Show answer</summary>
+    public static void main(String[] args) {
+        int[] quantities = {1, 2};
+        Basket first = new Basket("Ada", quantities);
+        Basket second = new Basket("Ada", quantities);
+        Basket third = new Basket("Ada", new int[] {1, 2});
+        quantities[0] = 5;
+        System.out.println(first.equals(second) + " " + first.equals(third) + " " + first.quantities()[0]);
+    }
+}
+```
 
-B. Same record type and equal normalized component values produce equality.
+- [ ] A. `true true 1`
+- [ ] B. `true true 5`
+- [ ] C. `true false 5`
+- [ ] D. `false false 5`
+- [ ] E. `true false 1`
 
-[Read more](#record-mechanics)
+<details><summary>Show answer</summary>
 
+C. `first` and `second` hold the same owner and a reference to the same array, so their components are equal. `third` holds a different array. The generated `equals` compares array components with the array's own `equals`, which only asks whether it is the same object: `false`. The record stored the reference, not a copy, so the change made through `quantities` is visible through `first`. A and B are wrong about `third`. D is wrong because two records need not be the same object to be equal. E is wrong because a record does not copy its components.
+
+[Read more](#a-record-is-only-shallowly-immutable)
 </details>
-
-## Debugging
-
-For record construction errors, identify whether the constructor is canonical, compact, or delegating. In a compact constructor, normalize parameters rather than assigning final component fields directly. Check mutable components for missing defensive copies.
-
-For sealed errors, draw only direct subtype arrows first. Verify each direct subtype is permitted, colocated as required by module or package rules, and declares final, sealed, or non-sealed. Then expand sealed child branches recursively.
-
-For pattern-switch errors, establish exhaustiveness, read cases top to bottom for dominance, and separate selector null from nested-component null. Move guarded subsets before general patterns and avoid adding `default` merely to hide an unhandled permitted subtype.
 
 ## Practice Lab
 
-**Challenge:** Add a delayed checkout outcome while preserving explicit hierarchy and pattern guarantees.
+Write `ShipmentTracker.java` in a folder of your own: one file, with the types below nested in the class `ShipmentTracker`, as the quiz files do it.
 
-1. Add `CheckoutDelayed` as a permitted record carrying cart ID, `DelayReason`, and retry minutes.
-2. Add a compact constructor that validates positive retry minutes and non-null nested data.
-3. Add `DelayReason` as a normalized record with code and message components.
-4. Compile before adding a switch case and record the exhaustiveness error.
-5. Add a guarded nested record pattern for delays of at least 60 minutes, followed by an unconditional delayed pattern.
-6. Reverse those cases temporarily, record the dominance error, then restore legal order.
-7. Compare two separately constructed normalized delay reasons to demonstrate record equality.
-8. Pass null and prove explicit null handling remains independent of the new permitted subtype.
+1. Declare a record `Location(String city, String country)`. Its compact constructor rejects a `null` or blank city or country with an `IllegalArgumentException` and stores the country in upper case.
+2. Declare a sealed interface `Shipment` that permits exactly three records: `Packed(String orderId)`, `InTransit(String orderId, Location location, int hoursLeft)` and `Delivered(String orderId, String signedBy)`.
+3. Give `InTransit` a compact constructor that rejects a negative `hoursLeft`.
+4. Write `static String describe(Shipment shipment)` as one `switch` expression without `default`. Use a nested record pattern for the location. A shipment with 24 hours or less to go is described differently from one with more. `null` gives `no shipment`.
+5. In `main`, print `describe` for one packed shipment, one in transit with 6 hours left, one in transit with 50 hours left, one delivered, and `null`. Then print whether `new Location("Lyon", "fr")` equals `new Location("Lyon", "FR")`.
+6. Write down the six lines you expect before you run it with `java ShipmentTracker.java`.
+7. Swap the two `InTransit` labels, read the compiler's message, and swap them back.
+8. Add a fourth record `Lost(String orderId)` to the `permits` list, read the compiler's message for `describe`, and add the missing case.
 
-**Deliverable:** The checkout outcome feature plus delayed outcome records, with validation, nested deconstruction, two guard paths, equality, and compiler-enforced switch updates.
+Try it before you open the model solution in [`solution/ShipmentTracker.java`](solution/ShipmentTracker.java). The expected output is written in the comment at the top of that file.
 
-**Requirements:** Keep the main design focused on records, sealed hierarchies, and pattern matching rather than exception-handling workflows. Write exact output first, compile all Unit 17 files after every hierarchy or switch change, and explain direct versus indirect permitted subtypes.
+## What Next
+
+[Unit 18](../18-exception-basics/unit-18.md) explains the exceptions that the compact constructors of this unit throw: where they travel and how they are caught.
