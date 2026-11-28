@@ -1,0 +1,4 @@
+// expect: output
+// main: shop.web.Main
+// > audit: delivered 3
+// > 8

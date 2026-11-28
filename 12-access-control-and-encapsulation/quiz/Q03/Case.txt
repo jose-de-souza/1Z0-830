@@ -1,0 +1,4 @@
+// expect: does not compile
+// message: int fourth = plain.b;
+// message: b has protected access in StockItem
+// message: 1 error

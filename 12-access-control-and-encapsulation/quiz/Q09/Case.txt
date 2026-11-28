@@ -1,0 +1,4 @@
+// expect: does not compile
+// message: Shelf(int) is not public in Shelf
+// message: Audit is not public in shop.stock
+// message: 2 errors

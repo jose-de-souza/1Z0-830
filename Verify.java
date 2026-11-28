@@ -48,6 +48,7 @@ public class Verify {
     private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*?)\\s*#*\\s*$");
 
+    private static final String CASE_FILE = "Case.txt";
     private static final List<String> failures = new ArrayList<>();
     private static final List<String> notChecked = new ArrayList<>();
     private static int passed;
@@ -158,11 +159,12 @@ public class Verify {
             }
             List<Path> files;
             try (Stream<Path> children = Files.list(directory)) {
-                files = children.filter(file -> file.toString().endsWith(".java")).sorted().toList();
+                files = children.filter(file -> file.toString().endsWith(".java")
+                        || Files.isRegularFile(file.resolve(CASE_FILE))).sorted().toList();
             }
             for (Path file : files) {
                 String label = unit.getFileName() + "/" + folder + "/" + file.getFileName();
-                String problem = statedProblem(file);
+                String problem = Files.isDirectory(file) ? statedCaseProblem(file) : statedProblem(file);
                 if (problem == null) {
                     passed++;
                 } else {
@@ -194,7 +196,63 @@ public class Verify {
             }
             arguments.add(file.getFileName().toString());
             Result result = run(work, "java", arguments);
-            String printed = result.output();
+            return judge(expect, lines, result.output());
+        } finally {
+            deleteTree(work);
+        }
+    }
+
+    /**
+     * A folder under traps/, quiz/ or solution/ that contains Case.txt is one program of several
+     * source files, usually in packages. Case.txt holds the same lines as the top of a single file,
+     * plus the class to start:
+     *
+     * <pre>
+     *     // expect: output
+     *     // main: shop.app.Main
+     *     // > first line printed
+     * </pre>
+     *
+     * All Java files of the folder are compiled together with {@code javac -d out}.
+     */
+    private static String statedCaseProblem(Path folder) throws IOException {
+        List<String> lines = read(folder.resolve(CASE_FILE)).lines().toList();
+        String expect = stated(lines, "// expect:").stream().findFirst().orElse(null);
+        if (expect == null) {
+            return "no '// expect:' line in " + CASE_FILE + " says what must happen";
+        }
+        Path work = Files.createTempDirectory("verify-");
+        try {
+            copyTree(folder, work);
+            List<String> sources;
+            try (Stream<Path> files = Files.walk(work)) {
+                sources = files.filter(file -> file.toString().endsWith(".java"))
+                        .map(file -> work.relativize(file).toString().replace('\\', '/')).sorted().toList();
+            }
+            List<String> compile = new ArrayList<>(List.of("--release", "21", "-d", "out"));
+            compile.addAll(sources);
+            Result compiled = run(work, "javac", compile);
+            if (compiled.exitCode() != 0 || expect.equals("does not compile")) {
+                return expect.equals("does not compile") ? judge(expect, lines, compiled.output())
+                        : "it does not compile:\n" + indent(compiled.output());
+            }
+            String main = stated(lines, "// main:").stream().findFirst().orElse(null);
+            if (main == null) {
+                return "no '// main:' line in " + CASE_FILE + " names the class to start";
+            }
+            List<String> arguments = new ArrayList<>();
+            for (String options : stated(lines, "// options:")) {
+                arguments.addAll(List.of(options.split(" +")));
+            }
+            arguments.addAll(List.of("-cp", "out", main));
+            return judge(expect, lines, run(work, "java", arguments).output());
+        } finally {
+            deleteTree(work);
+        }
+    }
+
+    private static String judge(String expect, List<String> lines, String printed) {
+        {
             if (expect.equals("does not compile")) {
                 if (!printed.contains("error:")) {
                     return "it compiles, but the file says it does not";
@@ -225,8 +283,6 @@ public class Verify {
                 return expected.equals(actual) ? null : "output differs from the file's own statement\n" + difference(expected, actual);
             }
             return "unknown expectation '" + expect + "'";
-        } finally {
-            deleteTree(work);
         }
     }
 

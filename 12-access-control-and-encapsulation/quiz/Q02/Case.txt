@@ -1,0 +1,4 @@
+// expect: does not compile
+// message: c is not public in StockItem
+// message: d has private access in StockItem
+// message: 2 errors

@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: Audit is not public in shop.stock; cannot be accessed from outside package

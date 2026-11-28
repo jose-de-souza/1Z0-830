@@ -1,0 +1,6 @@
+// expect: output
+// main: shop.web.Main
+// > log: KB-21 +3
+// > 8
+// > true 2
+// > false 2
