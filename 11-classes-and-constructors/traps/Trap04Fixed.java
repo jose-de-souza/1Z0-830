@@ -1,0 +1,19 @@
+// expect: output
+// > NONE
+public class Trap04Fixed {
+    static class Product {
+        String sku;
+
+        Product() {
+            this("NONE");
+        }
+
+        Product(String sku) {
+            this.sku = sku;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(new Product().sku);
+    }
+}
