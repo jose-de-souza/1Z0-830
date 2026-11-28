@@ -356,7 +356,7 @@
 
 **Correct answer:** A, C, and D
 
-**A.** `result` is unmodifiable is correct. `Stream.toList()` always returns an unmodifiable list of the stream's elements, regardless of whether the stream was parallel, unordered, or filtered with `takeWhile`. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#collector-anatomy)
+**A.** `result` is unmodifiable is correct. `Stream.toList()` always returns an unmodifiable list of the stream's elements, regardless of whether the stream was parallel, unordered, or filtered with `takeWhile`. [Read more](../29-collectors-and-optional/unit-29.md#collecting-into-collections)
 
 **B.** `result` is guaranteed to equal `[1, 2]` is incorrect. `unordered()` removes the pipeline's encounter-order guarantee, and `takeWhile`'s traditional "stop at the first failing element in encounter order" behavior depends on that guarantee; once the stream is unordered and processed in parallel, which elements `takeWhile` includes is no longer pinned to the original `1, 2, 3, 4` sequence.
 
@@ -374,7 +374,7 @@
 
 **B.** `2` is incorrect. It would require `value` to still hold the original two-character string `"  "` (two spaces), but `filter(s -> !s.isBlank())` removes that value because `"  ".isBlank()` is `true`, leaving the optional empty before `or` runs.
 
-**C.** `8` is correct. `Optional.of("  ")` holds `"  "`, which `isBlank()` reports as `true`, so `filter(s -> !s.isBlank())` produces an empty optional. `.or(() -> Optional.of("fallback"))` then supplies `Optional.of("fallback")` because the receiver was empty. `value.map(String::length)` computes the length of `"fallback"`, which is `8`, giving `Optional.of(8)`. `orElseThrow()` returns that present value, `8`. [Read more](../29-collectors-and-optional/unit-29.md#optional-consumption-and-transformation)
+**C.** `8` is correct. `Optional.of("  ")` holds `"  "`, which `isBlank()` reports as `true`, so `filter(s -> !s.isBlank())` produces an empty optional. `.or(() -> Optional.of("fallback"))` then supplies `Optional.of("fallback")` because the receiver was empty. `value.map(String::length)` computes the length of `"fallback"`, which is `8`, giving `Optional.of(8)`. `orElseThrow()` returns that present value, `8`. [Read more](../29-collectors-and-optional/unit-29.md#transforming-an-optional)
 
 **D.** `fallback` is incorrect. `value` does hold `Optional.of("fallback")`, but the printed expression is `value.map(String::length).orElseThrow()`, which maps to the string's length, an `int`, not the string itself.
 
@@ -692,9 +692,9 @@
 
 **Correct answer:** A, B, and C
 
-**A.** Duplicate key `A` is merged to value `400` is correct. Two `Order` records share the key `"A"` (totals `100` and `300`); the four-argument `toMap` supplies `Integer::sum` as its merge function, so the colliding values are combined as `100 + 300 = 400` instead of throwing. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#tomap-and-duplicate-keys)
+**A.** Duplicate key `A` is merged to value `400` is correct. Two `Order` records share the key `"A"` (totals `100` and `300`); the four-argument `toMap` supplies `Integer::sum` as its merge function, so the colliding values are combined as `100 + 300 = 400` instead of throwing. [Read more](../29-collectors-and-optional/unit-29.md#tomap-and-duplicate-keys)
 
-**B.** The supplied map is sorted by key is correct. The fourth argument to `toMap` is `TreeMap::new`, which supplies a `TreeMap` as the collecting map, and `TreeMap` maintains its entries in natural key order rather than insertion order. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#tomap-and-duplicate-keys)
+**B.** The supplied map is sorted by key is correct. The fourth argument to `toMap` is `TreeMap::new`, which supplies a `TreeMap` as the collecting map, and `TreeMap` maintains its entries in natural key order rather than insertion order. [Read more](../29-collectors-and-optional/unit-29.md#tomap-and-duplicate-keys)
 
 **C.** The switch prints `A:high` is correct. `totals.firstEntry()` on the sorted `TreeMap` returns the entry for key `"A"` with merged value `400`; the switch's guarded case `Integer value when value > 300` matches because `400 > 300`, producing `entry.getKey() + ":high"`, which is `"A:high"`. [Read more](../17-records-sealed-and-patterns/unit-17.md#pattern-labels-guards-and-order)
 
