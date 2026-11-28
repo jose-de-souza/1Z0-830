@@ -1,17 +1,54 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [30 Advanced Streams and Parallel Processing](../30-advanced-streams-and-parallel-processing/unit-30.md) | Next: [32 Formatting, Locales, and Resource Bundles](../32-formatting-locales-and-resources/unit-32.md)
 
 # Dates, Times, Instants, and Zones
 
+| | |
+| --- | --- |
+| Exam objective | Handling date, time, text, numeric and boolean values: manipulate date, time, duration, period, instant and time-zone objects, including daylight saving time, using the Date-Time API. |
+| Prerequisites | [Unit 3](../03-strings-text-blocks-and-wrappers/unit-03.md) (immutable objects, as with `String`) and [Unit 18](../18-exception-basics/unit-18.md) (exceptions). |
+| Study time | About 4.5 hours: 1.5 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Model fulfillment dates and timeline events with the correct `java.time` types. Distinguish calendar arithmetic from elapsed time, resolve daylight-saving transitions deliberately, and parse and compare temporal values without relying on the machine default zone.
+After this unit you can pick the right type for a date, a time of day, both together, a moment on the world's time line, and an amount of time. You can create objects of each type and say what they print. You can add and subtract, including at the end of a month and across a leap day, and say which additions throw. You can convert a moment between time zones. And you can work out what a clock shows after a calculation that crosses a change between winter and summer time.
 
-## Run This Unit Independently
+## First Mental Model
 
-Open this directory and compile all source files with Java 21:
+There are two ways to say when something happens, and the API has types for each.
+
+**What the calendar and the clock on the wall show.** "5 March 2026", "half past nine", "5 March 2026 at half past nine". These are `LocalDate`, `LocalTime` and `LocalDateTime`. "Local" means: without any statement about where. A `LocalDateTime` does not identify a moment. Half past nine on 5 March happens at a different moment in Tokyo than in New York.
+
+**A point on the time line.** One moment, the same for everyone on earth. This is an `Instant`. It has no calendar and no clock face; it is a count of seconds since the start of 1970 in UTC.
+
+A `ZonedDateTime` connects the two. It is a `LocalDateTime` together with a time zone, and the zone's rules say which instant that is. In the other direction, an instant and a zone give a local date and time.
+
+Amounts of time come in the same two kinds. A `Period` is measured on the calendar: years, months, days. A `Duration` is measured on the time line: hours, minutes, seconds. "One day later" on the calendar means the same clock time tomorrow. "24 hours later" means 86,400 seconds on. On two days of the year, in zones with daylight saving time, these are not the same.
+
+Every object of these types is immutable, like a `String`. A method that seems to change one returns a new object.
+
+## Vocabulary
+
+| Term | Meaning |
+| --- | --- |
+| `LocalDate`, `LocalTime`, `LocalDateTime` | A date, a time of day, or both, without a time zone. |
+| `Instant` | A point on the time line, in UTC. |
+| UTC | Coordinated Universal Time, the reference from which zone offsets are counted; written `Z` in ISO text. |
+| `ZoneId` | A time zone with its rules, such as `Europe/Paris` or `America/New_York`. |
+| offset | The difference between local time and UTC at one moment, such as `+01:00`. A zone has different offsets in winter and summer. |
+| `ZonedDateTime` | A date and time in a zone. |
+| `Period` | An amount of years, months and days. |
+| `Duration` | An amount of seconds and nanoseconds, shown in hours, minutes and seconds. |
+| daylight saving time | The practice of setting clocks forward in spring and back in autumn; abbreviated DST. |
+| gap | The local times that are skipped when clocks go forward. |
+| overlap | The local times that occur twice when clocks go back. |
+| ISO-8601 | The standard text format the API prints and parses: `2026-03-05`, `09:05`, `2026-03-05T09:05`, `P1M`, `PT2H`. |
+
+## Run This Unit
+
+Open a terminal in this folder. The main example schedules the fulfilment of an order placed in the night in which Paris changes to summer time: `FulfillmentSchedule` holds the inputs, `FulfillmentTimeService` has one method per calculation, and `FulfillmentTimeApplication` prints the results.
 
 ```sh
-javac --release 21 -Xlint:all -Werror *.java
+javac --release 21 -Xlint:all -Werror FulfillmentSchedule.java FulfillmentTimeService.java FulfillmentTimeApplication.java
 java FulfillmentTimeApplication
 ```
 
@@ -34,503 +71,776 @@ Same instant: true
 Transit hours: 5
 ```
 
-## Vocabulary and Purpose
+The [Worked Trace](#worked-trace) follows the fourteen lines.
 
-A temporal type should contain exactly the time information the business knows.
+## The Local Types
 
-| Type | Information represented | Example use |
-| --- | --- | --- |
-| `LocalDate` | date without time or zone | promised delivery date |
-| `LocalTime` | time of day without date or zone | warehouse opening time |
-| `LocalDateTime` | date and time without zone | requested local pickup time |
-| `OffsetDateTime` | date, time, and fixed UTC offset | timestamp received with `+02:00` |
-| `ZonedDateTime` | date, time, offset, and region rules | warehouse deadline in Paris |
-| `Instant` | one point on the UTC timeline | order placement timestamp |
-| `Year` / `YearMonth` / `MonthDay` | partial calendar information | statement month or annual event |
+**Rule: objects of the date and time types are created with static methods, `of`, `parse` and `now`; the constructors are private.**
 
-A `ZoneOffset` such as `+02:00` is a fixed difference from UTC. A `ZoneId` such as `Europe/Paris` identifies a rule set whose offset can change over history and during daylight-saving transitions.
-
-Core `java.time` classes are immutable. Methods such as `plusDays` return new values and do not modify the receiver. Their immutability makes the standard temporal value types safe to share between threads.
-
-## Minimal Runnable Example
-
-Convert a stored timeline instant to a warehouse's local date and time:
+`LocalTypes.java`:
 
 ```java
-Instant placedAt = Instant.parse("2026-03-29T00:30:00Z");
-ZoneId warehouseZone = ZoneId.of("Europe/Paris");
-ZonedDateTime localPlacedAt = placedAt.atZone(warehouseZone);
+LocalDate date = LocalDate.of(2026, 3, 5);
+LocalDate sameDate = LocalDate.of(2026, Month.MARCH, 5);
+LocalDate parsedDate = LocalDate.parse("2026-03-05");
 ```
 
-The result is `2026-03-29T01:30+01:00[Europe/Paris]`.
-
-The instant identifies one moment globally. The zone supplies rules for displaying that moment as local fields and an offset. Changing the display zone with `withZoneSameInstant` preserves the instant while changing local date, local time, and offset.
-
-## Reading the Example
-
-`FulfillmentSchedule` stores one order ID, an unambiguous placement `Instant`, a warehouse `ZoneId`, and a zone-free promised `LocalDate`. Each component models a different business fact.
-
-`FulfillmentTimeService` owns temporal calculations:
-
-- `localPlacedTime` views an instant in the warehouse zone.
-- `calendarDeadline` adds a date-based `Period`.
-- `elapsedDeadline` adds a time-based `Duration`.
-- `elapsedBetween` compares timeline instants rather than local clock text.
-- `promisedPeriod` calculates calendar distance between dates.
-- `resolveLocal` applies zone rules to a local date-time.
-- `validOffsets` exposes whether a local date-time is normal, in a gap, or in an overlap.
-- `sameInstant` compares the represented moments after zone conversion.
-
-`FulfillmentTimeApplication` uses fixed text inputs and named zones, making its behavior deterministic. It demonstrates spring and autumn daylight-saving transitions, month-end adjustment, date parsing, zone conversion, and elapsed-hour calculations.
-
-## Step-by-Step Execution Trace
-
-The placement instant is `2026-03-29T00:30:00Z`. Paris still uses offset `+01:00` at that moment, so the local placed time is `01:30`.
-
-Two deadline rules then diverge:
-
-| Rule | Operation | Result | Elapsed time |
-| --- | --- | --- | ---: |
-| same local time next calendar day | `plus(Period.ofDays(1))` | `2026-03-30T01:30+02:00` | 23 hours |
-| exactly 24 elapsed hours later | `plus(Duration.ofHours(24))` | `2026-03-30T02:30+02:00` | 24 hours |
-
-Paris advances its clock from `02:00` to `03:00` during that interval. The calendar rule preserves `01:30` on the following date when possible. The duration rule preserves elapsed timeline seconds.
-
-For the gap input `2026-03-29T02:30`, `getValidOffsets` returns an empty list because that wall-clock time does not exist. `atZone` moves it forward by the one-hour gap to `03:30+02:00`.
-
-For the overlap input `2026-10-25T02:30`, two offsets are valid: `+02:00` and `+01:00`. Default resolution chooses the earlier offset. `withLaterOffsetAtOverlap()` selects the second occurrence of the same local clock time.
-
-## Language and API Mechanics
-
-### Factories and Parsing
-
-The main temporal classes use static factories rather than public constructors:
+The arguments are year, month, day, in that order. Months are numbered from 1; March is 3, or `Month.MARCH`. `parse` reads the ISO form, with two digits for month and day.
 
 ```java
-LocalDate.of(2026, 3, 31);
-LocalTime.of(9, 30);
-LocalDateTime.of(2026, 3, 31, 9, 30);
-ZoneId.of("Europe/Paris");
-ZoneOffset.of("+02:00");
-Instant.ofEpochSecond(1_000);
+LocalTime time = LocalTime.of(9, 5);
+LocalTime withSeconds = LocalTime.of(9, 5, 30);
+LocalDateTime dateTime = LocalDateTime.of(2026, 3, 5, 9, 5);
+LocalDateTime combined = LocalDateTime.of(date, time);
+LocalDateTime fromDate = date.atTime(9, 5);
 ```
 
-ISO text can often be parsed directly:
+What they print:
 
-```java
-LocalDate.parse("2026-03-31");
-LocalDateTime.parse("2026-03-31T09:30");
-OffsetDateTime.parse("2026-03-31T09:30+02:00");
-Instant.parse("2026-03-31T07:30:00Z");
+| Object | Printed |
+| --- | --- |
+| `LocalDate.of(2026, 3, 5)` | `2026-03-05` |
+| `LocalTime.of(9, 5)` | `09:05` |
+| `LocalTime.of(9, 5, 30)` | `09:05:30` |
+| `LocalTime.of(9, 5, 0)` | `09:05`: seconds that are zero are left out |
+| `LocalDateTime.of(2026, 3, 5, 9, 5)` | `2026-03-05T09:05`, with a `T` between date and time |
+
+Hours run from 0 to 23. There is no a.m. and p.m. in these types.
+
+Values that do not exist are rejected with `DateTimeException` when the program runs: 29 February in a year that is not a leap year, 31 April, month 13, hour 24. The compiler sees four `int` values and has no objection.
+
+`now()` reads the clock of the computer. The examples of this course do not use it, because their output would change every day.
+
+The parts are read with getters: `getYear()`, `getMonth()`, which returns the enum `Month`, `getMonthValue()`, which returns the number, `getDayOfMonth()`, `getDayOfWeek()`, `getHour()`, `getMinute()`. A `LocalDateTime` is split with `toLocalDate()` and `toLocalTime()`.
+
+```sh
+javac --release 21 -Xlint:all -Werror LocalTypes.java
+java LocalTypes
 ```
 
-The text must contain the information required by the target type. `Instant.parse("2026-03-31T09:30")` fails because the text has no offset or UTC marker.
+Expected output:
 
-### Calendar Arithmetic
-
-Temporal objects are immutable:
-
-```java
-LocalDate original = LocalDate.of(2026, 1, 31);
-original.plusMonths(1);
-System.out.println(original); // 2026-01-31
+```text
+2026-03-05 true true
+09:05 09:05:30 09:05 18:30 00:00 12:00
+2026-03-05T09:05 true true 2026-03-05T00:00
+2026 MARCH 3 5 THURSDAY 64 31 false
+2026-03-05 09:05 9 5 true FEBRUARY MONDAY
+Invalid date 'February 29' as '2026' is not a leap year
+Invalid value for HourOfDay (valid values 0 - 23): 24
 ```
 
-Store the returned value to retain the calculation. Date arithmetic resolves invalid target dates to the last valid day when documented. January 31 plus one month in 2026 becomes February 28.
+## Calendar Arithmetic
 
-Chained operations execute left to right and may not be interchangeable:
+**Rule: `plus...`, `minus...` and `with...` return a new object and leave the original unchanged; adding months or years to a day that the target month does not have gives the last day of that month.**
 
-```java
-LocalDate date = LocalDate.of(2024, 3, 31);
-date.minusMonths(1).minusDays(1); // 2024-02-28
-date.minusDays(1).minusMonths(1); // 2024-02-29
-```
-
-The intermediate date affects the second operation.
-
-### Period and Duration
-
-`Period` stores years, months, and days. It is date-based:
-
-```java
-Period.ofYears(1);
-Period.of(1, 2, 3);
-Period.between(startDate, endDate);
-```
-
-`Duration` stores seconds and nanoseconds. It is time-based:
-
-```java
-Duration.ofHours(24);
-Duration.between(startInstant, endInstant);
-```
-
-`Period.of(1, 14, 0)` retains one year and fourteen months; it does not normalize automatically. Calling `normalized()` changes it to two years and two months.
-
-A `Period` generally works with date-capable temporals. A `Duration` needs time-based units. Adding `Duration.ofHours(1)` to a `LocalDate` throws `UnsupportedTemporalTypeException` because a date has no hour field.
-
-### Comparing and Measuring
-
-Temporal values commonly support `isBefore`, `isAfter`, `isEqual`, and `compareTo`, but their semantics follow their types.
-
-Two `ZonedDateTime` values can show different local fields while representing the same instant. Compare their instants when timeline identity is the business question:
-
-```java
-first.toInstant().equals(second.toInstant())
-```
-
-`Duration.between` measures elapsed time for compatible time-based values. `Period.between` measures date components between `LocalDate` values. These are not substitutes for each other.
-
-`ChronoUnit` can measure in a selected unit:
-
-```java
-long days = ChronoUnit.DAYS.between(startDate, endDate);
-long hours = ChronoUnit.HOURS.between(startInstant, endInstant);
-```
-
-### Zone Conversion Versus Reinterpretation
-
-These methods answer different questions:
-
-```java
-parisTime.withZoneSameInstant(newYork)
-parisTime.withZoneSameLocal(newYork)
-```
-
-`withZoneSameInstant` preserves the global moment and changes the local display. `withZoneSameLocal` preserves local date and time, then applies the target zone, usually producing a different instant.
-
-For a local value:
-
-```java
-localDateTime.atZone(zone)
-```
-
-Java must resolve that local wall-clock value under the zone's rules. A normal local time has one valid offset, a gap has none, and an overlap has two.
-
-### Adjusters and Queries
-
-`TemporalAdjusters` expresses common calendar rules:
-
-```java
-LocalDate lastDay = date.with(TemporalAdjusters.lastDayOfMonth());
-LocalDate nextMonday = date.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
-```
-
-Methods such as `getDayOfWeek`, `getMonth`, and `isLeapYear` query temporal values without mutation. `Year.isLeap(year)` checks leap-year rules without creating a `LocalDate`.
-
-## Comparison Tables
-
-### `Period` Versus `Duration`
-
-| Question | `Period` | `Duration` |
-| --- | --- | --- |
-| Basis | calendar years, months, days | seconds and nanoseconds |
-| Typical input | `LocalDate` | `Instant`, time, or date-time |
-| One day across DST | preserves calendar-day intent | preserves 24 elapsed hours |
-| Parsing example | `Period.parse("P2M")` | `Duration.parse("PT24H")` |
-| Normalization | years/months via `normalized()` | seconds/nanos already normalized |
-
-### Zone-Aware Types
-
-| Type | Region rules? | Fixed offset? | Unique instant? |
-| --- | --- | --- | --- |
-| `LocalDateTime` | no | no | no |
-| `OffsetDateTime` | no | yes | yes |
-| `ZonedDateTime` | yes | includes resolved offset | yes |
-| `Instant` | no local representation | UTC timeline | yes |
-
-### Common Conversions
-
-| Starting value | Operation | Result |
-| --- | --- | --- |
-| `Instant` | `atZone(zone)` | `ZonedDateTime` |
-| `LocalDateTime` | `atZone(zone)` | resolved `ZonedDateTime` |
-| `ZonedDateTime` | `toInstant()` | `Instant` |
-| `ZonedDateTime` | `toLocalDateTime()` | local fields, zone discarded |
-| `LocalDate` | `atStartOfDay(zone)` | resolved zoned start of day |
-| `OffsetDateTime` | `toZonedDateTime()` | zoned value using offset as zone |
-
-Discarding zone or offset information is lossy. Make that loss explicit in the code and business model.
-
-## Boundary and Failure Cases
-
-Invalid calendar fields throw `DateTimeException`, such as February 29 in a non-leap year. Malformed or incompatible parsed text throws `DateTimeParseException`.
-
-Month arithmetic may adjust the day. It does not promise to restore the original day when operations are reversed: January 31 plus one month gives February 28, and subtracting one month from that gives January 28.
-
-A local date-time in a DST gap has no valid offset. Default `atZone` shifts it forward by the gap length. In an overlap, default resolution normally chooses the earlier offset; use overlap methods when the distinction matters.
-
-A fixed `ZoneOffset` cannot model future daylight-saving changes. Use a region `ZoneId` for a real warehouse whose civil-time rules matter.
-
-The system default zone can differ across machines and deployments. Avoid `ZoneId.systemDefault()` when the business location or input contract supplies a specific zone.
-
-`Duration.toHours()` returns complete hours and discards remaining minutes. It is not a decimal-hour conversion. Negative durations and periods are valid; inspect `isNegative()` when direction matters.
-
-`LocalDate.atStartOfDay(zone)` does not always mean midnight. If a transition makes midnight invalid, Java returns the earliest valid time on that date.
-
-## Exam-Level Combinations
-
-Predict the unchanged value:
+`CalendarArithmetic.java`:
 
 ```java
 LocalDate date = LocalDate.of(2026, 1, 31);
-date.plusMonths(1);
-System.out.println(date);
+date.plusDays(1);
+LocalDate next = date.plusDays(1);
+System.out.println(date + " " + next);
 ```
 
-The output is `2026-01-31` because the result was ignored.
+The second line computes a date and throws it away. `date` is still 31 January.
 
-Predict operation order:
+| Calculation | Result | Why |
+| --- | --- | --- |
+| 31 January `plusMonths(1)` | 28 February | February 2026 has no 31st. |
+| the same, then `minusMonths(1)` | 28 January | The day was adjusted to 28 and stays 28. Adding and subtracting a month does not always lead back. |
+| 31 January `plusMonths(2)` | 31 March | One step of two months; no adjustment in between. |
+| 29 February 2024 `plusYears(1)` | 28 February 2025 | 2025 is not a leap year. |
+| 29 February 2024 `plusYears(4)` | 29 February 2028 | |
+| 31 January `plusWeeks(1)` | 7 February | Days and weeks are counted exactly; nothing is adjusted. |
+
+Each type has the methods for its own fields only. `LocalDate` has `plusDays`, `plusWeeks`, `plusMonths`, `plusYears` and no `plusHours`. `LocalTime` has `plusHours`, `plusMinutes`, `plusSeconds`, `plusNanos` and no `plusDays`. `LocalDateTime` has all of them. Calling a method that does not exist is a compile error. The general form `plus(2, ChronoUnit.HOURS)` exists on every type and compiles; on a `LocalDate` it throws `UnsupportedTemporalTypeException`.
+
+A `LocalTime` wraps around midnight: 23:30 plus one hour is 00:30, and no date is carried anywhere. A `LocalDateTime` moves to the next day.
+
+`with...` replaces one field: `withDayOfMonth(1)` gives the first of the month.
+
+Dates and times are compared with `isBefore`, `isAfter`, `isEqual` and `equals`. The distance between two of them, in one unit, comes from `ChronoUnit.DAYS.between(start, end)`; it is a `long`, counts complete units only, and is negative when the end is before the start.
+
+```sh
+javac --release 21 -Xlint:all -Werror CalendarArithmetic.java
+java CalendarArithmetic
+```
+
+Expected output:
+
+```text
+2026-01-31 2026-02-01
+2026-02-28 2026-01-28 2026-03-31 2025-02-28 2028-02-29 2026-02-07 2025-12-31
+2026-01-01 2026-02-28 2030-01-31 2026-02-10 2027-03-01
+00:30 22:59 2026-02-01T00:30 2026-02-01
+true false true -2 43 1 -43 6
+Unsupported unit: Hours
+```
+
+## Period and Duration
+
+**Rule: a `Period` holds years, months and days and can be added to anything that has a date; a `Duration` holds hours, minutes and seconds and can be added to anything that has a time of day.**
+
+| | `Period` | `Duration` |
+| --- | --- | --- |
+| Created with | `ofDays`, `ofWeeks`, `ofMonths`, `ofYears`, `of(years, months, days)` | `ofSeconds`, `ofMinutes`, `ofHours`, `ofDays`, `ofMillis`, `ofNanos` |
+| Between two values | `Period.between(date1, date2)`, for `LocalDate` only | `Duration.between(a, b)`, for values with a time |
+| Prints as | `P1Y2M3D` | `PT1H30M` |
+| Can be added to `LocalDate` | yes | no: `UnsupportedTemporalTypeException` |
+| Can be added to `LocalTime` | no: `UnsupportedTemporalTypeException` | yes |
+| Can be added to `LocalDateTime`, `ZonedDateTime` | yes | yes |
+
+Both failures in the table compile. `plus` accepts any amount of time, and the object finds out when it runs that it cannot use the unit.
+
+How they print, from `PeriodAndDuration.java`:
+
+| Expression | Printed | Note |
+| --- | --- | --- |
+| `Period.ofDays(10)` | `P10D` | |
+| `Period.ofWeeks(2)` | `P14D` | A period has no weeks; they are stored as days. |
+| `Period.ofMonths(14)` | `P14M` | Not turned into 1 year and 2 months. |
+| `Period.of(1, 14, 40)` | `P1Y14M40D` | Stored as given. `normalized()` converts months to years, never days to months. |
+| `Period.of(0, 0, 0)` | `P0D` | |
+| `Duration.ofMinutes(90)` | `PT1H30M` | A duration is always shown in hours, minutes and seconds. |
+| `Duration.ofSeconds(3661)` | `PT1H1M1S` | |
+| `Duration.ofDays(1)` | `PT24H` | A day of a duration is 24 hours, always; there is no `D` in the output. |
+| `Duration.ZERO` | `PT0S` | |
+
+`P` starts every such text; `T` separates the date part from the time part, so a `Period` never has a `T` and a `Duration` always has one.
+
+The `of...` methods are static. `Period.ofYears(1).ofMonths(6)` does not make a period of one year and six months. The second call is a static method called through an object, which Java allows; it ignores the object and returns a period of six months. To combine fields, use `Period.of(1, 6, 0)` or `Period.ofYears(1).plusMonths(6)`.
+
+`Period.between(start, end)` gives full months first and then the remaining days: from 31 January to 31 March is `P2M`, and from 31 January 2026 to 2 March 2027 is `P1Y1M2D`. If the end is before the start, the fields are negative.
+
+`Duration.between` needs values that have a time. With two `LocalDate` values it throws; the number of days between two dates comes from `ChronoUnit.DAYS.between` or from `Period.between`.
+
+```sh
+javac --release 21 -Xlint:all -Werror PeriodAndDuration.java
+java PeriodAndDuration
+```
+
+Expected output:
+
+```text
+P10D P14D P14M P1Y2M3D P0D P1Y14M40D P2Y2M40D P1Y2D
+P2M 2 0 P-2M P1Y1M2D false
+2026-02-28 2026-03-01 2025-12-31
+PT2H PT1H30M PT1H1M1S PT24H PT1.5S PT0S 90
+PT8H30M 8 510 30 PT-8H-30M 09:45 2026-02-01T05:00
+date plus duration: Unsupported unit: Seconds
+time plus period: Unsupported unit: Days
+```
+
+## Instants
+
+**Rule: an `Instant` is a point on the time line in UTC; it can be moved by a `Duration`, and it has no months or years to move by.**
+
+`Instants.java`:
 
 ```java
-LocalDate result = LocalDate.of(2024, 3, 31)
-        .minusMonths(1)
-        .minusDays(1);
+Instant placed = Instant.parse("2026-03-08T06:30:00Z");
+Instant shipped = placed.plus(Duration.ofHours(5)).plusSeconds(90);
 ```
 
-After subtracting one month, the value adjusts to leap-year February 29. Subtracting one day gives February 28.
+An instant prints in the ISO form with a `Z` at the end, for UTC. `Duration.between(placed, shipped)` measures the time between two instants.
 
-Distinguish timeline and local equality:
+Units up to days can be added, a day counting as exactly 24 hours. Weeks, months and years cannot: `placed.plus(1, ChronoUnit.MONTHS)` throws `UnsupportedTemporalTypeException`. A month is a notion of the calendar, and an instant has no calendar.
+
+To get a calendar date and a clock time for an instant, give it a zone:
 
 ```java
-ZonedDateTime paris = Instant.parse("2026-03-29T00:30:00Z")
-        .atZone(ZoneId.of("Europe/Paris"));
-ZonedDateTime newYork = paris.withZoneSameInstant(ZoneId.of("America/New_York"));
+ZonedDateTime inNewYork = placed.atZone(ZoneId.of("America/New_York"));
+ZonedDateTime inTokyo = placed.atZone(ZoneId.of("Asia/Tokyo"));
 ```
 
-The local date-times differ, but `paris.toInstant().equals(newYork.toInstant())` is true.
+The same instant is 01:30 in New York and 15:30 in Tokyo. Going back with `toInstant()` gives the same instant from both.
 
-Watch compatible units:
+A `LocalDateTime` cannot become an `Instant` by itself. It needs to be told where: `local.toInstant(ZoneOffset.UTC)` or `local.atZone(zone).toInstant()`.
+
+```sh
+javac --release 21 -Xlint:all -Werror Instants.java
+java Instants
+```
+
+Expected output:
+
+```text
+2026-03-08T06:30:00Z 2026-03-08T11:31:30Z PT5H1M30S true 1970-01-01T00:00:00Z 1970-01-02T00:00:00Z
+2026-03-10T06:30:00Z 2026-03-08T06:00:00Z 1772951400
+Unsupported unit: Months
+2026-03-08T01:30-05:00[America/New_York] 2026-03-08T15:30+09:00[Asia/Tokyo] true
+2026-03-08T06:30:00Z 2026-03-08T04:30:00Z 2026-03-07T21:30:00Z
+```
+
+## Zones and Offsets
+
+**Rule: a `ZonedDateTime` is a local date-time plus a zone; `withZoneSameInstant` shows the same moment on another zone's clock, and `withZoneSameLocal` keeps the clock reading and changes the moment.**
+
+`ZonedTimes.java`:
 
 ```java
-LocalDate.of(2026, 1, 1).plus(Duration.ofDays(1));
+ZonedDateTime inParis = ZonedDateTime.of(local, paris);
+ZonedDateTime alsoParis = local.atZone(paris);
 ```
 
-This compiles because `LocalDate` implements `Temporal`, but throws `UnsupportedTemporalTypeException` at runtime because `Duration` adds seconds.
+It prints as `2026-06-15T12:00+02:00[Europe/Paris]`: local date-time, offset from UTC, zone in brackets. In June, Paris is two hours ahead of UTC.
 
-A `Period` can contain mixed signs because components are stored separately:
+To find the UTC time of a zoned date-time, subtract the offset: 12:00 at `+02:00` is 10:00 UTC. 12:00 at `-05:00` is 17:00 UTC. Questions that compare times in two zones are solved by converting both to UTC.
 
 ```java
-Period period = Period.of(1, -2, 3);
+ZonedDateTime sameInstant = inParis.withZoneSameInstant(tokyo);
+ZonedDateTime sameLocal = inParis.withZoneSameLocal(tokyo);
 ```
 
-Do not infer negativity from only one component. `isNegative()` returns true if any component is negative.
+| | Clock reading | Instant |
+| --- | --- | --- |
+| `inParis` | 12:00 in Paris | 10:00 UTC |
+| `withZoneSameInstant(tokyo)` | 19:00 in Tokyo | 10:00 UTC: the same moment |
+| `withZoneSameLocal(tokyo)` | 12:00 in Tokyo | 03:00 UTC: seven hours earlier |
 
-## Practical Design Tradeoffs
+`equals` on a `ZonedDateTime` compares everything, local date-time, offset and zone, so the Paris object and the Tokyo object for the same moment are not equal. `isEqual`, `isBefore` and `isAfter` compare the instants.
 
-Store events that represent global moments as `Instant` and retain the relevant `ZoneId` separately when local presentation or civil-time rules matter. Store date-only promises as `LocalDate`; inventing midnight and a zone adds assumptions that the business did not provide.
+A zone id is a region name, `Continent/City`. `ZoneOffset` is a fixed offset without rules, such as `ZoneOffset.UTC` or `ZoneOffset.ofHours(-5)`. `OffsetDateTime` is a date-time with a fixed offset and no zone.
 
-Ask whether a deadline means "same local time tomorrow" or "exactly 24 elapsed hours." Use `Period` for the first and `Duration` for the second. The difference becomes observable at daylight-saving transitions.
+```sh
+javac --release 21 -Xlint:all -Werror ZonedTimes.java
+java ZonedTimes
+```
 
-Accept a `Clock` in services that need the current time. Calling `Instant.now()` throughout domain logic makes tests timing-dependent. A fixed clock gives deterministic tests while preserving the production API.
+Expected output:
 
-Preserve original offset or zone information when audit requirements need to reconstruct what a user saw. An instant alone identifies the moment but not the civil-time context in which it was entered.
+```text
+2026-06-15T12:00+02:00[Europe/Paris] true true
+2026-06-15T19:00+09:00[Asia/Tokyo] 2026-06-15T12:00+09:00[Asia/Tokyo]
+2026-06-15T10:00:00Z 2026-06-15T10:00:00Z 2026-06-15T03:00:00Z
+false true false true
+Europe/Paris +02:00 2026-06-15T12:00 2026-06-15 12
+2026-06-15T12:00-05:00 2026-06-15T12:00Z 2026-06-15T17:00:00Z
+```
 
-Validate local appointments against zone rules when gaps or overlaps require user choice. Default resolution is convenient, but silently shifting or selecting an occurrence may violate a scheduling contract.
+## Daylight Saving Time
+
+**Rule: on a `ZonedDateTime`, adding days, months or years, or a `Period`, keeps the clock reading where possible; adding hours, minutes or seconds, or a `Duration`, moves along the time line by exactly that amount.**
+
+In New York in 2026, clocks go forward on 8 March: at 02:00 it becomes 03:00, and the offset changes from `-05:00` to `-04:00`. They go back on 1 November: at 02:00 it becomes 01:00 again, and the offset returns to `-05:00`.
+
+`DaylightSaving.java` starts half an hour before the spring change:
+
+| Calculation from 8 March, 01:30 `-05:00` | Result | Why |
+| --- | --- | --- |
+| `plusHours(1)` | 8 March, 03:30 `-04:00` | One hour later on the time line. The clock skipped from 02:00 to 03:00. |
+| `plusDays(1)`, or `plus(Period.ofDays(1))` | 9 March, 01:30 `-04:00` | Same clock reading, next day. |
+| `plusHours(24)`, or `plus(Duration.ofDays(1))` | 9 March, 02:30 `-04:00` | 24 real hours. That day had only 23, so the clock is one hour further. |
+
+`Duration.ofDays(1)` behaves like 24 hours, because a duration knows nothing of calendars. That is the question to ask of every such calculation: is the amount a calendar amount or a time-line amount?
+
+**Rule: a local time in the gap is moved forward by the length of the gap; a local time in the overlap gets the earlier of its two offsets.**
+
+```java
+ZonedDateTime inTheGap = ZonedDateTime.of(LocalDateTime.of(2026, 3, 8, 2, 30), newYork);
+```
+
+02:30 on 8 March does not exist in New York. No exception is thrown; the result is 03:30 `-04:00`.
+
+01:30 on 1 November exists twice, first with `-04:00` and an hour later with `-05:00`. `ZonedDateTime.of` chooses the first, the summer-time one. `withLaterOffsetAtOverlap()` gives the second.
+
+The autumn day has 25 hours. From 00:30 `-04:00`, `plusHours(1)` gives 01:30 `-04:00`, and `plusHours(2)` gives 01:30 `-05:00`: the same clock reading, one hour apart.
+
+For the exam, remember the direction and the hour: in spring the clock jumps from 02:00 to 03:00, and the day is one hour short; in autumn the hour from 01:00 to 02:00 runs twice, and the day is one hour long. The dates differ by country; questions state them.
+
+```sh
+javac --release 21 -Xlint:all -Werror DaylightSaving.java
+java DaylightSaving
+```
+
+Expected output:
+
+```text
+start:        2026-03-08T01:30-05:00[America/New_York]
+plus 1 hour:  2026-03-08T03:30-04:00[America/New_York]
+plus 1 day:   2026-03-09T01:30-04:00[America/New_York]
+plus 24 hours: 2026-03-09T02:30-04:00[America/New_York]
+plus Period:  2026-03-09T01:30-04:00[America/New_York]
+plus Duration: 2026-03-09T02:30-04:00[America/New_York]
+hours in that day: 23
+02:30 does not exist: 2026-03-08T03:30-04:00[America/New_York]
+start:        2026-11-01T00:30-04:00[America/New_York]
+plus 1 hour:  2026-11-01T01:30-04:00[America/New_York]
+plus 2 hours: 2026-11-01T01:30-05:00[America/New_York]
+plus 1 day:   2026-11-02T00:30-05:00[America/New_York]
+hours in that day: 25
+01:30 exists twice: 2026-11-01T01:30-04:00[America/New_York] and 2026-11-01T01:30-05:00[America/New_York]
+```
+
+## Exam Traps
+
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: `new` for a date.**
+
+```java
+LocalDate date = new LocalDate(2026, 3, 5);
+```
+
+```text
+error: LocalDate(int,int,int) has private access in LocalDate
+```
+
+Fix: `LocalDate.of(2026, 3, 5)`.
+
+**Trap 2: ignoring the result of `plusDays`.**
+
+```java
+LocalDate delivery = LocalDate.of(2026, 3, 5);
+delivery.plusDays(3);
+System.out.println(delivery);
+```
+
+Prints `2026-03-05`. Fix: `delivery = delivery.plusDays(3);`.
+
+**Trap 3: a day that the month does not have.**
+
+```java
+LocalDate date = LocalDate.of(2026, 4, 31);
+```
+
+Compiles, and throws `DateTimeException`. `of` does not adjust; only arithmetic with months and years does. Fix: compute the last day, for example `LocalDate.of(2026, 4, 1).plusMonths(1).minusDays(1)`.
+
+**Trap 4: chaining `of...` methods of `Period`.**
+
+```java
+Period warranty = Period.ofYears(1).ofMonths(6);
+```
+
+Prints `P6M`. Fix: `Period.of(1, 6, 0)`.
+
+**Trap 5: a `Duration` added to a `LocalDate`.**
+
+```java
+System.out.println(date.plus(Duration.ofDays(1)));
+```
+
+Throws `UnsupportedTemporalTypeException` with the message `Unsupported unit: Seconds`: a duration is seconds, whatever method created it. Fix: `Period.ofDays(1)`, or `plusDays(1)`.
+
+**Trap 6: a `Period` added to a `LocalTime`.**
+
+```java
+System.out.println(time.plus(Period.ofDays(1)));
+```
+
+Throws `UnsupportedTemporalTypeException`. Fix: a `Duration`; 24 hours later the clock shows the same time.
+
+**Trap 7: one month forward and one month back.**
+
+```java
+LocalDate date = LocalDate.of(2026, 1, 31);
+System.out.println(date.plusMonths(1).minusMonths(1));
+```
+
+Prints `2026-01-28`. Fix: keep the original date in a variable instead of computing back to it.
+
+**Trap 8: 24 hours for "the same time tomorrow".**
+
+```java
+ZonedDateTime start = ZonedDateTime.of(LocalDateTime.of(2026, 3, 7, 12, 0), ZoneId.of("America/New_York"));
+System.out.println(start.plusHours(24).toLocalTime());
+```
+
+Prints `13:00`: the night between holds the spring change. Fix: `plusDays(1)`.
+
+**Trap 9: `Duration.between` with dates.**
+
+```java
+System.out.println(Duration.between(ordered, delivered).toDays());
+```
+
+Throws `UnsupportedTemporalTypeException`. Fix: `ChronoUnit.DAYS.between(ordered, delivered)`.
+
+## Worked Trace
+
+The order is placed at the instant `2026-03-29T00:30:00Z`, and the warehouse is in Paris. In Paris in 2026, clocks go forward on 29 March, from 02:00 to 03:00, and back on 25 October, from 03:00 to 02:00.
+
+| Line of output | Calculation | Why |
+| --- | --- | --- |
+| `Placed local: 2026-03-29T01:30+01:00[Europe/Paris]` | `placedAt().atZone(paris)` | 00:30 UTC is 01:30 in Paris, still winter time. |
+| `Plus one day: 2026-03-30T01:30+02:00[Europe/Paris]` | `plus(Period.ofDays(1))` | Same clock reading on the next day, now with the summer offset. |
+| `Plus 24 hours: 2026-03-30T02:30+02:00[Europe/Paris]` | `plus(Duration.ofHours(24))` | 24 hours on the time line. |
+| `Calendar-day elapsed hours: 23` | `Duration.between` of the first two | The calendar day that contains the change has 23 hours. |
+| `Gap offsets: []` | `getValidOffsets` for 02:30 on 29 March | The zone rules know of no offset for a time that does not exist. |
+| `Gap resolved: 2026-03-29T03:30+02:00[Europe/Paris]` | `atZone` for the same local time | Moved forward by the hour of the gap. |
+| `Overlap offsets: [+02:00, +01:00]` | `getValidOffsets` for 02:30 on 25 October | That time occurs twice. |
+| `Overlap earlier: 2026-10-25T02:30+02:00[Europe/Paris]` | `atZone` | The earlier offset is chosen. |
+| `Overlap later: 2026-10-25T02:30+01:00[Europe/Paris]` | `withLaterOffsetAtOverlap()` | The second occurrence. |
+| `Month end: 2026-02-28` | 31 January `plusMonths(1)` | Adjusted to the last day of February. |
+| `Promised period: P2M` | `Period.between` 31 January and 31 March | Two full months, no days over. |
+| `New York view: 2026-03-28T20:30-04:00[America/New_York]` | `withZoneSameInstant` | 00:30 UTC is 20:30 on the previous day in New York, which changed to summer time three weeks before Paris. |
+| `Same instant: true` | `toInstant()` of both | Two clock readings, one moment. |
+| `Transit hours: 5` | `Duration.between` two instants, `toHours()` | From 00:30 to 06:00 UTC is five and a half hours; `toHours()` gives the complete hours. |
 
 ## Quiz
 
-1. Which type represents one unambiguous point on the UTC timeline?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-   - [ ] A. `LocalDateTime`
-   - [ ] B. `LocalDate`
-   - [ ] C. `Instant`
-   - [ ] D. `Period`
+1. What does this code print? (Objective: Handling date, time, text, numeric and boolean values)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Month;
 
-C. An Instant identifies one global timeline point without local calendar fields.
+public class Q01 {
+    public static void main(String[] args) {
+        LocalDate date = LocalDate.of(2026, Month.JULY, 4);
+        LocalTime time = LocalTime.of(7, 0, 0);
+        LocalDateTime dateTime = LocalDateTime.of(date, time.plusSeconds(5));
+        System.out.println(date + " " + time + " " + dateTime + " " + date.getMonthValue() + date.getDayOfMonth()
+                + " " + date.atStartOfDay());
+    }
+}
+```
 
-[Read more](#vocabulary-and-purpose)
+- [ ] A. `2026-07-04 07:00 2026-07-04T07:00:05 74 2026-07-04T00:00`
+- [ ] B. `2026-07-04 07:00:00 2026-07-04T07:00:05 74 2026-07-04T00:00`
+- [ ] C. `2026-7-4 7:00 2026-7-4T7:00:05 74 2026-7-4T0:00`
+- [ ] D. `2026-07-04 07:00 2026-07-04 07:00:05 11 2026-07-04T00:00`
+- [ ] E. `2026-07-04 07:00 2026-07-04T07:00 74 2026-07-04T00:00`
 
+<details><summary>Show answer</summary>
+
+A. Month and day print with two digits. A time with zero seconds prints without them. `time.plusSeconds(5)` is a new time with seconds, and a date-time has a `T` in the middle. The month number 7 and the day 4 are joined as text, since a string stands before them. B prints zero seconds. C drops leading zeros. D uses a space for the `T` and adds the two numbers. E loses the five seconds.
+
+[Read more](#the-local-types)
 </details>
 
 <br>
 
-2. What happens when `plusDays(1)` is called without assigning its result?
+2. What does this code print? (Objective: Handling date, time, text, numeric and boolean values)
 
-   - [ ] A. The original temporal object changes.
-   - [ ] B. A new value is returned and then discarded.
-   - [ ] C. The code does not compile.
-   - [ ] D. The object changes only in a leap year.
+```java
+import java.time.LocalDate;
 
-<details>
-<summary>Show answer</summary>
+public class Q02 {
+    public static void main(String[] args) {
+        LocalDate date = LocalDate.of(2026, 5, 10);
+        date.plusDays(5);
+        LocalDate second = date.minusMonths(1);
+        date = date.withDayOfMonth(1);
+        second.plusYears(1);
+        System.out.println(date + " " + second + " " + date.isAfter(second));
+    }
+}
+```
 
-B. Standard java.time value types are immutable.
+- [ ] A. `2026-05-01 2026-04-10 true`
+- [ ] B. `2026-05-01 2027-04-15 false`
+- [ ] C. `2026-05-15 2026-04-15 true`
+- [ ] D. `2026-05-01 2027-04-10 false`
+- [ ] E. `2026-05-10 2026-04-10 true`
+
+<details><summary>Show answer</summary>
+
+A. `date.plusDays(5)` and `second.plusYears(1)` compute values that are not stored. `second` is one month before 10 May. `date` is then replaced by the first of May, which is after 10 April. B and C apply the discarded additions. D applies one of them. E discards the `withDayOfMonth` as well, although its result is assigned.
 
 [Read more](#calendar-arithmetic)
-
 </details>
 
 <br>
 
-3. Which type expresses exactly 24 elapsed hours?
+3. What does this code print? (Objective: Handling date, time, text, numeric and boolean values)
 
-   - [ ] A. `Period.ofDays(1)`
-   - [ ] B. `Duration.ofHours(24)`
-   - [ ] C. `LocalDate.ofEpochDay(1)`
-   - [ ] D. `MonthDay.of(1, 1)`
+```java
+import java.time.LocalDate;
 
-<details>
-<summary>Show answer</summary>
+public class Q03 {
+    public static void main(String[] args) {
+        System.out.println(LocalDate.of(2024, 2, 29).plusYears(1) + " " + LocalDate.of(2026, 3, 31).minusMonths(1)
+                + " " + LocalDate.of(2026, 8, 31).plusMonths(1).plusMonths(1) + " "
+                + LocalDate.of(2026, 8, 31).plusMonths(2) + " " + LocalDate.of(2026, 12, 31).plusDays(1));
+    }
+}
+```
 
-B. Duration is time-based and represents elapsed seconds and nanoseconds.
+- [ ] A. `2025-02-28 2026-02-28 2026-10-30 2026-10-31 2027-01-01`
+- [ ] B. `2025-03-01 2026-03-03 2026-10-31 2026-10-31 2027-01-01`
+- [ ] C. `2025-02-28 2026-02-28 2026-10-31 2026-10-31 2027-01-01`
+- [ ] D. `2025-02-28 2026-02-28 2026-10-30 2026-10-30 2027-01-01`
+- [ ] E. A `DateTimeException`
 
-[Read more](#period-and-duration)
+<details><summary>Show answer</summary>
 
-</details>
-
-<br>
-
-4. What is `LocalDate.of(2026, 1, 31).plusMonths(1)`?
-
-   - [ ] A. `2026-02-31`
-   - [ ] B. `2026-03-03`
-   - [ ] C. `2026-02-28`
-   - [ ] D. It always throws an exception.
-
-<details>
-<summary>Show answer</summary>
-
-C. The result adjusts to the last valid day of the target month.
+A. 2025 has no 29 February: the 28th. February 2026 has no 31st: the 28th. 31 August plus one month is 30 September, and one month more is 30 October; in one step of two months it is 31 October. The day after 31 December is 1 January of the next year. B rolls the missing days over into the next month. C thinks two steps of one month equal one step of two. D adjusts where October has a 31st. E expects an exception from arithmetic; only `of` throws for a date that does not exist.
 
 [Read more](#calendar-arithmetic)
-
 </details>
 
 <br>
 
-5. Choose two. Which values identify a unique instant?
+4. What does this code print? (Objective: Handling date, time, text, numeric and boolean values)
 
-   - [ ] A. `LocalDateTime`
-   - [ ] B. `OffsetDateTime`
-   - [ ] C. `ZonedDateTime`
-   - [ ] D. `LocalTime`
+```java
+import java.time.LocalDate;
+import java.time.Period;
 
-<details>
-<summary>Show answer</summary>
+public class Q04 {
+    public static void main(String[] args) {
+        System.out.println(Period.of(1, 14, 40) + " " + Period.ofWeeks(2) + " " + Period.ofMonths(3).ofDays(5)
+                + " " + Period.between(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 3, 1)) + " "
+                + Period.between(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 1, 31)) + " "
+                + Period.ofDays(45).getMonths());
+    }
+}
+```
 
-B and C. Each includes an offset that maps its local fields to the timeline.
+- [ ] A. `P1Y14M40D P14D P5D P1M1D P-1M-1D 0`
+- [ ] B. `P2Y3M10D P2W P3M5D P1M1D P-1M-1D 1`
+- [ ] C. `P1Y14M40D P14D P3M5D P1M1D P-1M-1D 0`
+- [ ] D. `P1Y14M40D P2W P5D P29D P-29D 1`
+- [ ] E. `P1Y14M40D P14D P5D P1M1D P1M1D 0`
 
-[Read more](#zone-aware-types)
+<details><summary>Show answer</summary>
 
-</details>
-
-<br>
-
-6. What does an empty result from `zone.getRules().getValidOffsets(local)` mean?
-
-   - [ ] A. The zone ID is invalid.
-   - [ ] B. The local date-time lies in a gap.
-   - [ ] C. The local date-time lies in an overlap.
-   - [ ] D. The instant is UTC.
-
-<details>
-<summary>Show answer</summary>
-
-B. No offset can represent a local clock time skipped by a forward transition.
-
-[Read more](#zone-conversion-versus-reinterpretation)
-
-</details>
-
-<br>
-
-7. Which method changes zones while preserving the represented instant?
-
-   - [ ] A. `withZoneSameLocal`
-   - [ ] B. `withZoneSameInstant`
-   - [ ] C. `toLocalDateTime`
-   - [ ] D. `withLaterOffsetAtOverlap`
-
-<details>
-<summary>Show answer</summary>
-
-B. Local fields and offset may change, but the timeline point remains the same.
-
-[Read more](#zone-conversion-versus-reinterpretation)
-
-</details>
-
-<br>
-
-8. What does `Period.of(1, 14, 0).normalized()` produce?
-
-   - [ ] A. `P1Y14M`
-   - [ ] B. `P2Y2M`
-   - [ ] C. `P14Y1M`
-   - [ ] D. `PT26H`
-
-<details>
-<summary>Show answer</summary>
-
-B. Normalization converts the total months into two years and two months.
+A. A period keeps its fields as given. Weeks are stored as days. `ofMonths(3).ofDays(5)` is a static call that returns five days and nothing else. From 31 January, one month leads to 28 February, and one more day to 1 March. In the opposite direction the fields are negative. A period of 45 days has 0 in its months field. B normalises and combines. C combines the chained calls. D counts in days and converts them to months. E drops the sign.
 
 [Read more](#period-and-duration)
-
 </details>
 
 <br>
 
-9. What happens when adding `Duration.ofHours(1)` to a `LocalDate`?
+5. What does this code print? (Objective: Handling date, time, text, numeric and boolean values)
 
-   - [ ] A. It advances to the next date.
-   - [ ] B. It is ignored.
-   - [ ] C. It throws `UnsupportedTemporalTypeException` at runtime.
-   - [ ] D. It returns a `LocalDateTime`.
+```java
+import java.time.Duration;
+import java.time.LocalTime;
 
-<details>
-<summary>Show answer</summary>
+public class Q05 {
+    public static void main(String[] args) {
+        Duration shift = Duration.between(LocalTime.of(22, 0), LocalTime.of(6, 30));
+        System.out.println(Duration.ofMinutes(90) + " " + Duration.ofSeconds(3661) + " " + Duration.ofDays(2) + " "
+                + shift + " " + Duration.ofMinutes(150).toHours() + " " + LocalTime.of(22, 0).plusHours(8).plusMinutes(30));
+    }
+}
+```
 
-C. LocalDate has no time-of-day field for the duration's seconds.
+- [ ] A. `PT1H30M PT1H1M1S PT48H PT-15H-30M 2 06:30`
+- [ ] B. `PT90M PT3661S P2D PT8H30M 2 06:30`
+- [ ] C. `PT1H30M PT1H1M1S PT48H PT8H30M 2 06:30`
+- [ ] D. `PT1H30M PT1H1M1S P2D PT-15H-30M 2.5 06:30`
+- [ ] E. `PT1H30M PT1H1M1S PT48H PT-15H-30M 2 30:30`
+
+<details><summary>Show answer</summary>
+
+A. A duration prints in hours, minutes and seconds; two days are 48 hours. Two `LocalTime` values are on the same unnamed day, so from 22:00 to 06:30 is backwards: minus 15 hours 30 minutes. `toHours()` gives complete hours. A `LocalTime` wraps around midnight. B prints the units used for creation. C assumes the next morning. D prints days and a fraction. E lets the clock run past 24.
 
 [Read more](#period-and-duration)
-
 </details>
 
 <br>
 
-10. During an overlap, what does `withLaterOffsetAtOverlap()` select?
+6. What does this code print? (Objective: Handling date, time, text, numeric and boolean values)
 
-   - [ ] A. The later local date
-   - [ ] B. The second occurrence of the same local date-time
-   - [ ] C. The next daylight-saving gap
-   - [ ] D. UTC regardless of zone
+```java
+import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Period;
 
-<details>
-<summary>Show answer</summary>
+public class Q06 {
+    public static void main(String[] args) {
+        for (int attempt = 1; attempt <= 6; attempt++) {
+            try {
+                Object result = switch (attempt) {
+                    case 1 -> LocalDate.of(2026, 1, 1).plus(Duration.ofDays(1));
+                    case 2 -> LocalTime.of(10, 0).plus(Period.ofDays(1));
+                    case 3 -> LocalDate.of(2025, 2, 29);
+                    case 4 -> LocalDateTime.of(2026, 1, 1, 10, 0).plus(Duration.ofHours(20));
+                    case 5 -> LocalDate.parse("2026-3-5");
+                    default -> LocalDate.of(2026, 1, 1).plus(Period.ofWeeks(1));
+                };
+                System.out.print(result + " ");
+            } catch (DateTimeException problem) {
+                System.out.print(problem.getClass().getSimpleName() + " ");
+            }
+        }
+        System.out.println();
+    }
+}
+```
 
-B. The same local clock fields are retained with the later of the two valid offsets.
+- [ ] A. `UnsupportedTemporalTypeException UnsupportedTemporalTypeException DateTimeException 2026-01-02T06:00 DateTimeParseException 2026-01-08`
+- [ ] B. `2026-01-02 10:00 DateTimeException 2026-01-02T06:00 2026-03-05 2026-01-08`
+- [ ] C. `UnsupportedTemporalTypeException UnsupportedTemporalTypeException 2025-02-28 2026-01-02T06:00 DateTimeParseException 2026-01-08`
+- [ ] D. `UnsupportedTemporalTypeException UnsupportedTemporalTypeException DateTimeException 2026-01-02T06:00 2026-03-05 2026-01-08`
+- [ ] E. `UnsupportedTemporalTypeException UnsupportedTemporalTypeException DateTimeException UnsupportedTemporalTypeException DateTimeParseException 2026-01-08`
 
-[Read more](#step-by-step-execution-trace)
+<details><summary>Show answer</summary>
 
+A. A date takes no duration and a time takes no period. 29 February 2025 does not exist, and `of` throws. A `LocalDateTime` takes a duration: 10:00 plus 20 hours is 06:00 the next day. `parse` wants two digits for month and day. A date takes a period of a week. Both special exceptions are subclasses of `DateTimeException`, which is why one handler catches all. B allows everything. C lets `of` adjust. D lets `parse` accept single digits. E forbids a duration on a date-time.
+
+[Read more](#period-and-duration)
 </details>
 
-## Debugging
+<br>
 
-When a temporal calculation is wrong, label every value as local date, local time, local date-time, offset date-time, zoned date-time, or instant. Then state whether the rule is calendar-based or elapsed-time-based.
+7. What does this code print? New York changes to summer time on 8 March 2026 at 02:00. (Objective: Handling date, time, text, numeric and boolean values)
 
-For parsing failures, compare the text fields with the target type. Check separators, offset information, and whether the parser expects a date, time, or both.
+```java
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 
-For zone surprises, print the local date-time, resolved offset, zone ID, and instant. Query `getValidOffsets` to distinguish normal time, a gap, and an overlap. Avoid debugging only from formatted local clock text because two overlap occurrences can look identical without their offsets.
+public class Q07 {
+    public static void main(String[] args) {
+        ZonedDateTime start = ZonedDateTime.of(LocalDateTime.of(2026, 3, 8, 1, 0), ZoneId.of("America/New_York"));
+        ZonedDateTime oneHour = start.plusHours(1);
+        ZonedDateTime oneDay = start.plusDays(1);
+        System.out.println(oneHour.toLocalTime() + " " + oneHour.getOffset() + " " + oneDay.toLocalTime() + " "
+                + Duration.between(start, oneDay).toHours() + " " + start.plusHours(24).toLocalTime());
+    }
+}
+```
 
-For arithmetic errors, store every immutable result and trace chained operations left to right. Test month-end, leap-day, DST transition, negative amount, and reversed-range cases.
+- [ ] A. `03:00 -04:00 01:00 23 02:00`
+- [ ] B. `02:00 -05:00 01:00 24 01:00`
+- [ ] C. `03:00 -04:00 02:00 24 02:00`
+- [ ] D. `03:00 -05:00 01:00 23 01:00`
+- [ ] E. `02:00 -04:00 01:00 23 02:00`
+
+<details><summary>Show answer</summary>
+
+A. One hour after 01:00 the clock would show 02:00, which is the moment it jumps to 03:00, with the summer offset. `plusDays(1)` keeps the clock reading: 01:00 on the 9th. Between the two lie 23 hours. 24 hours after the start it is therefore 02:00. B ignores the change. C makes `plusDays` add 24 hours. D keeps the old offset and treats `plusHours(24)` like a day. E shows a time that does not exist on that day.
+
+[Read more](#daylight-saving-time)
+</details>
+
+<br>
+
+8. What does this code print? New York changes back to standard time on 1 November 2026 at 02:00. (Objective: Handling date, time, text, numeric and boolean values)
+
+```java
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+
+public class Q08 {
+    public static void main(String[] args) {
+        ZonedDateTime start = ZonedDateTime.of(LocalDateTime.of(2026, 11, 1, 1, 30), ZoneId.of("America/New_York"));
+        ZonedDateTime later = start.plusHours(1);
+        ZonedDateTime nextDay = start.plusDays(1);
+        System.out.println(start.getOffset() + " " + later.toLocalTime() + " " + later.getOffset() + " "
+                + Duration.between(start, nextDay).toHours() + " " + start.plusHours(2).toLocalTime());
+    }
+}
+```
+
+- [ ] A. `-04:00 01:30 -05:00 25 02:30`
+- [ ] B. `-05:00 02:30 -05:00 24 03:30`
+- [ ] C. `-04:00 02:30 -05:00 25 03:30`
+- [ ] D. `-04:00 01:30 -04:00 24 02:30`
+- [ ] E. `-05:00 01:30 -05:00 25 02:30`
+
+<details><summary>Show answer</summary>
+
+A. 01:30 occurs twice that night, and `ZonedDateTime.of` takes the first occurrence, still in summer time. One hour later the clock shows 01:30 again, in standard time. The same clock reading on the next day is 25 hours away. Two hours after the start it is 02:30. B and E start in standard time. C lets the clock run on to 02:30 after one hour. D ignores the change.
+
+[Read more](#daylight-saving-time)
+</details>
+
+<br>
+
+9. Choose three. Which lines do not compile? (Objective: Handling date, time, text, numeric and boolean values)
+
+```java
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Period;
+
+public class Q09 {
+    public static void main(String[] args) {
+        LocalDate a = new LocalDate(2026, 1, 1);
+        LocalDate b = LocalDate.of(2026, 1, 1);
+        LocalDate c = LocalDate.of(2026, 1, 1).plusHours(2);
+        LocalTime d = LocalTime.of(10, 0).plusDays(1);
+        LocalDateTime e = LocalDate.of(2026, 1, 1).atTime(10, 0);
+        Period f = Period.ofDays(1);
+        System.out.println("" + a + b + c + d + e + f);
+    }
+}
+```
+
+- [ ] A. `LocalDate a = new LocalDate(2026, 1, 1);`
+- [ ] B. `LocalDate b = LocalDate.of(2026, 1, 1);`
+- [ ] C. `LocalDate c = LocalDate.of(2026, 1, 1).plusHours(2);`
+- [ ] D. `LocalTime d = LocalTime.of(10, 0).plusDays(1);`
+- [ ] E. `LocalDateTime e = LocalDate.of(2026, 1, 1).atTime(10, 0);`
+- [ ] F. `Period f = Period.ofDays(1);`
+
+<details><summary>Show answer</summary>
+
+A, C and D. The constructor is private. A `LocalDate` has no method `plusHours`, and a `LocalTime` has no method `plusDays`. B is the factory method. E combines a date with a time. F creates a period.
+
+[Read more](#calendar-arithmetic)
+</details>
+
+<br>
+
+10. What does this code print? In January, London is on UTC and Tokyo is nine hours ahead. (Objective: Handling date, time, text, numeric and boolean values)
+
+```java
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+
+public class Q10 {
+    public static void main(String[] args) {
+        ZonedDateTime london = ZonedDateTime.of(LocalDateTime.of(2026, 1, 15, 12, 0), ZoneId.of("Europe/London"));
+        ZonedDateTime tokyo = london.withZoneSameInstant(ZoneId.of("Asia/Tokyo"));
+        ZonedDateTime tokyoLocal = london.withZoneSameLocal(ZoneId.of("Asia/Tokyo"));
+        Instant instant = london.toInstant();
+        System.out.println(tokyo.toLocalTime() + " " + tokyoLocal.toLocalTime() + " " + london.equals(tokyo) + " "
+                + london.isEqual(tokyo) + " " + tokyoLocal.isBefore(london) + " " + instant + " "
+                + instant.equals(tokyo.toInstant()));
+    }
+}
+```
+
+- [ ] A. `21:00 12:00 false true true 2026-01-15T12:00:00Z true`
+- [ ] B. `21:00 12:00 true true true 2026-01-15T12:00:00Z true`
+- [ ] C. `03:00 12:00 false true false 2026-01-15T12:00:00Z true`
+- [ ] D. `21:00 21:00 false true false 2026-01-15T12:00:00Z true`
+- [ ] E. `21:00 12:00 false true true 2026-01-15T21:00:00Z false`
+
+<details><summary>Show answer</summary>
+
+A. The same instant is nine hours later on the clock in Tokyo. `withZoneSameLocal` keeps 12:00 and so names a moment nine hours earlier, which is before the London one. `equals` compares zone and local time too and is `false`; `isEqual` compares instants. An instant prints in UTC. B lets `equals` compare instants. C subtracts the nine hours. D makes the two conversions the same. E prints the instant in Tokyo time.
+
+[Read more](#zones-and-offsets)
+</details>
 
 ## Practice Lab
 
-Extend the fulfillment scheduler with pickup windows and transit guarantees.
+Write `DeliveryPlanner.java` in a folder of your own: one class with a `main` method and three static methods. Use fixed dates, never `now()`.
 
-1. Add a pickup request containing a local date-time and warehouse zone.
-2. Validate whether the requested local time has zero, one, or two valid offsets.
-3. Require an explicit policy for gaps and overlaps rather than silently accepting defaults.
-4. Compare a "same local time tomorrow" deadline with an "exactly 24 hours later" deadline across both spring and autumn transitions.
-5. Calculate promised calendar distance with `Period` and transit elapsed time with `Duration` or `ChronoUnit`.
-6. Demonstrate month-end adjustment and show why adding then subtracting one month need not restore the original date.
-7. Parse one valid date, one valid instant, and one incompatible temporal string; label the parse failure.
-8. Convert one instant into at least three named zones and prove that all views retain the same instant.
-9. Add a `Clock` parameter to a service that needs the current instant and test it with `Clock.fixed`.
-10. Test normal, gap, overlap, leap-day, month-end, and negative-duration boundaries.
+1. `nextWorkingDay(LocalDate date)` returns the next day after the given one that is not a Saturday or a Sunday.
+2. `warrantyEnd(LocalDate delivered, Period warranty)` returns the last day of the warranty: the delivery date plus the period, minus one day.
+3. `transit(ZonedDateTime departure, ZonedDateTime arrival)` returns the time between the two as a `Duration`.
+4. An order is placed on 30 October 2026. Print its day of the week, the next working day with its day of the week, and the number of days between the two.
+5. Print the warranty end for a delivery on 31 August 2026 with six months, for a delivery on 29 February 2024 with one year, and the period from the order date to 2 January 2027.
+6. A parcel leaves New York on 31 October 2026 at 22:00 local time and arrives in Paris on 1 November 2026 at 11:30 local time. Print the transit time, the departure as local date-time in Paris, and the arrival as local time in New York. Before you run it, convert both to UTC by hand; New York is at `-04:00` on 31 October, and Paris is at `+01:00` on 1 November.
+7. New York changes back to standard time on 1 November at 02:00. Print the local time one calendar day after the departure, the local time 24 hours after the departure, the hours between the departure and the first of these, and the offset of the first.
+8. A scanner records the instant `2026-11-01T05:30:00Z`. Print it as local date-time in New York with its offset, and the local time in New York 45 minutes later.
+9. Write down the five lines you expect before you run it with `java DeliveryPlanner.java`.
+10. In step 6, replace the departure by `LocalDateTime` values without zones and compute the duration between them. Explain the difference from the first result.
 
-Keep immutable temporal values separate from the service that applies business rules. Compile with `javac --release 21 -Xlint:all -Werror *.java`, write exact expected output before running, and include offsets and zone IDs wherever daylight-saving behavior is relevant.
+Try it before you open the model solution in [`solution/DeliveryPlanner.java`](solution/DeliveryPlanner.java). The expected output is written in the comment at the top of that file.
+
+## What Next
+
+[Unit 32](../32-formatting-locales-and-resources/unit-32.md) is about showing dates, times and numbers to people: patterns, locales, and texts in several languages.
