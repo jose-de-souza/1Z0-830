@@ -105,7 +105,7 @@ Carefully analyze line-by-line calculations in worked examples and scrutinize ch
 
 # Index
 
-0. [Installing Oracle JDK 21](00-installing-java/unit-00.md)
+0. [Installing Java and Running a Program](00-installing-java/unit-00.md)
 1. [A Tour of the Java Language](01-a-tour-of-the-java-language/unit-01.md)
 2. [Values and Primitive Types](02-values-and-primitive-types/unit-02.md)
 3. [Strings, Text Blocks, and Wrappers](03-strings-text-blocks-and-wrappers/unit-03.md)

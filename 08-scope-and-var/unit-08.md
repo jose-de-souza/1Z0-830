@@ -293,7 +293,7 @@ Two more places for `var` come later: the resources of a `try` statement in Unit
 
 | Does not compile | Reason | Compiles |
 | --- | --- | --- |
-| `var supplier = null;` | `null` fits every reference type and names none. | `String supplier = null;` |
+| `var supplier = null;` | `null` fits every reference type and names none. | `String supplier = null;`, or `var supplier = (String) null;`, where the cast supplies the type. |
 | `var pair = {1, 2};` | An array initialiser takes its type from the declaration, and `var` gives it none. | `var pair = new int[] {1, 2};` |
 | `var count = 10; count = "ten";` | `count` is an `int` from its first line on. | A separate variable. |
 | `var total = 10; total = 10.5;` | The same: an `int` cannot take a `double`. | `var total = 10.0;` |

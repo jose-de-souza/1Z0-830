@@ -22,11 +22,11 @@
 
 **A.** `var first = null;` does not compile. `var` infers its type from the initializer's compile-time type, and the `null` literal has no type that `var` can adopt on its own; the compiler cannot pick a useful reference type from a bare `null`.
 
-**B.** `var second = new int[] {1, 2};` compiles. The initializer is a complete array-creation expression with a well-defined compile-time type, `int[]`, so `var` infers `int[]` directly. [Read more](../08-scope-and-var/unit-08.md#local-inference)
+**B.** `var second = new int[] {1, 2};` compiles. The initializer is a complete array-creation expression with a well-defined compile-time type, `int[]`, so `var` infers `int[]` directly. [Read more](../08-scope-and-var/unit-08.md#where-var-is-allowed)
 
 **C.** `var third = {1, 2};` does not compile. An array initializer shorthand (`{1, 2}` without `new` and an element type) is only legal when the declared type is already a known array type; `var` supplies no such type, so this bare initializer has no compile-time type to infer.
 
-**D.** `var fourth = (String) null;` compiles. The cast `(String) null` gives the expression a compile-time type of `String`, even though its runtime value is `null`, so `var` infers `String`. [Read more](../08-scope-and-var/unit-08.md#local-inference)
+**D.** `var fourth = (String) null;` compiles. The cast `(String) null` gives the expression a compile-time type of `String`, even though its runtime value is `null`, so `var` infers `String`. [Read more](../08-scope-and-var/unit-08.md#what-var-cannot-work-out)
 
 **E.** `var fifth; fifth = 5;` does not compile. `var` requires an initializer in the same declaration statement; it cannot be declared first and assigned on a later line, unlike an ordinary typed local variable.
 
