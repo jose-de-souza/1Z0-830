@@ -524,7 +524,7 @@
 
 **Correct answer:** A
 
-**A.** "It prints `2`" is correct. `Files.lines` splits the file's content into logical lines and strips whichever terminator each line uses, whether `\n`, `\r`, or `\r\n`, without including it in the returned string; the file contains two lines, `A` and `B`, each of length `1`, so `mapToInt(String::length).sum()` yields `1 + 1 = 2`. [Read more](../33-paths-and-files/unit-33.md#listing-and-searching)
+**A.** "It prints `2`" is correct. `Files.lines` splits the file's content into logical lines and strips whichever terminator each line uses, whether `\n`, `\r`, or `\r\n`, without including it in the returned string; the file contains two lines, `A` and `B`, each of length `1`, so `mapToInt(String::length).sum()` yields `1 + 1 = 2`. [Read more](../33-paths-and-files/unit-33.md#reading-and-writing-small-files)
 
 **B.** "It prints `3` because one carriage return remains" is incorrect. `Files.lines` recognizes `\r\n` as a single line terminator and removes it entirely from the returned line; it does not leave a stray `\r` character behind on the `A` line.
 
