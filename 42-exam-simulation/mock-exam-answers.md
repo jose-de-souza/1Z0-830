@@ -300,13 +300,13 @@
 
 **Correct answer:** A and D
 
-**A.** `String::compareTo` is correct. `String.compareTo(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference targeting `BiFunction<String, String, Integer>`, the first functional parameter supplies the receiver and the second supplies `compareTo`'s argument, so it behaves like `(s1, s2) -> s1.compareTo(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#receiver-adds-a-parameter)
+**A.** `String::compareTo` is correct. `String.compareTo(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference targeting `BiFunction<String, String, Integer>`, the first functional parameter supplies the receiver and the second supplies `compareTo`'s argument, so it behaves like `(s1, s2) -> s1.compareTo(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#unbound-instance-references)
 
 **B.** `String::length` is incorrect. `length()` takes no parameters, so an unbound reference to it only consumes the first functional parameter as the receiver and has no method parameter to receive the second functional parameter; its arity does not match the two-parameter shape `BiFunction` requires.
 
 **C.** `Integer::parseInt` is incorrect. `parseInt(String)` takes only one parameter, and `parseInt(String, int)` expects an `int` radix as its second parameter, not a `String`; neither overload accepts two `String` arguments the way `BiFunction<String, String, Integer>` supplies them.
 
-**D.** `String::indexOf` is correct. `indexOf(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference, the first functional parameter supplies the receiver and the second supplies `indexOf`'s argument, behaving like `(s1, s2) -> s1.indexOf(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#receiver-adds-a-parameter)
+**D.** `String::indexOf` is correct. `indexOf(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference, the first functional parameter supplies the receiver and the second supplies `indexOf`'s argument, behaving like `(s1, s2) -> s1.indexOf(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#unbound-instance-references)
 
 **E.** `StringBuilder::new` is incorrect. As a constructor reference, no functional parameter is consumed as a receiver; all functional parameters would need to match a single `StringBuilder` constructor's parameters directly. No `StringBuilder` constructor accepts two `String` arguments, and its constructed type is `StringBuilder`, not `Integer`, so it cannot implement this `BiFunction` on either count.
 
@@ -316,7 +316,7 @@
 
 **A.** `12A:2` is incorrect. It would require the `peek` output to appear before `"A"` is printed, but `System.out.print("A")` runs as an ordinary statement immediately after the stream is assigned, before the terminal operation `count()` triggers any traversal or `peek` output.
 
-**B.** `A12:2` is correct. `System.out.print("A")` runs first, printing `A`. `stream.limit(2).count()` is the pipeline's only terminal operation, so it now triggers execution. `distinct()` removes the duplicate `1` from `3, 1, 2, 1`, leaving `3, 1, 2`; because `distinct` can change the element count, the stream loses its known size, so `count()` cannot shortcut past this stage and must actually traverse elements through `peek`. `sorted()` must buffer all of `3, 1, 2` before it can emit anything, producing ascending order `1, 2, 3`. Downstream, `limit(2)` and `count()` pull elements one at a time: the first pulled element, `1`, passes through `peek` and prints `1`; the second, `2`, passes through `peek` and prints `2`, satisfying `limit(2)`'s quota, so `3` is never pulled. `count` reports `2`. The final print statement then prints `:2`. Concatenating gives `A12:2`. [Read more](../28-stream-pipelines/unit-28.md#exam-level-combinations)
+**B.** `A12:2` is correct. `System.out.print("A")` runs first, printing `A`. `stream.limit(2).count()` is the pipeline's only terminal operation, so it now triggers execution. `distinct()` removes the duplicate `1` from `3, 1, 2, 1`, leaving `3, 1, 2`; because `distinct` can change the element count, the stream loses its known size, so `count()` cannot shortcut past this stage and must actually traverse elements through `peek`. `sorted()` must buffer all of `3, 1, 2` before it can emit anything, producing ascending order `1, 2, 3`. Downstream, `limit(2)` and `count()` pull elements one at a time: the first pulled element, `1`, passes through `peek` and prints `1`; the second, `2`, passes through `peek` and prints `2`, satisfying `limit(2)`'s quota, so `3` is never pulled. `count` reports `2`. The final print statement then prints `:2`. Concatenating gives `A12:2`. [Read more](../28-stream-pipelines/unit-28.md#laziness)
 
 **C.** `A:2` is incorrect. It would require `count()` to compute its result directly from the source size, skipping `peek` entirely, but `distinct()` removes the stream's known size, so this size-based shortcut does not apply here, and `peek` runs for each element that is actually pulled through the pipeline.
 
@@ -356,7 +356,7 @@
 
 **Correct answer:** A, C, and D
 
-**A.** `result` is unmodifiable is correct. `Stream.toList()` always returns an unmodifiable list of the stream's elements, regardless of whether the stream was parallel, unordered, or filtered with `takeWhile`. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#collector-anatomy)
+**A.** `result` is unmodifiable is correct. `Stream.toList()` always returns an unmodifiable list of the stream's elements, regardless of whether the stream was parallel, unordered, or filtered with `takeWhile`. [Read more](../29-collectors-and-optional/unit-29.md#collecting-into-collections)
 
 **B.** `result` is guaranteed to equal `[1, 2]` is incorrect. `unordered()` removes the pipeline's encounter-order guarantee, and `takeWhile`'s traditional "stop at the first failing element in encounter order" behavior depends on that guarantee; once the stream is unordered and processed in parallel, which elements `takeWhile` includes is no longer pinned to the original `1, 2, 3, 4` sequence.
 
@@ -374,7 +374,7 @@
 
 **B.** `2` is incorrect. It would require `value` to still hold the original two-character string `"  "` (two spaces), but `filter(s -> !s.isBlank())` removes that value because `"  ".isBlank()` is `true`, leaving the optional empty before `or` runs.
 
-**C.** `8` is correct. `Optional.of("  ")` holds `"  "`, which `isBlank()` reports as `true`, so `filter(s -> !s.isBlank())` produces an empty optional. `.or(() -> Optional.of("fallback"))` then supplies `Optional.of("fallback")` because the receiver was empty. `value.map(String::length)` computes the length of `"fallback"`, which is `8`, giving `Optional.of(8)`. `orElseThrow()` returns that present value, `8`. [Read more](../29-collectors-and-optional/unit-29.md#optional-consumption-and-transformation)
+**C.** `8` is correct. `Optional.of("  ")` holds `"  "`, which `isBlank()` reports as `true`, so `filter(s -> !s.isBlank())` produces an empty optional. `.or(() -> Optional.of("fallback"))` then supplies `Optional.of("fallback")` because the receiver was empty. `value.map(String::length)` computes the length of `"fallback"`, which is `8`, giving `Optional.of(8)`. `orElseThrow()` returns that present value, `8`. [Read more](../29-collectors-and-optional/unit-29.md#transforming-an-optional)
 
 **D.** `fallback` is incorrect. `value` does hold `Optional.of("fallback")`, but the printed expression is `value.map(String::length).orElseThrow()`, which maps to the string's length, an `int`, not the string itself.
 
@@ -692,9 +692,9 @@
 
 **Correct answer:** A, B, and C
 
-**A.** Duplicate key `A` is merged to value `400` is correct. Two `Order` records share the key `"A"` (totals `100` and `300`); the four-argument `toMap` supplies `Integer::sum` as its merge function, so the colliding values are combined as `100 + 300 = 400` instead of throwing. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#tomap-and-duplicate-keys)
+**A.** Duplicate key `A` is merged to value `400` is correct. Two `Order` records share the key `"A"` (totals `100` and `300`); the four-argument `toMap` supplies `Integer::sum` as its merge function, so the colliding values are combined as `100 + 300 = 400` instead of throwing. [Read more](../29-collectors-and-optional/unit-29.md#tomap-and-duplicate-keys)
 
-**B.** The supplied map is sorted by key is correct. The fourth argument to `toMap` is `TreeMap::new`, which supplies a `TreeMap` as the collecting map, and `TreeMap` maintains its entries in natural key order rather than insertion order. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#tomap-and-duplicate-keys)
+**B.** The supplied map is sorted by key is correct. The fourth argument to `toMap` is `TreeMap::new`, which supplies a `TreeMap` as the collecting map, and `TreeMap` maintains its entries in natural key order rather than insertion order. [Read more](../29-collectors-and-optional/unit-29.md#tomap-and-duplicate-keys)
 
 **C.** The switch prints `A:high` is correct. `totals.firstEntry()` on the sorted `TreeMap` returns the entry for key `"A"` with merged value `400`; the switch's guarded case `Integer value when value > 300` matches because `400 > 300`, producing `entry.getKey() + ":high"`, which is `"A:high"`. [Read more](../17-records-sealed-and-patterns/unit-17.md#pattern-labels-guards-and-order)
 
