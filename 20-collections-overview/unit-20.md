@@ -196,7 +196,7 @@ Collection<? extends CharSequence> readable = strings;
 Collection<? super String> writable = new ArrayList<Object>();
 ```
 
-The first safely produces `CharSequence` values but cannot accept arbitrary strings through that reference. The second can accept `String` but reads as `Object`. Unit 22 and Unit 26 develop these rules further.
+The first safely produces `CharSequence` values but cannot accept arbitrary strings through that reference. The second can accept `String` but reads as `Object`. Unit 22 and Unit 37 develop these rules further.
 
 ### Factories and Defensive Snapshots
 

@@ -44,6 +44,25 @@ Shipment weight: 1.7 kg
 
 The files have no package declarations and no dependency on another unit. `Product` is the entity, `InventoryCalculator` owns calculations, and `StorefrontApplication` is the entry point.
 
+The boundary cases of this unit are collected in a fourth file that runs on its own:
+
+```sh
+javac BoundaryCases.java
+java BoundaryCases
+```
+
+Expected output:
+
+```text
+Integer.MAX_VALUE + 1 = -2147483648
+(byte) 130 = -126
+1.0 / 0.0 = Infinity
+0.0 / 0.0 = NaN
+1 / 0 compiled, then threw ArithmeticException: / by zero
+1 / zero compiled, then threw ArithmeticException: / by zero
+var message = "Java " + 21 holds the String Java 21
+```
+
 ## Reading the Storefront Feature
 
 Trace the program across the files in this order:
@@ -99,15 +118,17 @@ Comparison operators produce `boolean`. `&&` and `||` short-circuit: Java evalua
 
 ## Local Type Inference with `var`
 
-`var` is not a type; it asks the compiler to infer the type of a local variable from its initializer. It is permitted only for local variables with an initializer, including loop variables and resource variables. It cannot infer a type from `null`, an untyped array initializer, a lambda expression, or a method reference. It cannot be used for fields, parameters, return types, or multiple declarations in one statement. In the example, `var message = "Java " + 21` is inferred as `String`.
+`var` is not a type; it asks the compiler to infer the type of a local variable from its initializer. It is permitted only for local variables with an initializer, including loop variables and resource variables. It cannot infer a type from `null`, an untyped array initializer, a lambda expression, or a method reference. It cannot be used for fields, parameters, return types, or multiple declarations in one statement. For example, `var message = "Java " + 21;` is inferred as `String`; `BoundaryCases.java` proves it by assigning `message` to a `String` variable.
 
 Inference is fixed at compile time. `var counter = 1` declares an `int`, not a variable that can later hold every numeric type. Choose an explicit declared type when it tells a reader something useful, particularly at an API boundary or where an initializer's type is not obvious.
 
 ## Boundary and Failure Cases
 
+Every case in this section is executed by `BoundaryCases.java`; its command and expected output are under [Run This Unit Independently](#run-this-unit-independently).
+
 Integer overflow does not throw an exception. `Integer.MAX_VALUE + 1` wraps to `Integer.MIN_VALUE`. A narrowing cast keeps only the low-order bits, so `(byte) 130` produces `-126`. Floating-point values can represent positive infinity, negative infinity, and `NaN`; `0.0 / 0.0` produces `NaN` rather than throwing.
 
-Integer division by a variable whose value is zero throws `ArithmeticException` at runtime. The constant expression `1 / 0` fails at compile time. Floating-point division by zero produces infinity or `NaN`. A `char` can participate in arithmetic and is promoted to `int`, but a `boolean` never converts to or from a number.
+Integer division by a variable whose value is zero throws `ArithmeticException` at runtime. The expression `1 / 0` behaves the same way: it compiles, because a division that cannot complete normally is not a compile-time constant, and it throws `ArithmeticException` when it runs. `javac -Xlint:all` reports the warning `[divzero]` for it, and with `-Werror` that warning stops the build; that is a compiler option at work, not a language rule. Floating-point division by zero produces infinity or `NaN`. A `char` can participate in arithmetic and is promoted to `int`, but a `boolean` never converts to or from a number.
 
 Short-circuiting creates a safety boundary. In `product.active() && requestedQuantity > 0`, the second operand is skipped when the product is inactive. Prefer `&&` and `||` for conditions; Boolean `&` and `|` always evaluate both operands.
 
@@ -138,7 +159,7 @@ This first slice uses trusted literals. `Product` does not yet reject a negative
 
 - An assignment target does not change the type of an arithmetic expression; promotion has already happened.
 - `char` is numeric for promotion rules, but a character literal is not a `String`.
-- `1 / 0` is a compile-time error for an integer constant expression, while integer division by a nonconstant zero throws `ArithmeticException` at runtime.
+- `1 / 0` is not a compile-time error. It compiles and throws `ArithmeticException` at runtime, exactly like integer division by a nonconstant zero; only `-Xlint:all -Werror` turns its `[divzero]` warning into a failed build.
 - Floating-point division by zero does not throw `ArithmeticException`; it can produce infinity or `NaN`.
 - A leading zero makes an integer literal octal; `08` does not compile because 8 is not an octal digit.
 - Underscores separate digits but cannot touch a prefix, suffix, or decimal point.
@@ -322,7 +343,7 @@ C. Numeric promotion converts the `char` value for `A`, which is 65, to `int` be
 <details>
 <summary>Show answer</summary>
 
-C and D. They produce positive infinity and `NaN`. A is a compile-time error, while B throws `ArithmeticException` at runtime.
+C and D. They produce positive infinity and `NaN`. A and B both compile and throw `ArithmeticException` at runtime.
 
 [Read more](#boundary-and-failure-cases)
 

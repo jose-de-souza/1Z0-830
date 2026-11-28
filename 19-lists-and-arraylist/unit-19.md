@@ -308,7 +308,7 @@ Capacity reserves storage; only `add` creates elements.
 
 ### Generic Invariance
 
-`List<String>` is not a subtype of `List<Object>`. If it were, a caller could add an `Integer` through the broader reference and corrupt the string list. Unit 26 develops generic bounds and wildcards in depth.
+`List<String>` is not a subtype of `List<Object>`. If it were, a caller could add an `Integer` through the broader reference and corrupt the string list. Unit 37 develops generic bounds and wildcards in depth.
 
 ### Factory Type Inference
 
