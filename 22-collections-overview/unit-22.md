@@ -1,49 +1,49 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [21 Lists and ArrayList](../21-lists-and-arraylist/unit-21.md) | Next: [23 Sets, Queues, and Ordering](../23-sets-queues-and-ordering/unit-23.md)
 
 # Collections Overview
 
+| | |
+| --- | --- |
+| Exam objective | Working with Arrays and Collections: create arrays, `List`, `Set`, `Map` and `Deque` collections, and add, remove, update, retrieve and sort their elements. This unit gives the map of the whole framework; Units 23 to 25 go into each part. |
+| Prerequisites | [Unit 21](../21-lists-and-arraylist/unit-21.md) (lists), [Unit 15](../15-object-lifecycle-nested-types-and-enums/unit-15.md) (`equals` and `hashCode`) and [Unit 17](../17-records-sealed-and-patterns/unit-17.md) (records). |
+| Study time | About 4 hours: 1.5 hours of reading, 1.5 hours for the quiz, 1 hour for the lab. |
+
 ## Goal
 
-Choose a Java collection by the behavior the domain requires: positional order, uniqueness, processing order, or key-based lookup. You will distinguish interfaces from implementations, trace collection transformations, use factory methods and snapshots, and reason about Java 21 sequenced collections and their live reversed views.
-
-The fulfillment feature represents the same workload four ways. Order lines preserve duplicates, distinct SKUs enforce uniqueness, a packing queue models work awaiting processing, and order states provide lookup by order ID. Unit 23 develops sets, queues, and ordering policies in depth; Unit 24 develops maps and generic relationships.
+After this unit you can name the four families of collections and say which interface and which class to use for a given need. You can use the methods that all collections share and say what each returns for a list and for a set. You can explain why a collection fails to find an object that is plainly in it, by looking at `equals` and `hashCode`. And you know which collections reject changes, duplicates or `null`, and with which exception.
 
 ## First Mental Model
 
-Do not begin with an implementation name. Begin with the question the program must answer:
+A collection is an object that holds other objects. The Java library sorts collections by the promise they make about their elements:
 
-| Domain question | Contract |
-| --- | --- |
-| What is at this position? | `List` |
-| Have I seen this value? | `Set` |
-| What should be processed next? | `Queue` or `Deque` |
-| What value belongs to this key? | `Map` |
+- A **list** keeps elements in positions. Duplicates are allowed.
+- A **set** holds each element at most once.
+- A **queue** hands elements out in a fixed order, usually the order of arrival. A **deque** is a queue with two ends.
+- A **map** holds pairs: each key leads to one value.
 
-A collection interface states behavior. A concrete class chooses storage, ordering details, performance characteristics, null policy, and supported operations.
+For each promise there is an interface, and for each interface there are several classes that keep the promise in different ways. Code is written against the interface; the class is chosen once, at the `new`.
 
-## Glossary
+Almost every promise rests on one question: "are these two objects the same element?" Collections do not answer it themselves. They ask the objects, through `equals` and, in the hashing classes, `hashCode`. If a class answers badly, the collection misbehaves, and the mistake is in the class and not in the collection.
+
+## Vocabulary
 
 | Term | Meaning |
 | --- | --- |
-| collection | An object that groups elements and provides operations over them. |
-| `Collection<E>` | The root interface for element groups such as lists, sets, and queues. |
-| `Map<K,V>` | A key-to-value association type outside the `Collection` hierarchy. |
-| encounter order | The order in which a collection presents elements. |
-| uniqueness | A rule preventing equal duplicate elements or keys. |
-| implementation | A concrete class that supplies an interface's behavior. |
-| invariant generic type | A type relationship where `Collection<String>` is not a subtype of `Collection<Object>`. |
-| unmodifiable | A contract that rejects mutating operations. |
-| snapshot | A separate container representing values at one moment. |
-| view | A representation connected to another container. |
-| sequenced collection | A Java 21 collection with defined first-to-last encounter order. |
-| reversed view | A live opposite-order view sharing the original storage. |
+| `Collection<E>` | The interface above `List`, `Set` and `Queue`. `Map` is not below it. |
+| `Iterable<E>` | The interface above `Collection`; anything `Iterable` can stand in an enhanced `for` loop. |
+| implementation | A class that implements one of the interfaces: `ArrayList`, `HashSet`, `ArrayDeque`, `HashMap`. |
+| hash code | The `int` from `hashCode()`, which a hashing collection uses to decide where to look for an object. |
+| encounter order | The order in which a collection hands out its elements. |
+| unmodifiable | Said of a collection whose changing methods throw `UnsupportedOperationException`. |
+| factory method | A static method that creates an object: `List.of`, `Set.of`, `Map.of`, `List.copyOf`. |
+| sequenced collection | A collection with a defined first and last element (Java 21). |
 
-## Run This Unit Independently
+## Run This Unit
 
-From this directory, compile with Java 21 and run the application:
+Open a terminal in this folder. The main example keeps one stream of incoming orders in four collections at once: `FulfillmentCollections` holds a list, a set, a queue and a map, and `FulfillmentCollectionsApplication` asks each of them a question.
 
-```text
-javac --release 21 -Xlint:all -Werror *.java
+```sh
+javac --release 21 -Xlint:all -Werror FulfillmentCollections.java FulfillmentCollectionsApplication.java
 java FulfillmentCollectionsApplication
 ```
 
@@ -60,532 +60,892 @@ Forward/reversed: [KB-21, MS-10, KB-21, CB-7]/[CB-7, KB-21, MS-10, KB-21]
 State endpoints: O-100=PACKED/O-102=ACCEPTED
 ```
 
-`FulfillmentCollections` owns the four collection representations and fulfillment transitions. `FulfillmentCollectionsApplication` builds one workload and exposes each contract.
+The [Worked Trace](#worked-trace) follows the eight lines.
 
-## Reading the Example
+## The Four Families
 
-The first three calls accept three orders:
-
-```java
-fulfillment.accept("O-100", "KB-21");
-fulfillment.accept("O-101", "MS-10");
-fulfillment.accept("O-102", "KB-21");
-```
-
-Each call updates four structures:
-
-1. The line `List` appends the SKU. It becomes `[KB-21, MS-10, KB-21]`; the duplicate is retained.
-2. The SKU `Set` adds the SKU. It contains only two distinct values because the second `KB-21` is equal to the first.
-3. The packing `Queue` offers the order ID. Its head remains `O-100`, the first accepted order.
-4. The state `Map` associates the order ID with `ACCEPTED`. Looking up `O-101` returns that state directly.
-
-`packNext()` polls the queue. It removes and returns `O-100`, then replaces that key's map value with `PACKED`. The queue becomes `[O-101, O-102]`. Updating an existing map key changes its value but does not create a second key.
-
-The service returns unmodifiable snapshots for ordinary reads. The final demonstration deliberately accesses mutable sequenced contracts:
-
-```java
-SequencedCollection<String> reversedLines = fulfillment.mutableOrderLines().reversed();
-reversedLines.addFirst("CB-7");
-```
-
-The reversed object is a live view, not a copy. Its first position corresponds to the forward collection's last position. Adding `CB-7` at the reversed front therefore appends it to the forward list.
-
-The linked map preserves insertion encounter order. Updating `O-100` to `PACKED` does not move its entry, so the forward first entry remains `O-100=PACKED`. The reversed map's first entry is the forward last entry, `O-102=ACCEPTED`.
-
-## Collection Mechanics
-
-### The Core Hierarchy
-
-A simplified hierarchy is:
+**Rule: `List`, `Set` and `Queue` extend `Collection`; `Map` does not.**
 
 ```text
-Iterable<E>
-  Collection<E>
-    SequencedCollection<E>
-      List<E>
-      Deque<E>
-    Set<E>
-      SequencedSet<E>
-    Queue<E>
+Iterable
+└── Collection
+    ├── List     ArrayList, LinkedList
+    ├── Set      HashSet, LinkedHashSet, TreeSet
+    └── Queue    ArrayDeque, LinkedList, PriorityQueue
+        └── Deque    ArrayDeque, LinkedList
 
-Map<K,V>
-  SequencedMap<K,V>
+Map              HashMap, LinkedHashMap, TreeMap
 ```
 
-The real hierarchy has additional relationships. The important boundary is that `Map` does not extend `Collection` because a map stores key-value associations rather than individual elements.
-
-All collection interfaces are generic. Primitive values use wrapper types, such as `Collection<Integer>`, because type arguments must be reference types.
-
-### Interface Versus Implementation
-
-Program variables and parameters to the least specific contract that provides the required operations:
+`CollectionFamilies.java` gives the same four arrivals, one of them twice, to one collection of each family:
 
 ```java
-List<String> lines = new ArrayList<>();
-Set<String> skus = new LinkedHashSet<>();
-Queue<String> work = new ArrayDeque<>();
-Map<String, String> states = new LinkedHashMap<>();
+for (String sku : arrivals) {
+    list.add(sku);
+    set.add(sku);
+    queue.offer(sku);
+    map.put(sku, sku.length());
+}
 ```
 
-The interface communicates intent. The implementation supplies operational details:
-
-| Implementation | Primary contract | Useful characteristic |
+| Family | What happened to the duplicate | How you get an element out |
 | --- | --- | --- |
-| `ArrayList` | `List` | Fast indexed access and append-oriented use. |
-| `HashSet` | `Set` | Hash-based uniqueness; no specified encounter order. |
-| `LinkedHashSet` | `SequencedSet` | Uniqueness with insertion encounter order. |
-| `TreeSet` | `NavigableSet` | Sorted uniqueness. |
-| `ArrayDeque` | `Deque` | Efficient queue and stack operations at both ends. |
-| `HashMap` | `Map` | Hash-based key lookup; no specified encounter order. |
-| `LinkedHashMap` | `SequencedMap` | Key lookup with insertion encounter order. |
-| `TreeMap` | `NavigableMap` | Sorted keys. |
+| list | kept: four elements | by position: `list.get(2)` |
+| set | ignored: three elements | you do not; you ask `contains` or iterate |
+| queue | kept: four elements | from the head: `peek()` looks, `poll()` takes |
+| map | the second `put` replaced the value of the same key: three pairs | by key: `map.get("CB-7")`; an absent key gives `null` |
 
-Unit 23 examines ordering and queue operation pairs. Here, focus on selecting the right family before tuning the implementation.
+A `Map` is not a `Collection` and cannot be assigned to a `Collection` variable. Its parts can: `map.keySet()` is a `Set`, and `map.values()` is a `Collection`.
 
-### Shared `Collection` Operations
-
-Lists, sets, and queues inherit operations such as:
-
-```java
-add(element)
-remove(object)
-contains(object)
-size()
-isEmpty()
-clear()
-removeIf(predicate)
+```sh
+javac --release 21 -Xlint:all -Werror CollectionFamilies.java
+java CollectionFamilies
 ```
 
-Their meaning is shaped by the subtype. A list retains duplicates and positions. A set may report `false` from `add` when an equal value already exists. A queue defines a head for processing.
-
-Bulk operations include `addAll`, `removeAll`, `retainAll`, and `containsAll`. They operate according to equality and may modify the receiver. Their boolean return generally reports whether the receiver changed.
-
-### List, Set, Queue, and Map Contracts
-
-A `List` answers positional questions and permits duplicate values.
-
-A `Set` models uniqueness according to its equality or ordering contract. It does not provide indexed access.
-
-A `Queue` models elements awaiting processing at a head. Queue implementations may use FIFO, priority, or another policy; the interface does not universally promise insertion order.
-
-A `Map` associates unique keys with values. Duplicate values are allowed. `put(key, value)` returns the previous value or `null`; `get(key)` returns the current value or `null` when no mapping is found in ordinary nullable maps.
-
-### Equality and Hashing
-
-Hash-based collections use `hashCode` to select candidates and `equals` to confirm equality. Equal objects must have equal hash codes. Mutating fields used by equality or hashing while an object is stored as a set element or map key can make lookup unreliable.
-
-Lists compare ordered contents. Sets compare membership without encounter-order significance. Maps compare key-value mappings. Two different implementations can be equal when they honor the same interface equality contract and contain equal logical content.
-
-Sorted sets and maps use comparison to determine ordering and uniqueness. Unit 23 explores the requirement that comparison be consistent with the intended equality semantics.
-
-### Generic Invariance
-
-This does not compile:
-
-```java
-List<String> strings = new ArrayList<>();
-// Collection<Object> objects = strings;
-```
-
-Generic types are invariant. If the assignment were legal, `objects.add(Integer.valueOf(7))` could corrupt a string list.
-
-Wildcards express controlled variance:
-
-```java
-Collection<? extends CharSequence> readable = strings;
-Collection<? super String> writable = new ArrayList<Object>();
-```
-
-The first safely produces `CharSequence` values but cannot accept arbitrary strings through that reference. The second can accept `String` but reads as `Object`. Unit 24 and Unit 25 develop these rules further.
-
-### Factories and Defensive Snapshots
-
-Factories such as `List.of`, `Set.of`, and `Map.of` return unmodifiable objects and reject null arguments. `Set.of` additionally rejects duplicate elements, while `Map.of` rejects duplicate keys.
-
-Copy factories create unmodifiable results:
-
-```java
-List<String> lines = List.copyOf(sourceLines);
-Set<String> skus = Set.copyOf(sourceSkus);
-Map<String, String> states = Map.copyOf(sourceStates);
-```
-
-They do not promise the source implementation's encounter order unless the destination contract documents one. They copy element or entry references, not mutable domain objects recursively.
-
-### Arrays and Collections
-
-Arrays have fixed length, indexed elements, primitive storage, covariance, and a runtime component type. Collections can change size according to their contract, use generic reference types, and are invariant.
-
-Conversion is explicit:
-
-```java
-List<String> list = new ArrayList<>(List.of(array));
-String[] arrayCopy = list.toArray(String[]::new);
-```
-
-`Arrays.asList(array)` is a fixed-size array-backed list. Unit 21 covers that specialized bridge in detail.
-
-### Java 21 Sequenced Collections
-
-Java 21 introduced common first, last, and reverse-order contracts:
-
-```java
-SequencedCollection<E>
-SequencedSet<E>
-SequencedMap<K,V>
-```
-
-`SequencedCollection` supplies `getFirst`, `getLast`, `addFirst`, `addLast`, `removeFirst`, `removeLast`, and `reversed`, subject to implementation support. An unmodifiable sequenced collection still rejects mutators.
-
-`SequencedSet` combines unique elements with encounter order. `SequencedMap` supplies `firstEntry`, `lastEntry`, `pollFirstEntry`, `pollLastEntry`, `putFirst`, `putLast`, `sequencedKeySet`, `sequencedValues`, `sequencedEntrySet`, and `reversed`.
-
-A reversed result is a live view:
+Expected output:
 
 ```text
-forward first <--------------------> forward last
-reversed last <--------------------> reversed first
+list  [KB-21, MS-10, KB-21, CB-7] 4 KB-21
+set   [KB-21, MS-10, CB-7] 3 true
+queue [KB-21, MS-10, KB-21, CB-7] KB-21 KB-21 [MS-10, KB-21, CB-7]
+map   {KB-21=5, MS-10=5, CB-7=4} 3 4 null
+3 true true false true
 ```
 
-Mutation through either side is visible through the other. Reversal changes encounter direction; it does not sort values.
+## Methods Every Collection Has
 
-## Compare Collection Families
+**Rule: the methods of `Collection` that change it return `true` exactly when the collection was changed by the call.**
 
-| Contract | Duplicates | Positional index | Primary question | Typical implementation |
+`CollectionMethods.java` runs one method on an `ArrayList` and on a `LinkedHashSet`. The method knows only that it has a `Collection<String>`:
+
+```java
+System.out.print(label + ": " + items.add("a") + " " + items.add("b") + " " + items.add("a"));
+```
+
+For the list, the third `add` returns `true`; for the set it returns `false`, because `a` is already there and nothing changed. Adding a duplicate to a set is not an error.
+
+| Method | Returns | Notes |
+| --- | --- | --- |
+| `add(e)` | whether the collection changed | Always `true` for a list. |
+| `remove(object)` | whether an element was removed | Removes one occurrence. |
+| `contains(object)` | whether an equal element exists | |
+| `size()`, `isEmpty()` | | |
+| `clear()` | nothing | |
+| `addAll(other)` | whether the collection changed | |
+| `removeAll(other)` | whether the collection changed | Removes every element that `other` contains. |
+| `retainAll(other)` | whether the collection changed | Keeps only what `other` contains. |
+| `containsAll(other)` | whether every element of `other` is present | |
+| `removeIf(condition)` | whether the collection changed | Takes a lambda (Unit 26). |
+| `iterator()` | an `Iterator` | Used by the enhanced `for` loop. |
+| `toArray()` | an `Object[]` | |
+
+`Collection` has no `get`. Access by position belongs to `List` alone.
+
+```sh
+javac --release 21 -Xlint:all -Werror CollectionMethods.java
+java CollectionMethods
+```
+
+Expected output:
+
+```text
+list: true true true [a, b, a] 3 true true false [b, a] true true true false [a, c, d] true [a, c]
+set : true true false [a, b] 2 true true false [b] true true true false [c, d] true [c]
+x y 2 true
+```
+
+Follow the list line once from left to right with the table; then explain each place where the set line differs.
+
+## Equality and Hashing
+
+**Rule: `contains`, `remove` and `indexOf` compare with `equals`; `HashSet` and `HashMap` first use `hashCode` to decide where to look, and only then `equals`.**
+
+`EqualityAndHashing.java` has four small classes with one field, `code`, and asks a list and a `HashSet` whether they contain a second object with the same code:
+
+| Class | `equals` | `hashCode` | Found in the list | Found in the `HashSet` |
 | --- | --- | --- | --- | --- |
-| `List<E>` | Yes | Yes | What is at this position? | `ArrayList` |
-| `Set<E>` | No equal elements | No | Is this value present? | `HashSet` |
-| `Queue<E>` | Usually yes | No general index | What is processed next? | `ArrayDeque` |
-| `Map<K,V>` | Unique keys; values may repeat | Key-based | What value belongs to this key? | `HashMap` |
+| `PlainSku` | from `Object`: same object only | from `Object` | no | no |
+| `EqualsOnlySku` | compares the code | from `Object` | yes | no |
+| `Sku` | compares the code | computed from the code | yes | yes |
+| `SkuRecord`, a record | generated | generated | yes | yes |
 
-| Ordering phrase | Meaning |
+The second row is the instructive one. The list walks through its elements and calls `equals` on each, so `equals` is enough. The `HashSet` computes the hash code of the object it is asked about, goes to the place where an object with that hash code would be, and finds nothing there, because the stored object has a different hash code. `equals` is never called.
+
+In the file, `EqualsOnlySku` writes out a `hashCode` that returns what `Object` would. That is only because the compiler, with `-Xlint:all`, warns about a class that overrides `equals` alone.
+
+From this follows the contract that every class must keep:
+
+- Objects that are equal by `equals` must have the same hash code.
+- Objects with the same hash code need not be equal. A `hashCode` that returns 42 for every object is legal and slow.
+- `equals` and `hashCode` should use the same fields.
+
+Strings, the wrapper classes, records and enums keep the contract. For a class of your own you write both methods, or neither.
+
+A set uses the same test to decide what a duplicate is:
+
+```java
+Set<Object> distinct = new HashSet<>();
+System.out.println(distinct.add(new Sku("MS")) + " " + distinct.add(new Sku("MS")) + " "
+        + distinct.add(new PlainSku("MS")) + " " + distinct.add(new PlainSku("MS")) + " " + distinct.size());
+```
+
+The second `Sku` is a duplicate. The second `PlainSku` is not, as far as the set can tell.
+
+```sh
+javac --release 21 -Xlint:all -Werror EqualityAndHashing.java
+java EqualityAndHashing
+```
+
+Expected output:
+
+```text
+plain:       false false
+equals only: true false
+both:        true true
+record:      true true
+true false true true 3
+```
+
+## Mutable Keys and Elements
+
+**Rule: an object in a `HashSet`, or a key in a `HashMap`, must not change in the fields that `equals` and `hashCode` use.**
+
+`MutableElements.java` has a `Sku` with a correct `equals` and `hashCode` and a field that is not final:
+
+```java
+Sku sku = new Sku("KB-21");
+Set<Sku> shelf = new HashSet<>();
+shelf.add(sku);
+sku.code = "KB-22";
+```
+
+The set stored the object at the place for the hash code of `KB-21`. The object now has the hash code of `KB-22`.
+
+```java
+System.out.println(shelf.contains(sku) + " " + shelf.contains(new Sku("KB-22")) + " "
+        + shelf.contains(new Sku("KB-21")) + " " + shelf.remove(sku));
+```
+
+All four are `false`. Asking with the new code leads to a place where nothing is stored. Asking with the old code leads to the right place, where the object no longer equals what is asked for. The object is in the set, as printing the set shows, and can neither be found nor removed. It can even be added a second time.
+
+The cure is to use objects that cannot change as elements and keys: strings, wrapper objects, records with immutable components.
+
+```sh
+javac --release 21 -Xlint:all -Werror MutableElements.java
+java MutableElements
+```
+
+Expected output:
+
+```text
+true true
+[KB-22] 1
+false false false false
+true [KB-22, KB-22] 2
+```
+
+## Unsupported Operations
+
+**Rule: `List.of`, `Set.of` and `Map.of`, and the `copyOf` methods, create unmodifiable collections that reject `null`; `Set.of` and `Map.of` also reject duplicates.**
+
+Unit 21 covered the list side. `UnsupportedOperations.java` shows the rest:
+
+| Call | Result |
 | --- | --- |
-| Encounter order | Order exposed by iteration and endpoint operations. |
-| Insertion order | Encounter order based on when entries were added. |
-| Sorted order | Order determined by natural order or a comparator. |
-| Processing order | Policy selecting the next queue element. |
-| Unspecified order | No order may be assumed from the contract. |
+| a changing method on any of them, `add`, `put`, `remove`, `clear` | `UnsupportedOperationException` |
+| `iterator.remove()` on any of them | `UnsupportedOperationException` |
+| `Set.of("a", "a")` | `IllegalArgumentException`: duplicate element |
+| `Map.of("a", 1, "a", 2)` | `IllegalArgumentException`: duplicate key |
+| `List.of("a", "a")` | fine; a list may have duplicates |
+| any of them with a `null` | `NullPointerException` |
+| `Set.copyOf(collectionWithDuplicates)` | fine; the duplicates are dropped |
 
-| Result type | Connected to source? | Mutable through result? |
+The difference between `Set.of` and `Set.copyOf` is deliberate. When you write the elements out yourself, a duplicate is taken for a mistake. When you copy a collection, dropping duplicates is the purpose.
+
+`Collections.unmodifiableCollection`, `unmodifiableSet` and `unmodifiableMap` create read-only views, like `unmodifiableList`: changes to the collection behind the view show through, while a `copyOf` is a snapshot.
+
+The iteration order of `Set.of` and `Map.of` is not specified and can differ from one run of a program to the next. The file therefore prints sizes and lookups, never such a set itself.
+
+```sh
+javac --release 21 -Xlint:all -Werror UnsupportedOperations.java
+java UnsupportedOperations
+```
+
+Expected output:
+
+```text
+2 true 2
+Set.of: add rejected
+Map.of: put rejected
+List.of: iterator.remove rejected
+Set.of: duplicate element: a
+Map.of: duplicate key: a
+2 4
+```
+
+## Order and null
+
+**Rule: the implementation decides the encounter order: insertion order, sorted order, or no order you may rely on.**
+
+| Class | Encounter order | `null` |
 | --- | --- | --- |
-| `new ArrayList<>(source)` | No structural connection | Yes |
-| `List.copyOf(source)` | No structural connection | No |
-| `subList(...)` | Yes | Usually, within view rules |
-| `reversed()` | Yes | Follows original support |
+| `ArrayList`, `LinkedList` | by position | allowed |
+| `HashSet` | not specified | one `null` element allowed |
+| `LinkedHashSet` | insertion order | one `null` element allowed |
+| `TreeSet` | sorted | `NullPointerException` |
+| `ArrayDeque` | insertion order, from the head | `NullPointerException` |
+| `HashMap` | not specified | one `null` key, `null` values allowed |
+| `LinkedHashMap` | insertion order of the keys | as `HashMap` |
+| `TreeMap` | sorted by key | `null` key: `NullPointerException`; `null` values allowed |
+| `List.of`, `Set.of`, `Map.of` | lists by position; sets and maps not specified | `NullPointerException` |
 
-## Boundary and Failure Cases
+Two reasons explain the rejections. A sorted collection has to compare every new element with the others, and `null` cannot be compared. A queue uses `null` as the answer of `poll()` and `peek()` for "empty", so it cannot allow `null` as an element.
 
-### Unsupported Operations
+`OrderAndNull.java` builds five collections from the same list and then tries to add `null` to an empty one of each kind. When a question prints a `HashSet` of several elements, look for an answer that does not depend on the order.
 
-An interface reference does not guarantee mutation. Factory-created collections reject mutators with `UnsupportedOperationException`. Views may support only operations compatible with their backing object.
-
-### Null Policies
-
-Factory collections reject null. `ArrayDeque` rejects null because queue methods use `null` as an empty sentinel. `HashMap` commonly permits a null key and null values, while sorted or concurrent implementations may not. Check the concrete contract.
-
-### Duplicate Factory Inputs
-
-`Set.of("A", "A")` throws `IllegalArgumentException`. `Map.of("A", 1, "A", 2)` also throws because keys must be unique. Collection constructors may instead collapse duplicates according to their normal insertion behavior.
-
-### Empty Endpoints
-
-Calling `getFirst` or `getLast` on an empty sequenced collection throws `NoSuchElementException`. Queue methods have exception-throwing and sentinel-returning pairs; Unit 23 compares them directly.
-
-### Absent Versus Null Map Values
-
-For maps that allow null values, `get(key) == null` cannot distinguish an absent key from a key explicitly mapped to null. Use `containsKey` when that distinction matters.
-
-### Live Views
-
-A reversed collection shares storage. It can be invalidated or affected by structural changes according to the implementation's iterator and view rules. Do not treat it as a stable snapshot.
-
-### Mutable Keys and Elements
-
-Changing state used by `equals`, `hashCode`, or comparison while an object is inside a set or used as a map key can prevent successful lookup and removal. Prefer stable value objects for keys.
-
-## Exam-Level Combinations
-
-### `Map` Is Not a `Collection`
-
-This method cannot receive a map:
-
-```java
-void printSize(Collection<?> values) { }
-Map<String, Integer> map = new HashMap<>();
-// printSize(map);
+```sh
+javac --release 21 -Xlint:all -Werror OrderAndNull.java
+java OrderAndNull
 ```
 
-Use `map.keySet()`, `map.values()`, or `map.entrySet()` when a collection view is required.
+Expected output:
 
-### Return Values Reveal Prior State
-
-```java
-Set<String> skus = new HashSet<>();
-boolean first = skus.add("A");  // true
-boolean again = skus.add("A");  // false
-
-Map<String, Integer> counts = new HashMap<>();
-Integer absent = counts.put("A", 1);   // null
-Integer prior = counts.put("A", 2);    // 1
+```text
+ArrayList     [MS-10, KB-21, CB-7, KB-21]
+LinkedHashSet [MS-10, KB-21, CB-7]
+TreeSet       [CB-7, KB-21, MS-10]
+ArrayDeque    [MS-10, KB-21, CB-7, KB-21]
+HashSet       3 elements, order not specified
+ArrayList     null accepted
+HashSet       null accepted
+LinkedHashSet null accepted
+TreeSet       null rejected
+ArrayDeque    null rejected
+HashMap       1 null 2
+TreeMap       null key rejected
 ```
 
-A set's `add` reports whether membership changed. A map's `put` returns the previous mapped value.
+## Sequenced Collections
 
-### Collection Removal Is by Value
+*Since Java 21.*
 
-At the `Collection<E>` level, `remove(Object)` removes one equal element. The indexed `remove(int)` overload belongs to `List`. Calling through a `Collection<Integer>` reference therefore removes by value, not index.
+**Rule: every collection with a defined encounter order implements `SequencedCollection`, which adds methods for the first and the last element and a reversed view.**
 
-### Reversed View Endpoint Mapping
+| Interface | Implemented by | Methods |
+| --- | --- | --- |
+| `SequencedCollection` | `List`, `Deque`, `LinkedHashSet`, `TreeSet` | `getFirst`, `getLast`, `addFirst`, `addLast`, `removeFirst`, `removeLast`, `reversed` |
+| `SequencedSet` | `LinkedHashSet`, `TreeSet` | the same; `reversed` returns a `SequencedSet` |
+| `SequencedMap` | `LinkedHashMap`, `TreeMap` | `firstEntry`, `lastEntry`, `pollFirstEntry`, `pollLastEntry`, `putFirst`, `putLast`, `reversed` |
 
-If forward order is `[A, B, C]`, reversed order is `[C, B, A]`. Adding `X` at the reversed front produces forward `[A, B, C, X]`. Removing the reversed last removes forward `A`.
+`HashSet` and `HashMap` have no defined order and are not sequenced.
 
-### Map View Mutation
-
-`keySet`, `values`, and `entrySet` are backed views. Removing through supported view operations removes map entries. Adding a key directly through `keySet` is unsupported because no value is available for the new mapping.
-
-### Equality Across Implementations
-
-```java
-new ArrayList<>(List.of("A", "B"))
-        .equals(new LinkedList<>(List.of("A", "B"))) // true
-```
-
-List equality depends on ordered contents, not concrete classes. Similarly, set equality ignores encounter order and map equality compares mappings.
-
-### `var` Preserves the Initializer Type
+`SequencedTypes.java`:
 
 ```java
-var values = new HashSet<String>();
+SequencedSet<String> set = new LinkedHashSet<>(List.of("a", "b", "c"));
+set.addFirst("c");
+set.addLast("a");
+System.out.println(set + " " + set.reversed());
 ```
 
-The variable's static type is `HashSet<String>`, not merely `Set<String>`. Use an explicit interface type when the abstraction boundary matters.
+In a `LinkedHashSet`, `addFirst` and `addLast` with an element that is already present move it to that end. The plain `add` leaves an existing element where it is.
 
-## Practical Design Tradeoffs
+`reversed()` is a view, not a copy:
 
-The fulfillment service keeps four structures because each answers a different operational question. Forcing one structure to answer all four would make intent obscure or operations inefficient.
+```java
+SequencedCollection<String> reversed = list.reversed();
+reversed.addFirst("z");
+System.out.println(list + " " + reversed);
+```
 
-The same event updates multiple in-memory representations. Real systems must consider consistency: if one update fails midway, views can disagree. Encapsulating updates in one service method narrows that risk; persistent systems need an explicit transactional or event-driven consistency design.
+The first position of the reversed view is the last position of the list, so `z` arrives at the end of `list`.
 
-Choose ordered implementations only when order is a requirement. `LinkedHashSet` and `LinkedHashMap` spend additional memory maintaining links. `TreeSet` and `TreeMap` pay comparison costs to maintain sorted order. `HashSet` and `HashMap` are appropriate when no encounter order is promised.
+The `get` and `remove` methods throw `NoSuchElementException` on an empty collection; `firstEntry` and `pollFirstEntry` of a map return `null`. A sorted collection keeps its own order, so `addFirst`, `addLast`, `putFirst` and `putLast` throw `UnsupportedOperationException` on `TreeSet` and `TreeMap`.
 
-Return snapshots when callers need stable observation and should not mutate internal state. Return live views only when shared mutation is intentional and documented. The service's ordinary accessors use copy factories; its mutable sequenced accessors exist only to demonstrate view behavior and would usually be avoided in a production boundary.
+```sh
+javac --release 21 -Xlint:all -Werror SequencedTypes.java
+java SequencedTypes
+```
 
-Program to interfaces, but still understand the implementation contract. Performance, null support, encounter order, thread safety, and optional operations come from the concrete object.
+Expected output:
+
+```text
+[a, b, c, d] a d [d, c, b, a]
+a d [b, c]
+[c, b, a] [a, b, c]
+[b, c, z] [z, c, b]
+{CB-7=5, KB-21=8, MS-10=3} CB-7=5 MS-10=3 CB-7=5 {KB-21=8, MS-10=3}
+a [c, b, a]
+a sorted set decides the position itself
+```
 
 ## Exam Traps
 
-- `Map` does not extend `Collection`.
-- Generic collections use reference types, so primitives require wrappers.
-- Generic types are invariant: `List<String>` is not `List<Object>`.
-- `List` preserves positions and duplicates.
-- `Set.add` returns `false` when equal membership already exists.
-- Queue encounter order depends on the implementation and policy.
-- Map keys are unique; values may repeat.
-- `Map.put` returns the previous value, not the new value.
-- `Map.get` alone may not distinguish absent from mapped-to-null.
-- Hash-based encounter order is unspecified.
-- Insertion order and sorted order are different concepts.
-- Factory collections are unmodifiable and reject null.
-- `Set.of` rejects duplicate elements; `Map.of` rejects duplicate keys.
-- A reversed sequenced result is a live view, not a sorted copy.
-- Updating a `LinkedHashMap` value does not normally move its insertion position.
-- Empty sequenced endpoints throw `NoSuchElementException`.
-- Mutable hash keys can become unreachable by ordinary lookup.
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: a duplicate in `Set.of`.**
+
+```java
+String again = "KB-21";
+Set<String> skus = Set.of("KB-21", "MS-10", again);
+```
+
+Compiles, and throws `IllegalArgumentException`. Fix: `Set.copyOf(List.of(...))`, or a `HashSet`, both of which drop the duplicate quietly.
+
+**Trap 2: a class without `equals` in a list.**
+
+```java
+List<Sku> shelf = new ArrayList<>();
+shelf.add(new Sku("KB-21"));
+System.out.println(shelf.contains(new Sku("KB-21")) + " " + shelf.indexOf(new Sku("KB-21")));
+```
+
+Prints `false -1`: `Sku` is a plain class and inherits the `equals` of `Object`. Fix: a record, or `equals` and `hashCode` written by hand.
+
+**Trap 3: `equals` without `hashCode` in a `HashSet`.**
+
+```java
+Set<Sku> shelf = new HashSet<>();
+shelf.add(new Sku("KB-21"));
+shelf.add(new Sku("KB-21"));
+System.out.println(shelf.size() + " " + shelf.contains(new Sku("KB-21")));
+```
+
+Prints `2 false`, although `Sku` has a correct `equals`. Fix: add `hashCode`.
+
+**Trap 4: changing an element that is in a `HashSet`.**
+
+```java
+List<String> basket = new ArrayList<>(List.of("KB-21"));
+Set<List<String>> baskets = new HashSet<>();
+baskets.add(basket);
+basket.add("MS-10");
+System.out.println(baskets.contains(basket) + " " + baskets.size());
+```
+
+Prints `false 1`. The hash code of a list is computed from its elements, so adding to the list changed it. Fix: store an unmodifiable copy.
+
+**Trap 5: a map as a `Collection`.**
+
+```java
+Collection<String> stock = new HashMap<String, Integer>();
+```
+
+```text
+error: incompatible types: HashMap<String,Integer> cannot be converted to Collection<String>
+```
+
+Fix: a `Map` variable; `keySet()` or `values()` when a collection is needed.
+
+**Trap 6: `null` in a `TreeSet`.**
+
+```java
+Set<String> skus = new TreeSet<>();
+skus.add("KB-21");
+skus.add(null);
+```
+
+Throws `NullPointerException`. Fix: a `HashSet` or `LinkedHashSet`, if `null` must be stored.
+
+**Trap 7: `get` on a set.**
+
+```java
+Set<String> skus = new LinkedHashSet<>(Set.of("KB-21"));
+System.out.println(skus.get(0));
+```
+
+```text
+error: cannot find symbol
+  symbol:   method get(int)
+```
+
+A set has no positions. Fix: iterate; or, for a sequenced set, declare the variable as `LinkedHashSet` or `SequencedSet` and call `getFirst()`.
+
+**Trap 8: `iterator.remove()` on an unmodifiable list.**
+
+```java
+List<String> skus = List.of("KB-21", "MS-10");
+Iterator<String> iterator = skus.iterator();
+System.out.println(iterator.next());
+iterator.remove();
+```
+
+Prints `KB-21`, then throws `UnsupportedOperationException`. Reading through the iterator is fine; removing is a change. Fix: copy into an `ArrayList`.
+
+## Worked Trace
+
+`FulfillmentCollections` has four fields, one of each family:
+
+```java
+private final List<String> orderLines = new ArrayList<>();
+private final Set<String> distinctSkus = new LinkedHashSet<>();
+private final Queue<String> packingQueue = new ArrayDeque<>();
+private final SequencedMap<String, String> orderStates = new LinkedHashMap<>();
+```
+
+`accept(orderId, sku)` writes to all four. `main` accepts `O-100` with `KB-21`, `O-101` with `MS-10` and `O-102` with `KB-21`.
+
+| Line of output | Collection | Why |
+| --- | --- | --- |
+| `Lines: [KB-21, MS-10, KB-21]` | list | Keeps duplicates and order. |
+| `Distinct SKUs: 2` | set | The second `KB-21` changed nothing. |
+| `Queue: [O-100, O-101, O-102]` | queue | Order of arrival. |
+| `State O-101: ACCEPTED` | map | Lookup by key. |
+| `Packed: O-100` | queue, map | `poll()` takes the head; `put` with an existing key replaces its value by `PACKED`. |
+| `Queue after pack: [O-101, O-102]` | queue | The head is gone. |
+| `Forward/reversed: [KB-21, MS-10, KB-21, CB-7]/[CB-7, KB-21, MS-10, KB-21]` | list | `addFirst` on the reversed view appends to the list itself. |
+| `State endpoints: O-100=PACKED/O-102=ACCEPTED` | map | `firstEntry()` of the map, and `firstEntry()` of its reversed view, which is the last entry. Replacing the value of `O-100` did not move it. |
+
+The getters `orderLines()`, `distinctSkus()`, `queuedOrders()` and `orderStates()` return `copyOf` snapshots, so a caller cannot change the fields through them. The two methods whose names start with `mutable` hand out the real objects, and the last two lines of the output use them to show that a reversed view writes through.
 
 ## Quiz
 
-1. Which interface directly models a unique group of SKU values?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-    - [ ] A. `List<String>`
-    - [ ] B. `Set<String>`
-    - [ ] C. `Queue<String>`
-    - [ ] D. `Map<String, String>`
-
-<details>
-<summary>Show answer</summary>
-
-B. A set rejects equal duplicate elements and models membership.
-
-[Read more](#list-set-queue-and-map-contracts)
-
-</details>
-
-2. Which statement about `Map` is true?
-
-    - [ ] A. It extends `Collection`.
-    - [ ] B. It requires every value to be unique.
-    - [ ] C. It associates unique keys with values.
-    - [ ] D. It always preserves insertion order.
-
-<details>
-<summary>Show answer</summary>
-
-C. Map keys are unique; values may repeat, and ordering depends on implementation.
-
-[Read more](#list-set-queue-and-map-contracts)
-
-</details>
-
-3. What does the second call return?
+1. What does this code print? (Objective: Working with Arrays and Collections)
 
 ```java
-Set<String> skus = new HashSet<>();
-skus.add("KB-21");
-boolean result = skus.add("KB-21");
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.TreeSet;
+
+public class Q01 {
+    public static void main(String[] args) {
+        List<Collection<String>> all = List.of(new ArrayList<>(), new LinkedHashSet<>(), new TreeSet<>(),
+                new ArrayDeque<>());
+        for (Collection<String> collection : all) {
+            for (String item : new String[] {"c", "a", "c", "b"}) {
+                collection.add(item);
+            }
+            System.out.print(collection + " ");
+        }
+        System.out.println();
+    }
+}
 ```
 
-    - [ ] A. `true`
-    - [ ] B. `false`
-    - [ ] C. `null`
-    - [ ] D. It throws `IllegalArgumentException`.
+- [ ] A. `[c, a, c, b] [c, a, b] [a, b, c] [c, a, c, b]`
+- [ ] B. `[c, a, c, b] [a, b, c] [a, b, c] [c, a, c, b]`
+- [ ] C. `[c, a, c, b] [c, a, b] [a, b, c] [c, a, b]`
+- [ ] D. `[c, a, c, b] [a, c, b] [a, b, c] [b, c, a, c]`
+- [ ] E. `[a, b, c, c] [c, a, b] [a, b, c] [c, a, c, b]`
 
-<details>
-<summary>Show answer</summary>
+<details><summary>Show answer</summary>
 
-B. Equal membership already exists, so the set does not change.
+A. The list keeps everything in order. The `LinkedHashSet` drops the second `c` and keeps insertion order, with `c` at its first position. The `TreeSet` drops the duplicate and sorts. The `ArrayDeque` is no set: it keeps the duplicate, in order of arrival. B sorts the `LinkedHashSet`. C takes the duplicate out of the deque. D moves the repeated element and reverses the deque. E sorts the list.
 
-[Read more](#return-values-reveal-prior-state)
-
+[Read more](#order-and-null)
 </details>
 
-4. What does `states.put("O-1", "PACKED")` return when `O-1` was mapped to `ACCEPTED`?
+<br>
 
-    - [ ] A. `PACKED`
-    - [ ] B. `ACCEPTED`
-    - [ ] C. `true`
-    - [ ] D. `null`
+2. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 
-B. `put` returns the previous value while installing the new value.
+public class Q02 {
+    static String run(Collection<Integer> numbers) {
+        String result = "" + numbers.add(7) + numbers.add(7) + numbers.remove(7) + numbers.remove(8);
+        return result + numbers.size();
+    }
 
-[Read more](#return-values-reveal-prior-state)
+    public static void main(String[] args) {
+        System.out.println(run(new ArrayList<>()));
+        System.out.println(run(new HashSet<>()));
+    }
+}
+```
 
+- [ ] A. `truetruetruefalse1`, then `truefalsetruefalse0`
+- [ ] B. `truetruetruefalse1`, then `truetruetruefalse1`
+- [ ] C. `truetruetruefalse1`, then `truefalsetruefalse1`
+- [ ] D. `truetruetruetrue0`, then `truefalsetruefalse0`
+- [ ] E. An `IndexOutOfBoundsException`
+
+<details><summary>Show answer</summary>
+
+A. In the list, both `add` calls change it; `remove(7)` removes one 7, and `remove(8)` finds nothing: one element is left. In the set, the second `add` changes nothing and returns `false`; after the `remove` the set is empty. B treats the set like a list. C forgets that the set held only one 7. D lets `remove` of an absent value return `true`. E would be right for a variable of type `List`, where `remove(7)` would select the index version. Here the variable is a `Collection`, which has only `remove(Object)`, so the 7 is boxed.
+
+[Read more](#methods-every-collection-has)
 </details>
 
-5. Choose two. Which factory calls throw for the shown input?
+<br>
 
-    - [ ] A. `List.of("A", "A")`
-    - [ ] B. `Set.of("A", "A")`
-    - [ ] C. `List.of("A", null)`
-    - [ ] D. `new ArrayList<>(List.of("A"))`
+3. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
-B and C. Set factories reject duplicate elements, and all shown immutable factories reject null.
+public class Q03 {
+    static class Tag {
+        final String name;
 
-[Read more](#duplicate-factory-inputs)
+        Tag(String name) {
+            this.name = name;
+        }
 
+        @Override
+        public int hashCode() {
+            return 42;
+        }
+    }
+
+    record Label(String name) {
+    }
+
+    public static void main(String[] args) {
+        List<Object> list = new ArrayList<>(List.of(new Tag("x"), new Label("x")));
+        Set<Object> set = new HashSet<>(list);
+        set.add(new Tag("x"));
+        set.add(new Label("x"));
+        System.out.println(list.contains(new Tag("x")) + " " + set.contains(new Tag("x")) + " "
+                + list.contains(new Label("x")) + " " + set.contains(new Label("x")) + " " + set.size());
+    }
+}
+```
+
+- [ ] A. `false false true true 3`
+- [ ] B. `true true true true 2`
+- [ ] C. `false true true true 2`
+- [ ] D. `false false true true 4`
+- [ ] E. `false false false false 4`
+
+<details><summary>Show answer</summary>
+
+A. `Tag` overrides `hashCode` only. Its `equals` is the one from `Object`, so no second `Tag` is ever equal to the first, in the list or in the set; the same hash code only sends them to the same place, where `equals` then says no. A record has both methods. The set ends with two different `Tag` objects and one `Label`. B and C take an equal hash code for equality. D counts the second `Label` as new. E forgets what a record generates.
+
+[Read more](#equality-and-hashing)
 </details>
 
-6. Why does `Collection<Object> values = new ArrayList<String>();` fail to compile?
+<br>
 
-    - [ ] A. `ArrayList` cannot implement `Collection`.
-    - [ ] B. Generic collection types are invariant.
-    - [ ] C. `String` is not an `Object`.
-    - [ ] D. Collections cannot contain strings.
+4. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
-B. Allowing that assignment would permit non-string values to enter a string list.
+public class Q04 {
+    static class Box {
+        int weight;
 
-[Read more](#generic-invariance)
+        Box(int weight) {
+            this.weight = weight;
+        }
 
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Box box && weight == box.weight;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(weight);
+        }
+    }
+
+    public static void main(String[] args) {
+        Box box = new Box(5);
+        Set<Box> boxes = new HashSet<>();
+        boxes.add(box);
+        box.weight = 9;
+        boolean first = boxes.contains(box);
+        boolean second = boxes.contains(new Box(5));
+        box.weight = 5;
+        System.out.println(first + " " + second + " " + boxes.contains(box) + " " + boxes.add(new Box(5)) + " "
+                + boxes.size());
+    }
+}
+```
+
+- [ ] A. `false false true false 1`
+- [ ] B. `true false true false 1`
+- [ ] C. `false true true false 1`
+- [ ] D. `false false true true 2`
+- [ ] E. `false false false true 2`
+
+<details><summary>Show answer</summary>
+
+A. The box is stored at the place for weight 5. While its weight is 9, a search for it looks at the place for 9 and finds nothing; a search for a box of weight 5 looks at the right place and finds an object that does not equal it. When the weight is 5 again, everything fits once more: the box is found, and another box of weight 5 is a duplicate. B thinks the set tracks the object. C thinks the set remembers the old state. D and E do not see that the mutation was undone.
+
+[Read more](#mutable-keys-and-elements)
 </details>
 
-7. A sequenced collection has forward order `[A, B, C]`. What is its reversed view?
+<br>
 
-    - [ ] A. `[A, B, C]`
-    - [ ] B. `[C, B, A]`
-    - [ ] C. A sorted copy
-    - [ ] D. An unmodifiable set
+5. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-B. `reversed()` exposes the same elements in opposite encounter order.
+public class Q05 {
+    public static void main(String[] args) {
+        String a = "a";
+        String none = null;
+        List<String> withNull = new ArrayList<>(Arrays.asList("x", none));
+        for (int attempt = 1; attempt <= 6; attempt++) {
+            try {
+                Object made = switch (attempt) {
+                    case 1 -> Set.of("a", "b", a);
+                    case 2 -> List.of("a", "b", a);
+                    case 3 -> Set.copyOf(List.of("a", "b", a));
+                    case 4 -> Map.of("k", 1, "k", 2);
+                    case 5 -> List.copyOf(withNull);
+                    default -> Arrays.asList("a", none);
+                };
+                System.out.print(attempt + ":ok ");
+            } catch (IllegalArgumentException problem) {
+                System.out.print(attempt + ":IAE ");
+            } catch (NullPointerException problem) {
+                System.out.print(attempt + ":NPE ");
+            }
+        }
+        System.out.println();
+    }
+}
+```
 
-[Read more](#java-21-sequenced-collections)
+- [ ] A. `1:IAE 2:ok 3:ok 4:IAE 5:NPE 6:ok`
+- [ ] B. `1:IAE 2:IAE 3:IAE 4:IAE 5:NPE 6:NPE`
+- [ ] C. `1:ok 2:ok 3:ok 4:ok 5:NPE 6:ok`
+- [ ] D. `1:IAE 2:ok 3:IAE 4:IAE 5:ok 6:ok`
+- [ ] E. `1:IAE 2:ok 3:ok 4:IAE 5:NPE 6:NPE`
 
+<details><summary>Show answer</summary>
+
+A. `Set.of` rejects a duplicate element and `Map.of` a duplicate key, each with `IllegalArgumentException`. `List.of` accepts duplicates. `Set.copyOf` drops them. `List.copyOf` rejects a `null` in its source. `Arrays.asList` accepts `null`. B forbids duplicates in lists and `null` everywhere. C thinks sets and maps drop duplicates in every case. D mixes up `of` and `copyOf`. E forbids `null` in `Arrays.asList`.
+
+[Read more](#unsupported-operations)
 </details>
 
-8. What happens to forward `[A, B, C]` after `reversed.addFirst("X")` on its mutable reversed view?
+<br>
 
-    - [ ] A. `[X, A, B, C]`
-    - [ ] B. `[A, B, C, X]`
-    - [ ] C. `[A, B, C]`
-    - [ ] D. `[C, B, A, X]`
+6. Choose three. Which lines do not compile? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Queue;
+import java.util.SequencedCollection;
+import java.util.Set;
+import java.util.TreeSet;
 
-B. The reversed front corresponds to the forward end, and the view shares storage.
+public class Q06 {
+    public static void main(String[] args) {
+        Collection<String> a = new ArrayList<>();
+        Collection<String> b = new HashMap<String, String>();
+        List<String> c = new HashSet<String>();
+        Set<String> d = new TreeSet<>();
+        Queue<String> e = new ArrayDeque<>();
+        Iterable<String> f = new HashSet<>();
+        SequencedCollection<String> g = new HashSet<String>();
+        SequencedCollection<String> h = new TreeSet<>();
+        System.out.println("" + a + b + c + d + e + f + g + h);
+    }
+}
+```
 
-[Read more](#reversed-view-endpoint-mapping)
+- [ ] A. `Collection<String> b = new HashMap<String, String>();`
+- [ ] B. `List<String> c = new HashSet<String>();`
+- [ ] C. `Queue<String> e = new ArrayDeque<>();`
+- [ ] D. `Iterable<String> f = new HashSet<>();`
+- [ ] E. `SequencedCollection<String> g = new HashSet<String>();`
+- [ ] F. `SequencedCollection<String> h = new TreeSet<>();`
 
+<details><summary>Show answer</summary>
+
+A, B and E. A map is not a collection. A set is not a list. A `HashSet` has no defined order and is not sequenced. C compiles: `ArrayDeque` implements `Deque`, which extends `Queue`. D compiles: every collection is `Iterable`. F compiles: a `TreeSet` has a first and a last element.
+
+[Read more](#the-four-families)
 </details>
 
-9. Which operation distinguishes a missing key from a key explicitly mapped to null in a nullable map?
+<br>
 
-    - [ ] A. `map.size()`
-    - [ ] B. `map.get(key) == null`
-    - [ ] C. `map.containsKey(key)`
-    - [ ] D. `map.values().isEmpty()`
+7. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.TreeSet;
 
-C. `containsKey` reports whether the mapping exists independently of its value.
+public class Q07 {
+    public static void main(String[] args) {
+        Collection<Integer> stock = new TreeSet<>(List.of(5, 1, 3));
+        Collection<Integer> order = new ArrayList<>(List.of(3, 3, 4));
+        System.out.print(stock.addAll(order) + " " + stock + " ");
+        System.out.print(order.removeAll(List.of(3)) + " " + order + " ");
+        System.out.print(stock.containsAll(order) + " " + stock.retainAll(List.of(1, 4, 9)) + " " + stock + " ");
+        System.out.println(stock.addAll(List.of(1, 4)));
+    }
+}
+```
 
-[Read more](#absent-versus-null-map-values)
+- [ ] A. `true [1, 3, 4, 5] true [4] true true [1, 4] false`
+- [ ] B. `true [1, 3, 3, 4, 5] true [4] true true [1, 4] false`
+- [ ] C. `true [1, 3, 4, 5] true [3, 4] false true [1, 4] false`
+- [ ] D. `true [5, 1, 3, 4] true [4] true true [1, 4] true`
+- [ ] E. `true [1, 3, 4, 5] true [4] true false [1, 4, 9] true`
 
+<details><summary>Show answer</summary>
+
+A. `addAll` adds only the 4 to the sorted set, which is a change. `removeAll(List.of(3))` removes both 3s from the list. The set contains the remaining 4. `retainAll` removes 3 and 5; it never adds, so no 9 appears. The last `addAll` changes nothing and returns `false`. B keeps duplicates in a set. C removes one occurrence only. D keeps insertion order in a `TreeSet`. E lets `retainAll` add.
+
+[Read more](#methods-every-collection-has)
 </details>
 
-10. Which declaration best communicates FIFO work awaiting processing without requiring implementation-specific methods?
+<br>
 
-    - [ ] A. `ArrayDeque<String> work = new ArrayDeque<>();`
-    - [ ] B. `Queue<String> work = new ArrayDeque<>();`
-    - [ ] C. `List<Object> work = new ArrayList<String>();`
-    - [ ] D. `Map<String, String> work = new HashMap<>();`
+8. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.SequencedSet;
 
-B. `Queue` states the processing contract, while `ArrayDeque` supplies an efficient implementation.
+public class Q08 {
+    public static void main(String[] args) {
+        SequencedSet<String> set = new LinkedHashSet<>(List.of("a", "b", "c", "d"));
+        set.addLast("b");
+        set.add("a");
+        SequencedSet<String> back = set.reversed();
+        back.addFirst("e");
+        System.out.println(set + " " + back.getFirst() + set.getFirst() + " " + set.removeLast() + back.removeLast());
+    }
+}
+```
 
-[Read more](#interface-versus-implementation)
+- [ ] A. `[a, c, d, b, e] ea ea`
+- [ ] B. `[a, b, c, d, e] ea ea`
+- [ ] C. `[e, a, c, d, b] ee ba`
+- [ ] D. `[c, d, b, a, e] ec ec`
+- [ ] E. An `UnsupportedOperationException`
 
+<details><summary>Show answer</summary>
+
+A. `addLast("b")` moves the existing `b` to the end: `[a, c, d, b]`. The plain `add("a")` leaves `a` where it is. `addFirst` on the reversed view adds at the end of the set itself. The view's first element is `e`, the set's is `a`. `set.removeLast()` takes `e`; the view's last element is the set's first, `a`. B leaves `b` in place. C adds `e` at the front of the set. D lets `add` move `a`. E would be right for a `TreeSet`.
+
+[Read more](#sequenced-collections)
 </details>
 
-## Debugging
+<br>
 
-When collection behavior surprises you, identify four facts: the interface type, concrete implementation, creation method, and whether the value is an independent object or a view.
+9. What does this code print? (Objective: Working with Arrays and Collections)
 
-For unexpected order, distinguish insertion, sorted, processing, and unspecified order. Never infer a `HashSet` or `HashMap` iteration order from one run.
+```java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.TreeSet;
 
-For missing set elements or map keys, verify `equals` and `hashCode`, then check whether fields used by them changed after insertion. For sorted structures, also verify the comparison policy.
+public class Q09 {
+    public static void main(String[] args) {
+        List<Collection<String>> all = List.of(new ArrayList<>(), new HashSet<>(), new LinkedHashSet<>(),
+                new TreeSet<>(), new ArrayDeque<>());
+        int attempt = 0;
+        for (Collection<String> collection : all) {
+            attempt++;
+            try {
+                collection.add(null);
+                collection.add(null);
+                System.out.print(attempt + ":" + collection.size() + " ");
+            } catch (NullPointerException problem) {
+                System.out.print(attempt + ":NPE ");
+            }
+        }
+        System.out.println();
+    }
+}
+```
 
-For `UnsupportedOperationException`, inspect whether the object came from `List.of`, `Set.of`, `Map.of`, a copy factory, or a restricted view.
+- [ ] A. `1:2 2:1 3:1 4:NPE 5:NPE`
+- [ ] B. `1:2 2:2 3:2 4:NPE 5:NPE`
+- [ ] C. `1:2 2:1 3:1 4:1 5:2`
+- [ ] D. `1:2 2:NPE 3:NPE 4:NPE 5:NPE`
+- [ ] E. `1:2 2:1 3:1 4:NPE 5:2`
 
-For changes appearing in two variables, check for backed views such as `reversed`, `subList`, `keySet`, `values`, and `entrySet`. Make an explicit copy when a snapshot is required.
+<details><summary>Show answer</summary>
 
-For map lookups returning null, call `containsKey` before concluding that no mapping exists when the implementation permits null values.
+A. A list accepts `null` twice. `HashSet` and `LinkedHashSet` accept one `null`; the second is a duplicate. `TreeSet` cannot compare `null`, and `ArrayDeque` reserves `null` for "empty": both throw. B forgets that `null` is an element like any other in a set. C lets every collection accept `null`. D forbids `null` in all sets. E allows it in a deque.
+
+[Read more](#order-and-null)
+</details>
+
+<br>
+
+10. What does this code print? (Objective: Working with Arrays and Collections)
+
+```java
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+public class Q10 {
+    public static void main(String[] args) {
+        List<Integer> list = List.of(1, 2, 3);
+        Set<Integer> hashed = Set.of(3, 2, 1);
+        Set<Integer> sorted = new TreeSet<>(list);
+        Set<Integer> linked = new LinkedHashSet<>(List.of(2, 3, 1));
+        System.out.println(hashed.equals(sorted) + " " + sorted.equals(linked) + " " + list.equals(sorted) + " "
+                + list.equals(new ArrayList<>(sorted)) + " " + list.equals(new ArrayList<>(linked)) + " "
+                + (hashed.hashCode() == linked.hashCode()));
+    }
+}
+```
+
+- [ ] A. `true true false true false true`
+- [ ] B. `false false false true false false`
+- [ ] C. `true true true true true true`
+- [ ] D. `true false false true false true`
+- [ ] E. `true true false true true true`
+
+<details><summary>Show answer</summary>
+
+A. Two sets are equal when they contain the same elements; neither the class nor the order matters. A list is never equal to a set. Two lists are equal when the elements agree position by position: a list built from the sorted set is `[1, 2, 3]`, and one built from the linked set is `[2, 3, 1]`. Equal sets have equal hash codes. B requires the same class. C ignores the difference between list and set, and the order in lists. D lets the order matter for sets. E ignores the order in lists.
+
+[Read more](#the-four-families)
+</details>
 
 ## Practice Lab
 
-Extend the fulfillment feature with a dispatch dashboard that maintains the same orders in purpose-specific structures.
+Write `PackingBoard.java` in a folder of your own: one class with a `main` method, a nested record and four fields.
 
-1. Use a `List<String>` for the complete event history, including duplicate order IDs.
-2. Use a `Set<String>` for unique carrier codes.
-3. Use a `Queue<String>` for orders waiting to dispatch.
-4. Use a `Map<String, String>` for the latest carrier assigned to each order.
-5. Print and explain each mutating method's return value for one duplicate set add and one replaced map value.
-6. Expose unmodifiable snapshots for ordinary callers.
-7. Use a sequenced implementation for one structure and demonstrate first, last, and reversed encounter order.
-8. Mutate through the reversed view and predict the forward result before running it.
-9. Demonstrate the absent-versus-null map distinction with `containsKey` if your chosen map permits null.
-10. Include one rejected factory input involving a duplicate key, duplicate set element, or null.
+1. The record `Line` has the components `orderId` and `sku`.
+2. The fields are a list of lines, a set of distinct product codes that keeps insertion order, a queue of order ids that wait for packing, and a map from order id to state that keeps insertion order. Declare each with its interface.
+3. `boolean accept(String orderId, String sku)` returns `false` and changes nothing if exactly this line is already in the list. Otherwise it adds the line and the product code; if the order id is new, it also puts the id into the queue and sets its state to `ACCEPTED`. Use `contains` and `containsKey`.
+4. `String packNext()` takes the next order id from the queue, sets its state to `PACKED` and returns the id. On an empty queue it returns `null`.
+5. `List<Line> lines()` returns a snapshot that cannot be changed.
+6. In `main`, accept `O-1` with `KB-21`, `O-1` with `MS-10`, `O-2` with `KB-21`, and `O-1` with `KB-21` again. Print the four results on one line.
+7. Print the number of lines, the set and the queue.
+8. Pack once and print the id, the map and the queue. Then pack twice more and print both ids and the map.
+9. Take a snapshot, accept `O-3` with `CB-7`, and print the size of the snapshot, the size of a new snapshot, and whether the old one contains a new `Line` object for `O-2` and `KB-21`. Then try to clear the snapshot.
+10. Write down the six lines you expect before you run it with `java PackingBoard.java`. Then turn `Line` into a plain class with two fields and no methods, and explain each line of the output that changes.
 
-Write the expected state of all four structures after each dispatch event. Compile after each focused change and compare actual output with the prediction.
+Try it before you open the model solution in [`solution/PackingBoard.java`](solution/PackingBoard.java). The expected output is written in the comment at the top of that file.
+
+## What Next
+
+[Unit 23](../23-sets-queues-and-ordering/unit-23.md) goes into sets and queues, and into the two ways of telling Java in which order objects belong: `Comparable` and `Comparator`.
