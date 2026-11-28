@@ -1,39 +1,49 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [14 Abstract Classes and Interfaces](../14-abstract-classes-and-interfaces/unit-14.md) | Next: [16 Casting and instanceof](../16-casting-and-instanceof/unit-16.md)
 
-# Object Lifecycle, Nested Types, Enums, and Object Contracts
+# Object Lifecycle, Nested Types, and Enums
+
+| | |
+| --- | --- |
+| Exam objective | Using Object-Oriented Concepts in Java: declare and instantiate objects, including nested class objects, and explain the object life-cycle, including garbage collection; override the methods of `Object`; create and use enums with fields, methods and constructors. |
+| Prerequisites | [Unit 10](../10-static-members-and-initialization/unit-10.md) (static and instance, initialisation), [Unit 11](../11-classes-and-constructors/unit-11.md) (references) and [Unit 13](../13-inheritance-and-polymorphism/unit-13.md) (overriding). |
+| Study time | About 6 hours: 2.5 hours of reading, 1.5 hours for the quiz, 2 hours for the lab. |
 
 ## Goal
 
-Trace object creation and reachability, choose the right nested-type form, give enum constants state-specific behavior, and implement `equals`, `hashCode`, and `toString` as one coherent domain contract.
+This unit collects four topics about objects that the exam treats separately. After it you can override `toString`, `equals` and `hashCode` correctly and predict what each does when it is not overridden. You can say at which line an object can no longer be reached. You can declare, create and use each of the four kinds of nested class and say what each may access. And you can write an enum with fields, constructors and methods, and predict the order in which its parts run.
 
-## Vocabulary and Purpose
+The unit has four parts, and each one is a place to stop.
 
-An **object** is a class or array instance. `new` creates an object, runs initialization, and produces a reference to that object.
+## First Mental Model
 
-A **reference** is a value that can identify an object or be `null`. Assignment copies a reference; it does not copy the object. Multiple references to one object are **aliases**.
+**Part 1.** Every class inherits three methods from `Object` that describe an object to the outside: what it looks like as text, whether it counts as the same as another, and a number that goes with that sameness. Until you override them, they know nothing about your fields.
 
-An object is **reachable** when a live root can reach it through references. Roots include active thread stacks and static fields. An unreachable object is **eligible for garbage collection**, but eligibility gives no collection-time guarantee.
+**Part 2.** An object lives as long as the program can still get to it. Think of objects as balloons and references as strings. A balloon is safe while a string leads from your hand to it, directly or by way of other balloons. Let go of the last string, and the balloon drifts off; Java collects it at some time of its own choosing.
 
-A **nested type** is declared inside another type. A static nested type needs no enclosing instance. A member inner class, local class, or anonymous class can carry enclosing context.
+**Part 3.** A class can be declared inside another class. The one question that sorts the four kinds is: does an object of the nested class belong to one particular object of the outer class? If yes, it can see that object's fields. If no, it is only stored there for tidiness.
 
-An **enum** declares a fixed set of instances. Constants can store fields, implement abstract behavior, and have constant-specific class bodies.
+**Part 4.** An enum is a class with a guest list of objects. The list is written at the top of the class, each guest is created exactly once, and nobody can create another.
 
-An **object contract** defines what logical equality, hashing, and diagnostic text mean for a domain type. This unit defines an order's logical identity by stable `orderId`, not by customer or mutable status.
+## Vocabulary
 
-The runnable order model separates responsibilities:
-
-| Type | Responsibility |
+| Term | Meaning |
 | --- | --- |
-| `Order` | Aggregate with stable identity, customer, lines, and mutable status. |
-| `Order.Line` | Static nested record representing one immutable line. |
-| `Order.Summary` | Member inner class tied to one enclosing order. |
-| `OrderStatus` | Stateful enum with constant-specific cancellation behavior. |
-| `OrderLabeler` | Interface implemented by an anonymous class. |
-| `OrderObjectModelApplication` | Reference, nesting, enum, and reachability trace. |
+| identity | Being one and the same object. Tested with `==`. |
+| equality | Counting as the same by the rule a class defines in `equals`. |
+| hash code | An `int` that `hashCode()` returns. Collections such as `HashSet` use it to find objects quickly. |
+| reachable | Said of an object the running program can still get to through its variables. |
+| garbage collection | The automatic removal of objects that are no longer reachable. |
+| static nested class | A class declared with `static` inside another class. It needs no object of the outer class. |
+| inner class | A class declared inside another class without `static`. Each of its objects belongs to one object of the outer class. |
+| local class | A class declared inside a method. |
+| anonymous class | A class without a name, declared and instantiated in one expression. |
+| effectively final | Said of a local variable that is never assigned a second time, whether or not it is declared `final`. |
+| enum | A class with a fixed list of named objects. |
+| enum constant | One of the named objects of an enum. |
 
-## Run This Unit Independently
+## Run This Unit
 
-Open this directory and run:
+Open a terminal in this folder. The main example models orders: `Order` overrides the three `Object` methods and contains two nested types, `OrderStatus` is an enum, and `OrderObjectModelApplication` uses all of it, including a local and an anonymous class.
 
 ```sh
 javac --release 21 -Xlint:all -Werror *.java
@@ -53,333 +63,474 @@ Reachable after alias cleared: Order[id=O-1001, customer=Ada, status=PAID]
 Reachable through inner object: O-1001:P:2800
 ```
 
-Inspect the compiled nested types. The dollar sign needs quoting in PowerShell and POSIX-compatible shells, but not in Command Prompt.
+The [Worked Trace](#worked-trace) goes through the eight lines.
 
-**PowerShell or a POSIX-compatible shell such as bash/zsh:**
+## Part 1: The Methods of Object
+
+### toString
+
+**Rule: `toString()` is called whenever an object is turned into text; the inherited version returns the class name, an `@` and a number.**
+
+`ObjectMethods.java` declares one class without overrides and one with:
+
+```java
+@Override
+public String toString() {
+    return "Tag[" + code + ", shelf " + shelf + "]";
+}
+```
+
+`"" + tag`, `System.out.println(tag)` and `String.valueOf(tag)` all call it. Without the override the text would be something like `ObjectMethods$Tag@1b6d3586`, which says nothing about the fields.
+
+### equals
+
+**Rule: the inherited `equals` is `true` only for the same object; a class that wants two objects with the same content to be equal must override `equals(Object)`.**
+
+```java
+@Override
+public boolean equals(Object other) {
+    return other instanceof Tag tag && code.equals(tag.code) && shelf == tag.shelf;
+}
+```
+
+The parameter type must be `Object`. A method `equals(Tag other)` would be an overload, not an override, and Unit 13 showed what that means: code that holds the object in a variable of type `Object`, as every collection does, would still call the inherited version.
+
+The `instanceof` test with a pattern, from Unit 16, does three things at once: it rejects `null`, it rejects objects of other classes, and it gives the other object a name of the right type.
+
+An `equals` method must keep five promises:
+
+| Promise | Meaning |
+| --- | --- |
+| Reflexive | `x.equals(x)` is `true`. |
+| Symmetric | `x.equals(y)` and `y.equals(x)` give the same answer. |
+| Transitive | If `x` equals `y` and `y` equals `z`, then `x` equals `z`. |
+| Consistent | The answer does not change while the objects do not change. |
+| Not `null` | `x.equals(null)` is `false`, and it does not throw. |
+
+### hashCode
+
+**Rule: two objects that are equal according to `equals` must return the same `hashCode()`; so a class that overrides one must override the other.**
+
+```java
+@Override
+public int hashCode() {
+    return Objects.hash(code, shelf);
+}
+```
+
+Use the same fields in both methods. The rule runs in one direction only: equal objects must have equal hash codes, but two unequal objects are allowed to have the same one.
+
+A class that overrides `equals` and forgets `hashCode` compiles and seems to work, until its objects are put into a `HashSet` or used as keys in a `HashMap`. Those collections look in the place the hash code points to, and an equal object with a different hash code is not found there.
+
+```sh
+javac --release 21 -Xlint:all -Werror ObjectMethods.java
+java ObjectMethods
+```
+
+Expected output:
 
 ```text
-javap -public Order 'Order$Line' 'Order$Summary'
+true false true
+Tag[KB, shelf 3] false true false
+true false false
 ```
 
-**Command Prompt:**
+The first line belongs to the class without overrides: its text starts with the class name and `@`, two objects with the same code are not equal, and an object equals itself. The second and third lines belong to `Tag`.
 
-```text
-javap -public Order Order$Line Order$Summary
-```
+This is the end of Part 1.
 
-The compiled `Order$Summary` constructor receives an `Order`, revealing the enclosing-instance relationship. Remove generated `.class` files after validation.
+## Part 2: When an Object Can Be Collected
 
-## Minimal Runnable Example
+**Rule: an object becomes eligible for garbage collection when no chain of references leads to it from a variable the program can still use.**
 
-Assignment creates an alias, while another constructor call creates a distinct object:
+`Reachability.java`:
 
 ```java
-Order first = new Order("O-1001", "Ada", lines);
-Order alias = first;
-Order sameIdentity = new Order("O-1001", "Grace", lines);
+Crate first = new Crate("first");
+Crate second = new Crate("second");
+Crate alias = first;
 
-first == alias;         // true: same object
-first == sameIdentity;  // false: distinct objects
-first.equals(sameIdentity); // true: same logical order ID
+first = null;
+System.out.println(alias.name);
 ```
 
-A static nested record needs no outer object:
+Setting `first` to `null` drops one reference. The object is still reachable through `alias`, so nothing is eligible yet.
 
 ```java
-Order.Line line = new Order.Line("KB-21", 2, 1_400);
-```
-
-A member inner object requires one:
-
-```java
-Order.Summary summary = first.new Summary();
-```
-
-The inner object can read its enclosing order's fields and methods.
-
-## Reading the Example
-
-Read the feature from stable values toward enclosing context.
-
-1. `Order.Line` is nested for naming and cohesion. Because records nested in classes are implicitly static, each line has no hidden `Order` reference.
-2. `OrderStatus` creates exactly three enum constants. Each constant implements `canCancel` in its own class body.
-3. `Order` stores immutable identity and line references plus mutable status. Its equality and hash code use only `orderId`.
-4. `Order.Summary` is non-static and reads `orderId`, `status`, and `totalCents` from its enclosing `Order`.
-5. `localLabel` declares a local class that captures effectively final method parameters.
-6. `OrderObjectModelApplication` creates an anonymous `OrderLabeler` implementation for one local strategy.
-7. The final lines clear aliases. The `Summary` still keeps its enclosing `Order` reachable.
-
-## Step-by-Step Execution Trace
-
-1. Creating `keyboard` allocates one `Order.Line` record with three component values.
-2. Creating `first` allocates one `Order`, copies the supplied line list, and initializes status to `NEW`.
-3. `alias = first` copies the reference. No second `Order` is created.
-4. Creating `sameIdentity` allocates a distinct order with the same ID but another customer.
-5. `first == alias` is true because both references identify one object.
-6. `first == sameIdentity` is false because constructor calls created two objects.
-7. `first.equals(sameIdentity)` is true because both IDs are `O-1001`.
-8. Equal IDs produce equal hash codes as required by the contract.
-9. `markPaid()` mutates the first order's status. `alias`, while still non-null, would observe the same mutation.
-10. `first.new Summary()` creates an inner object associated with `first`.
-11. `summary.text()` reads the enclosing order and produces `O-1001:P:2800`.
-12. `OrderStatus.valueOf("PAID")` returns the existing `PAID` singleton; it creates no new enum constant.
-13. The local class captures `prefix` and `order`, both effectively final inside `localLabel`.
-14. The anonymous class creates one unnamed implementation object and formats the order.
-15. Setting `alias = null` removes one graph edge, but `first` still reaches the order.
-16. Setting `first = null` removes the direct local edge. The local variable `summary` still reaches its enclosing order through a hidden reference.
-17. `sameIdentity` remains independently reachable until its scope and uses end.
-
-## References, Identity, and Aliasing
-
-Variables of class, array, interface, record, enum, and String types hold references. Consider:
-
-```java
-Order first = new Order(...);
-Order second = first;
-```
-
-Both variables point to one object. Mutation through either reference affects that object:
-
-```java
-second.markPaid();
-System.out.println(first.status()); // PAID
-```
-
-Reassigning a variable changes one edge, not the object or other variables:
-
-```java
+second.inside = new Crate("inner");
+Crate keep = second.inside;
 second = null;
+System.out.println(keep.name);
 ```
 
-`first` is unchanged. Java passes all arguments by value; when an argument is a reference, the method receives a copy of that reference. A method can mutate the shared object but cannot reassign the caller's variable.
-
-`==` and `!=` compare reference identity. `equals` is a virtual method that may define logical equality. For enums, identity comparison with `==` is appropriate because each constant is one singleton.
-
-Null has no object behind it. Calling an instance method through null throws `NullPointerException`, while comparing a reference to null is legal.
-
-## Reachability and Garbage Collection
-
-Think of the heap as a directed graph:
-
-```text
-summary -> enclosing Order -> copied line list -> Order.Line
-sameIdentity -> another Order -> copied line list -> Order.Line
-```
-
-The same immutable `Order.Line` can be reachable from both copied lists because `List.copyOf` copies the list structure, not necessarily each element object.
-
-An object becomes eligible when no path from a live root reaches it. Eligibility is not deterministic destruction:
-
-- The JVM may collect it later.
-- The JVM may finish without collecting it.
-- `System.gc()` is only a request.
-- Setting a reference to null does not matter when another path remains.
-- A cycle is collectible when the entire cycle is unreachable from roots.
-
-Do not use garbage collection for resource lifecycle. Files, sockets, executors, and database connections need explicit ownership, normally try-with-resources or a documented close protocol.
-
-Finalization is deprecated for removal and is not a reliable cleanup mechanism. A finalizer can delay collection, resurrect objects, and run unpredictably. Prefer explicit cleanup and safer lifecycle facilities where needed.
-
-## Object Initialization Boundary
-
-For an ordinary class construction, reason broadly in this order:
-
-1. Memory is allocated and instance fields receive default values.
-2. The superclass portion is initialized before subclass instance initialization.
-3. Instance field initializers and instance initializer blocks run in textual order for that class.
-4. The constructor body runs after its explicit or implicit constructor invocation completes.
-5. The completed reference returns from `new` unless construction throws.
-
-Static initialization occurs when a class or interface is initialized under language rules, not once per object. Static fields and static initializer blocks run in textual order. An enum initializes its constants during enum class initialization.
-
-Avoid publishing `this` from a constructor. Another thread or callback could observe partially initialized state before construction completes.
-
-If a constructor throws, the expression does not produce a usable reference to the partially initialized object. Side effects already performed elsewhere can remain, which is another reason constructors should avoid external work.
-
-## Static Nested Types
-
-A static nested class belongs to its enclosing type's namespace but has no implicit enclosing instance:
+Now the crate named `second` has no reference left: it is eligible. The crate named `inner` is not, because `keep` still refers to it. The object that referred to it has gone; that does not matter.
 
 ```java
-public final class Order {
-    public static final class Validator {
+Crate left = new Crate("left");
+Crate right = new Crate("right");
+left.inside = right;
+right.inside = left;
+left = null;
+right = null;
+```
+
+The two crates refer to each other, but no variable leads to either. References among unreachable objects do not keep them alive: both are eligible.
+
+```sh
+javac --release 21 -Xlint:all -Werror Reachability.java
+java Reachability
+```
+
+Expected output:
+
+```text
+first
+inner
+true true
+```
+
+Four facts about the collector itself:
+
+- Eligible does not mean collected. The JVM collects when it chooses to, possibly never before the program ends.
+- `System.gc()` is a request. Nothing guarantees that anything is collected.
+- A local variable stops counting when its method returns, or, for a variable of a block, when the block ends.
+- Counting questions ask for objects, not variables. Count the `new` expressions and the literals that create objects, then cross off every object a live variable still leads to.
+
+This is the end of Part 2.
+
+## Part 3: Nested Types
+
+### Static Nested Classes
+
+**Rule: a static nested class is an ordinary class that happens to live inside another; it is created without an object of the outer class and cannot use the outer class's instance members by their plain names.**
+
+`NestedTypes.java`:
+
+```java
+static class Size {
+    final int width;
+
+    Size(int width) {
+        this.width = width;
     }
 }
-
-Order.Validator validator = new Order.Validator();
 ```
 
-A record declared as a member is implicitly static, so this unit can construct:
-
 ```java
-new Order.Line("KB-21", 2, 1_400)
+NestedTypes.Size size = new NestedTypes.Size(40);
 ```
 
-A static nested type can directly access private static members of its enclosing class. It cannot directly access an outer instance field because no outer object is implied. It may access one through an explicit `Order` reference.
+From outside, its name is `Outer.Nested`. It may use the static members of the outer class directly, and the private members of an outer object if it is handed one. Nested interfaces, enums and records are always static, without the word.
 
-Use static nesting when a helper concept belongs to the enclosing namespace but does not need one particular enclosing object. This avoids an unnecessary hidden reference and permits independent construction.
+### Inner Classes
 
-## Member Inner Classes
-
-A non-static nested class is a member inner class. Every instance is associated with an enclosing instance:
+**Rule: an object of an inner class is tied to one object of the outer class, is created through that object, and can use its fields and methods directly.**
 
 ```java
-Order.Summary summary = order.new Summary();
+class Label {
+    final String text;
+
+    Label(String text) {
+        this.text = text;
+        labels++;
+    }
+
+    String print() {
+        return warehouse + "/" + text + " #" + NestedTypes.this.labels;
+    }
+}
 ```
 
-Inside `Summary`, unqualified `orderId` refers to the enclosing order's field. The explicit form is:
+`warehouse` and `labels` are fields of the surrounding `NestedTypes` object. `NestedTypes.this` names that object explicitly, which is needed when a field of the inner class has the same name as one of the outer class.
 
 ```java
-Order.this.orderId
+NestedTypes east = new NestedTypes("EAST");
+NestedTypes.Label first = east.new Label("KB-21");
+NestedTypes.Label second = east.new Label("MS-10");
 ```
 
-If inner and outer scopes declare the same name, qualify deliberately:
+Outside an instance method of the outer class, an inner object is created with `outerObject.new Inner(...)`. Inside one, plain `new Label(...)` is enough, because `this` supplies the outer object. A static method such as `main` has no `this`, so plain `new Label(...)` does not compile there.
+
+Both labels belong to the same outer object and see the same counter: each prints `#2`.
+
+### Local and Anonymous Classes
+
+**Rule: a class declared inside a method can use the method's local variables and parameters only if they are effectively final.**
 
 ```java
-this.value       // inner object's field
-Order.this.value // enclosing Order's field
-```
-
-An inner object can outlive the local variable originally naming its outer object. Its hidden enclosing reference keeps the outer reachable, as the final runnable line demonstrates.
-
-A member inner class cannot declare arbitrary static members under older Java rules, but modern Java permits static members in inner classes. The defining property remains the enclosing-instance association, not a blanket absence of static declarations.
-
-Use a member inner class only when the object genuinely belongs to one enclosing instance. Otherwise prefer a static nested or top-level type to avoid hidden retention.
-
-## Local Classes
-
-A local class is declared inside a block and is visible only there:
-
-```java
-private static String localLabel(Order order, String prefix) {
-    class LocalFormatter {
-        String format() {
-            return prefix + "-" + order.orderId();
+String localAndAnonymous(String prefix) {
+    class Bracket {
+        String wrap(String text) {
+            return "[" + prefix + text + "]";
         }
     }
-    return new LocalFormatter().format();
-}
 ```
 
-The local class captures `order` and `prefix`. Captured local variables and parameters must be final or effectively final. Effectively final means assigned once and never reassigned after initialization.
-
-This fails because the captured variable changes:
+A local class has a name and exists only inside its block. It takes no access modifier.
 
 ```java
-String prefix = "ORDER";
-class Formatter {
-    String format() {
-        return prefix;
-    }
-}
-prefix = "CHECKOUT";
+    Formatter shout = new Formatter() {
+        @Override
+        public String format(String text) {
+            return text.toUpperCase() + "!";
+        }
+    };
 ```
 
-The restriction gives the local object stable captured values even after the method invocation returns.
+An anonymous class is declared and instantiated in one expression: `new`, the name of one interface to implement or one class to extend, parentheses, and a class body. The statement ends with a semicolon after the closing brace. It has no name and therefore no constructor of its own.
 
-Local classes can have constructors and multiple methods. They cannot use access modifiers because they are local declarations, not members exposed through an enclosing API.
+Both kinds copy the values of the local variables they use. That is why those variables must not change afterwards: `prefix` is never reassigned, so it is effectively final. Changing a field of an object, or an element of an array, that such a variable refers to is allowed.
 
-## Anonymous Classes
-
-An anonymous class declares and instantiates an unnamed class in one expression:
-
-```java
-OrderLabeler labeler = new OrderLabeler() {
-    @Override
-    public String label(Order order) {
-        return order.orderId() + "@" + order.status();
-    }
-};
+```sh
+javac --release 21 -Xlint:all -Werror NestedTypes.java
+java NestedTypes
 ```
 
-It either extends one class or implements one interface. The braces are a class body, not a lambda body. The resulting object has its anonymous runtime class.
+Expected output:
 
-Anonymous classes can declare fields, methods, and initializer blocks, but they cannot declare a normal named constructor. They can capture effectively final locals and enclosing instances.
+```text
+40
+EAST/KB-21 #2 EAST/MS-10 #2
+[sku:kb] KB!
+```
 
-A lambda is often preferable for a functional interface when only behavior matters. An anonymous class remains useful when you need extra members, a distinct `this`, class inheritance, or behavior beyond one functional method.
+| Kind | Declared | Needs an outer object | May use from its surroundings |
+| --- | --- | --- | --- |
+| Static nested | In a class, with `static` | No | Static members of the outer class |
+| Inner | In a class, without `static` | Yes | All members of the outer object |
+| Local | In a method, with a name | In an instance method: uses its `this` | Members as above, and effectively final locals |
+| Anonymous | In an expression, without a name | The same | The same |
 
-Inside a lambda, `this` refers to the enclosing instance. Inside an anonymous class, `this` refers to the anonymous object. This difference can affect method and field resolution.
+This is the end of Part 3.
 
-## Enum Construction and Identity
+## Part 4: Enums
 
-An enum declaration creates a fixed set of singleton instances:
+### An Enum Is a Class with a Fixed List of Objects
+
+**Rule: an enum lists its constants first; each constant is one object, created once when the enum is first used, and no other object of the enum can ever be created.**
+
+`Enums.java`:
 
 ```java
-public enum OrderStatus {
-    NEW("N"), PAID("P"), SHIPPED("S");
+enum Zone {
+    LOCAL("L", 1), DOMESTIC("D", 3), ABROAD("A", 7);
 
     private final String code;
+    private final int days;
 
-    OrderStatus(String code) {
+    Zone(String code, int days) {
         this.code = code;
+        this.days = days;
+        System.out.println("creating " + this);
+    }
+
+    String code() {
+        return code;
+    }
+
+    boolean slow() {
+        return days > 2;
     }
 }
 ```
 
-Enum constructors are implicitly private. Writing `public` or `protected` on one does not compile. Client code cannot call `new OrderStatus(...)`.
+- The list of constants comes first. If anything follows it, the list ends with a semicolon.
+- The values in parentheses are the arguments of the constructor.
+- An enum constructor is private, with or without the word; `public` and `protected` do not compile. `new Zone(...)` is not allowed anywhere.
+- An enum may have fields, methods and static members, and may implement interfaces. It cannot extend a class, because it already extends `java.lang.Enum`.
+- Because there is exactly one object per constant, `==` is the right way to compare enum values.
 
-Every enum extends `java.lang.Enum`, so it cannot extend another class. It may implement interfaces. Enum constants can be used in switch expressions without qualification in case labels.
+Every enum has these members without your writing them:
 
-Useful inherited and generated behavior includes:
-
-| Operation | Contract |
+| Member | Returns |
 | --- | --- |
-| `OrderStatus.values()` | New array of constants in declaration order. |
-| `OrderStatus.valueOf("PAID")` | Exact-name lookup or `IllegalArgumentException`. |
-| `status.name()` | Declared constant name. |
-| `status.ordinal()` | Zero-based declaration position. |
-| `status == OrderStatus.PAID` | Safe singleton identity comparison. |
+| `Zone.values()` | An array of all constants, in declaration order. |
+| `Zone.valueOf("LOCAL")` | The constant with exactly that name. Any other text throws `IllegalArgumentException`. |
+| `zone.name()` and `zone.toString()` | The name as written in the source. Only `toString()` can be overridden. |
+| `zone.ordinal()` | The position in the list, counted from 0. |
+| `zone.compareTo(other)` | Negative, zero or positive by position. |
 
-Do not persist `ordinal()` as business data; reordering or inserting constants changes it. A stable explicit code such as `P` is safer when a persistent representation is required.
+An enum can be the selector of a `switch`. A switch expression that names every constant needs no `default`, as Unit 06 showed.
 
-`valueOf` is case-sensitive and uses the constant name, not `toString` or custom `code`:
+### Constants with Their Own Behaviour
+
+**Rule: a constant may have a body of its own that overrides methods of the enum; an abstract method in the enum forces every constant to have one.**
 
 ```java
-OrderStatus.valueOf("PAID") // succeeds
-OrderStatus.valueOf("P")    // throws
-OrderStatus.valueOf("paid") // throws
+enum Fee {
+    FLAT {
+        @Override
+        long cents(int kilograms) {
+            return 499;
+        }
+    },
+    BY_WEIGHT {
+        @Override
+        long cents(int kilograms) {
+            return 150L * kilograms;
+        }
+    };
+
+    abstract long cents(int kilograms);
+}
 ```
 
-## Constant-Specific Enum Behavior
+```sh
+javac --release 21 -Xlint:all -Werror Enums.java
+java Enums
+```
 
-An enum may declare an abstract method and implement it per constant:
+Expected output:
+
+```text
+main starts
+creating LOCAL
+creating DOMESTIC
+creating ABROAD
+DOMESTIC DOMESTIC 1 D true
+3 true -1
+this week
+FLAT 499
+BY_WEIGHT 600
+```
+
+The three `creating` lines appear after `main starts`: the constants are created when the enum is first used, here by `Zone.valueOf`, and all of them at once. The constants are the first static fields of the enum, so their constructors run before any static initialiser that follows.
+
+## Exam Traps
+
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: `equals` with the wrong parameter type.**
 
 ```java
-NEW("N") {
+public boolean equals(Money other) {
+    return cents == other.cents;
+}
+```
+
+```java
+Object first = new Money(500);
+Object second = new Money(500);
+System.out.println(first.equals(second));
+```
+
+Prints `false`: the variables have the type `Object`, so the compiler chooses `equals(Object)`, which `Money` never overrode. Fix: `public boolean equals(Object other)`, with `@Override`.
+
+**Trap 2: `equals` without `hashCode`.**
+
+```java
+Set<Sku> seen = new HashSet<>();
+seen.add(new Sku("KB-21"));
+System.out.println(seen.contains(new Sku("KB-21")));
+```
+
+Prints `false`, although the two objects are equal. Sets are taught in Unit 23. Fix: override `hashCode()` with the same field.
+
+**Trap 3: printing an object without `toString`.**
+
+```java
+String text = "" + new Tag("KB");
+```
+
+The text is the class name, `@` and a number, not `KB`. Fix: override `toString()`.
+
+**Trap 4: an inner class created from a static method.**
+
+```java
+class Label {
+    String text = "KB-21";
+}
+
+public static void main(String[] args) {
+    Label label = new Label();
+```
+
+```text
+error: non-static variable this cannot be referenced from a static context
+```
+
+Fix: `outer.new Label()` with an object of the outer class, or declare the class `static`.
+
+**Trap 5: changing a local variable from an anonymous class.**
+
+```java
+int count = 0;
+Counter counter = new Counter() {
     @Override
-    public boolean canCancel() {
-        return true;
-    }
-},
-SHIPPED("S") {
-    @Override
-    public boolean canCancel() {
-        return false;
+    public int next() {
+        return count++;
     }
 };
-
-public abstract boolean canCancel();
 ```
 
-Each constant with a body is an instance of a constant-specific anonymous subclass of the enum. Client code still sees the declared enum type.
+```text
+error: local variables referenced from an inner class must be final or effectively final
+```
 
-Constant-specific behavior keeps state policy beside each state and can avoid switches spread across services. A switch may still be clearer when behavior belongs to the caller or combines several dimensions.
+Fix: make the counter a field of the anonymous class.
 
-All constants must implement an abstract enum method unless the enum supplies a concrete default implementation.
+**Trap 6: an instance field used in a static nested class.**
 
-## `equals` Contract
+```java
+private String warehouse = "EAST";
 
-A correct `equals` implementation must be:
+static class Label {
+    String print() {
+        return warehouse + "/KB-21";
+    }
+}
+```
 
-| Property | Requirement |
-| --- | --- |
-| Reflexive | `x.equals(x)` is true. |
-| Symmetric | `x.equals(y)` and `y.equals(x)` agree. |
-| Transitive | If `x` equals `y` and `y` equals `z`, then `x` equals `z`. |
-| Consistent | Repeated calls agree while relevant state is unchanged. |
-| Null-safe | `x.equals(null)` returns false. |
+```text
+error: non-static variable warehouse cannot be referenced from a static context
+```
 
-The order implementation is:
+Fix: pass an object of the outer class to the method, or make the class an inner class.
+
+**Trap 7: `new` on an enum.**
+
+```java
+Status status = new Status();
+```
+
+```text
+error: enum classes may not be instantiated
+```
+
+Fix: `Status.NEW`.
+
+**Trap 8: `valueOf` with the wrong case.**
+
+```java
+Status status = Status.valueOf("paid");
+```
+
+Throws `java.lang.IllegalArgumentException`. The name must match exactly. Fix: `Status.valueOf("PAID")`.
+
+**Trap 9: a public enum constructor.**
+
+```java
+public Status(String code) {
+```
+
+```text
+error: modifier public not allowed here
+```
+
+Fix: no modifier, or `private`.
+
+## Worked Trace
+
+`OrderObjectModelApplication.java` begins:
+
+```java
+Order.Line keyboard = new Order.Line("KB-21", 2, 1_400);
+Order first = new Order("O-1001", "Ada", List.of(keyboard));
+Order alias = first;
+Order sameIdentity = new Order("O-1001", "Grace", List.of(keyboard));
+```
+
+`Order` defines equality by the order id alone:
 
 ```java
 @Override
@@ -387,401 +538,469 @@ public boolean equals(Object other) {
     return this == other
             || other instanceof Order order && orderId.equals(order.orderId);
 }
-```
 
-The identity check is a fast path. Pattern matching rejects null and unrelated types, then binds a typed variable.
-
-Choosing equality fields is a domain decision. This unit treats the stable order ID as identity, so different customers and statuses do not make two representations of `O-1001` unequal.
-
-Inheritance complicates equality. Using `instanceof` in an extensible class can violate symmetry when subclasses add equality state. Making `Order` final removes that inheritance problem. Other valid designs use exact-class checks or carefully specified value hierarchies.
-
-## `hashCode` Contract
-
-The mandatory rule is:
-
-```text
-x.equals(y) implies x.hashCode() == y.hashCode()
-```
-
-The reverse is not required. Unequal objects may collide.
-
-Every field used by `equals` should contribute consistently to `hashCode`. Since order equality uses only `orderId`, hashing also uses only `orderId`:
-
-```java
 @Override
 public int hashCode() {
     return orderId.hashCode();
 }
 ```
 
-Mutable equality keys are dangerous in hash-based collections. If an object's hash changes after insertion, lookup can search the wrong bucket. This model keeps `orderId` final and excludes mutable `status`.
-
-A constant hash code can technically satisfy the equality implication but creates severe collision and performance problems. Aim for a stable distribution from equality fields.
-
-## `toString` Contract
-
-`Object.toString()` normally includes a class name and hash-derived text, but domain types should often provide useful diagnostics:
-
-```java
-@Override
-public String toString() {
-    return "Order[id=" + orderId + ", customer=" + customer
-            + ", status=" + status + ']';
-}
-```
-
-There is no equality requirement for `toString`. Its format can change unless explicitly documented as a serialization or integration contract.
-
-Do not expose passwords, tokens, payment details, or unnecessary personal information. Diagnostic usefulness must be balanced with privacy and log safety.
-
-Records generate component-based `equals`, `hashCode`, and `toString`. That default is appropriate for `Order.Line`, whose components define its value. It would not match `Order`, where only the ID defines aggregate identity and status is mutable.
-
-## Comparison Tables
-
-### Nested Type Forms
-
-| Form | Enclosing instance | Captures local variables | Has a declared name |
-| --- | --- | --- | --- |
-| Static nested class/record | No | No | Yes |
-| Member inner class | Yes | Not by declaration site | Yes |
-| Local class | If declared in instance context as needed | Final/effectively final | Yes, locally |
-| Anonymous class | If context is captured | Final/effectively final | No |
-
-### Identity and Equality
-
-| Expression | Question |
+| Output line | Why |
 | --- | --- |
-| `first == second` | Are these references the same value/object identity? |
-| `first.equals(second)` | Does the type define these as logically equal? |
-| `first.hashCode() == second.hashCode()` | Do hashes match? This does not prove equality. |
-| `status == OrderStatus.PAID` | Is this the singleton enum constant? |
+| `References: alias=true distinct=false` | `alias` holds the same reference as `first`. `sameIdentity` is a second object, so `==` is `false`. |
+| `Contracts: equals=true hash=true` | Both orders have the id `O-1001`. The customers differ, but `equals` does not look at them, and `hashCode` uses the same single field. |
+| `Nested: line=2800 summary=O-1001:P:2800` | `Line` is a nested record, static by nature, created with `new Order.Line(...)`. `Summary` is an inner class, created with `first.new Summary()`; it reads the id and the status of the order it belongs to. The status is `PAID` because `markPaid()` ran first. |
+| `Enum: P cancel=true/false` | `OrderStatus.valueOf("PAID")` finds the constant; `code()` returns the value its constructor stored. `canCancel()` is abstract in the enum and each constant has its own body. |
+| `Local: CHECKOUT-O-1001` | The local class `LocalFormatter` uses the parameters `order` and `prefix` of its method. Both are effectively final. |
+| `Anonymous: O-1001@PAID` | An anonymous class implements the interface `OrderLabeler` on the spot. |
+| `Reachable after alias cleared: ...` | `alias = null` drops one of two references. The object is printed through `first`, by its `toString()`. |
+| `Reachable through inner object: O-1001:P:2800` | `first = null` drops the last variable that refers to the order directly. The order is still not eligible for collection: the `Summary` object holds a hidden reference to its outer object, and `summary` refers to the `Summary`. |
 
-### Lifecycle Responsibilities
-
-| Concern | Correct mechanism |
-| --- | --- |
-| Heap-memory reclamation | Garbage collector after unreachability. |
-| File or connection release | Explicit close/try-with-resources. |
-| Executor shutdown | Explicit ownership and close/shutdown. |
-| Logical domain transition | Domain methods and state rules. |
-
-## Boundary and Failure Cases
-
-### Alias Still Reaches Object
-
-Setting one reference to null does not make an object eligible while another alias, collection, inner object, or static field still reaches it.
-
-### Inner Object Retains Outer
-
-Keeping `Order.Summary` in a long-lived cache also retains its enclosing `Order`. Use a static nested summary value when the outer relationship is unnecessary.
-
-### Mutable Equality Field
-
-Including `status` in equality and hash code would change an order's hash after `markPaid`, breaking stable use as a hash key.
-
-### Equality Without Hash Override
-
-Overriding `equals` but inheriting identity-based `Object.hashCode` permits logically equal objects to have different hashes, violating the contract.
-
-### Hash Collision
-
-Matching hash codes do not imply equality. Collections call equality checks among candidate keys after selecting by hash.
-
-### Invalid Enum Lookup
-
-`OrderStatus.valueOf("P")`, lowercase input, null, or an unknown name fails. Use explicit parsing when accepting external codes.
-
-### Captured Variable Reassigned
-
-A local or anonymous class cannot capture a local variable that is reassigned. Copy the intended stable value or redesign the state holder.
-
-### Static Context and Inner Construction
-
-A static method has no implicit outer instance. It must use an explicit object:
-
-```java
-Order.Summary summary = order.new Summary();
-```
-
-### Garbage Collection as Cleanup
-
-Waiting for collection to close external resources can exhaust those resources. Reachability and resource ownership are separate lifecycles.
-
-## Exam-Level Combinations
-
-For reference questions, draw objects and arrows. Do not narrate variable names as though they were objects.
-
-```java
-Order a = new Order("1", ...);
-Order b = a;
-Order c = new Order("1", ...);
-a = null;
-```
-
-After assignment:
-
-- `b` reaches the first object.
-- `c` reaches the second object.
-- `b == c` is false.
-- `b.equals(c)` can be true under ID equality.
-- Neither object is eligible merely because `a` is null.
-
-For nested-type questions, ask two questions:
-
-1. Is the nested declaration static?
-2. Does the construction site have the required enclosing instance?
-
-```java
-Order.Line line = new Order.Line(...); // no Order needed
-Order.Summary summary = order.new Summary(); // Order required
-```
-
-For enum questions, separate constant name, code, and display text. `valueOf` consumes only the exact name.
-
-For object contracts, test all directions:
-
-```java
-x.equals(y)
-y.equals(x)
-x.hashCode() == y.hashCode()
-x.equals(null)
-```
-
-A matching hash alone proves nothing, and a useful `toString` does not affect equality.
-
-## Practical Design Tradeoffs
-
-Use a stable domain identifier for entity equality when it remains unique and immutable. Use component equality for value objects such as records. Document the choice because it controls sets, maps, deduplication, and caches.
-
-Prefer static nested types when nesting is organizational. Use member inner classes only when every nested object genuinely needs one outer instance.
-
-Keep captured context small. Local and anonymous objects can extend the lifetime of enclosing variables and objects.
-
-Use enums for a closed set of known instances with shared type safety. Constant-specific behavior is effective when behavior belongs intrinsically to each constant; external transition policies may deserve a separate domain service or state machine.
-
-Treat `toString` as diagnostic text, not a persistence format. Keep secrets and sensitive customer data out of it.
-
-Do not force garbage collection or finalization for correctness. Explicitly own resources and make domain lifecycle independent from heap reclamation.
+The last line is the reason to prefer a static nested class when the nested object does not need the outer one: an inner object keeps its outer object alive.
 
 ## Quiz
 
-1. What does `Order alias = first;` create?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-   - [ ] A. A deep copy of the order
-   - [ ] B. A second reference to the same order
-   - [ ] C. A new equal order
-   - [ ] D. A null reference
+1. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-<details>
-<summary>Show answer</summary>
+```java
+public class Q01 {
+    static final class Sku {
+        final String code;
 
-B. Assignment copies the reference value; it does not invoke a constructor.
+        Sku(String code) {
+            this.code = code;
+        }
 
-[Read more](#references-identity-and-aliasing)
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Sku sku && code.equalsIgnoreCase(sku.code);
+        }
 
+        @Override
+        public int hashCode() {
+            return code.toLowerCase().hashCode();
+        }
+
+        @Override
+        public String toString() {
+            return "Sku:" + code;
+        }
+    }
+
+    public static void main(String[] args) {
+        Sku a = new Sku("kb");
+        Sku b = new Sku("KB");
+        Sku c = a;
+        Object o = b;
+        System.out.println((a == b) + " " + a.equals(b) + " " + a.equals(o) + " "
+                + (a.hashCode() == b.hashCode()) + " " + a.equals("kb") + " " + a + " " + (a == c));
+    }
+}
+```
+
+- [ ] A. `false true true true false Sku:kb true`
+- [ ] B. `false true false true false Sku:kb true`
+- [ ] C. `false true true false false Sku:kb true`
+- [ ] D. `false true true true true Sku:kb true`
+- [ ] E. `true true true true false Sku:kb true`
+
+<details><summary>Show answer</summary>
+
+A. `a` and `b` are two objects. `equals` ignores case, so they are equal, and it makes no difference that the argument is held in a variable of type `Object`: the method takes an `Object`. Both hash codes are computed from the lower-case code, so they agree. A `String` is not a `Sku`, so the pattern test fails. `toString` gives `Sku:kb`, and `c` is an alias of `a`. B treats the parameter type like an overload. C forgets that `hashCode` lower-cases. D compares a `Sku` with a `String`. E confuses `==` with `equals`.
+
+[Read more](#equals)
 </details>
 
 <br>
 
-2. After `alias = null`, when is the order eligible for collection?
+2. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Immediately, regardless of other references
-   - [ ] B. Only when no live root can reach it through any path
-   - [ ] C. Only after `System.gc()`
-   - [ ] D. Only when its status is shipped
+```java
+public class Q02 {
+    static class Tag {
+        final String value;
 
-<details>
-<summary>Show answer</summary>
+        Tag(String value) {
+            this.value = value;
+        }
 
-B. Eligibility depends on the entire reachability graph, not one variable.
+        public boolean equals(Tag other) {
+            return value.equals(other.value);
+        }
+    }
 
-[Read more](#reachability-and-garbage-collection)
+    public static void main(String[] args) {
+        Tag a = new Tag("x");
+        Tag b = new Tag("x");
+        Object o = b;
+        System.out.println(a.equals(b) + " " + a.equals(o) + " " + o.equals(a) + " " + java.util.Objects.equals(a, b));
+    }
+}
+```
 
+- [ ] A. `true true true true`
+- [ ] B. `true false false false`
+- [ ] C. `true false true false`
+- [ ] D. `true false false true`
+- [ ] E. `false false false false`
+
+<details><summary>Show answer</summary>
+
+B. `Tag` declares `equals(Tag)`, an overload. Only the first call has an argument declared as `Tag`, so only it picks the overload. In `a.equals(o)` the argument is declared as `Object`; in `o.equals(a)` the variable `o` has the type `Object`, which has only `equals(Object)`; and `Objects.equals` takes two `Object` parameters. All three run the inherited `equals`, which compares references. A assumes an override. C and D each assume it for one of the calls. E forgets that the overload does exist for a `Tag` argument.
+
+[Read more](#equals)
 </details>
 
 <br>
 
-3. Which expression constructs the static nested record in this unit?
+3. What does this code print, and how many `Box` objects can no longer be reached at the end of `main`? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `order.new Line(...)`
-   - [ ] B. `new Order.Line(...)`
-   - [ ] C. `new order.Line(...)`
-   - [ ] D. `Order.new Line(...)`
+```java
+public class Q03 {
+    static class Box {
+        final String name;
+        Box next;
 
-<details>
-<summary>Show answer</summary>
+        Box(String name) {
+            this.name = name;
+        }
+    }
 
-B. A member record is implicitly static and needs no enclosing Order.
+    public static void main(String[] args) {
+        Box a = new Box("A");
+        Box b = new Box("B");
+        Box c = new Box("C");
+        a.next = b;
+        b.next = c;
+        c.next = a;
+        b = null;
+        c = null;
+        System.out.print(a.next.name + a.next.next.name + a.next.next.next.name + " ");
+        a = null;
+        Box d = new Box("D");
+        d.next = d;
+        System.out.println(d.next.next.name + " " + (a == null));
+    }
+}
+```
 
-[Read more](#static-nested-types)
+- [ ] A. `BCA D true`, and no object is unreachable
+- [ ] B. `BCA D true`, and one object is unreachable
+- [ ] C. `BCA D true`, and three objects are unreachable
+- [ ] D. `BCA D true`, and four objects are unreachable
+- [ ] E. A `NullPointerException`, because `b` and `c` were set to `null`
 
+<details><summary>Show answer</summary>
+
+C. After `b = null` and `c = null`, the boxes B and C are still reachable from `a` through the `next` fields, which is why the first print works. After `a = null`, no variable leads into the circle of A, B and C. They still refer to one another, but that does not count: all three are unreachable. D refers to itself and is reachable through the variable `d`. A and B stop counting too early. D counts the box that `d` still holds. E forgets that setting a variable to `null` does not change the objects.
+
+[Read more](#part-2-when-an-object-can-be-collected)
 </details>
 
 <br>
 
-4. Which expression constructs a member inner `Summary` for `order`?
+4. Choose two. Which lines of `main` do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `new Order.Summary()`
-   - [ ] B. `Order.new Summary()`
-   - [ ] C. `order.new Summary()`
-   - [ ] D. `new order.Summary()`
+```java
+public class Q04 {
+    class Inner {
+    }
 
-<details>
-<summary>Show answer</summary>
+    static class Nested {
+    }
 
-C. Every Summary is associated with one explicit enclosing Order.
+    void instance() {
+        Inner fromInstance = new Inner();
+    }
 
-[Read more](#member-inner-classes)
+    public static void main(String[] args) {
+        Nested a = new Nested();
+        Inner b = new Inner();
+        Q04 outer = new Q04();
+        Inner c = outer.new Inner();
+        Q04.Nested d = new Q04.Nested();
+        Inner e = new Q04().new Inner();
+        Nested f = outer.new Nested();
+        System.out.println("" + a + b + c + d + e + f);
+    }
+}
+```
 
+- [ ] A. `Nested a = new Nested();`
+- [ ] B. `Inner b = new Inner();`
+- [ ] C. `Inner c = outer.new Inner();`
+- [ ] D. `Q04.Nested d = new Q04.Nested();`
+- [ ] E. `Inner e = new Q04().new Inner();`
+- [ ] F. `Nested f = outer.new Nested();`
+
+<details><summary>Show answer</summary>
+
+B and F. An inner class needs an outer object, and the static method `main` has no `this` to supply one. A static nested class has no outer object, so it cannot be created through one. A and D create the static nested class directly, with or without the outer class's name. C and E supply an outer object in front of `new`. The method `instance()` compiles too: an instance method has a `this`.
+
+[Read more](#inner-classes)
 </details>
 
 <br>
 
-5. What must be true of a local variable captured by a local class?
+5. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. It must be public
-   - [ ] B. It must be static
-   - [ ] C. It must be final or effectively final
-   - [ ] D. It must be an enum
+```java
+public class Q05 {
+    String name = "outer";
 
-<details>
-<summary>Show answer</summary>
+    class Inner {
+        String name = "inner";
 
-C. Reassigning a captured local variable prevents capture.
+        String show(String name) {
+            return name + " " + this.name + " " + Q05.this.name;
+        }
+    }
 
-[Read more](#local-classes)
+    public static void main(String[] args) {
+        Q05 outer = new Q05();
+        Q05.Inner inner = outer.new Inner();
+        outer.name = "changed";
+        System.out.println(inner.show("param"));
+    }
+}
+```
 
+- [ ] A. `param inner outer`
+- [ ] B. `param inner changed`
+- [ ] C. `param param param`
+- [ ] D. `inner inner changed`
+- [ ] E. It does not compile, because three variables are named `name`.
+
+<details><summary>Show answer</summary>
+
+B. The plain `name` is the parameter. `this.name` is the field of the inner object. `Q05.this.name` is the field of the outer object the inner object belongs to, read at the time of the call, after it was changed. A assumes the inner object copied the outer field when it was created. C and D ignore the shadowing rules of Unit 08. E is wrong because a parameter may shadow a field, and an inner field may shadow an outer one.
+
+[Read more](#inner-classes)
 </details>
 
 <br>
 
-6. Which lookup returns `OrderStatus.PAID`?
+6. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `OrderStatus.valueOf("P")`
-   - [ ] B. `OrderStatus.valueOf("paid")`
-   - [ ] C. `OrderStatus.valueOf("PAID")`
-   - [ ] D. `new OrderStatus("PAID")`
+```java
+public class Q06 {
+    interface Labeler {
+        String label(String text);
+    }
 
-<details>
-<summary>Show answer</summary>
+    static Labeler make(String prefix) {
+        int[] counter = {0};
+        return new Labeler() {
+            @Override
+            public String label(String text) {
+                counter[0]++;
+                return prefix + counter[0] + text;
+            }
+        };
+    }
 
-C. `valueOf` requires the exact constant name and enum constructors cannot be called by clients.
+    public static void main(String[] args) {
+        Labeler a = make("A");
+        Labeler b = make("B");
+        System.out.println(a.label("x") + " " + a.label("y") + " " + b.label("z"));
+    }
+}
+```
 
-[Read more](#enum-construction-and-identity)
+- [ ] A. `A1x A2y B1z`
+- [ ] B. `A1x A2y B3z`
+- [ ] C. `A1x A1y B1z`
+- [ ] D. It does not compile, because `counter` is changed inside the anonymous class.
+- [ ] E. It does not compile, because `prefix` is not declared `final`.
 
+<details><summary>Show answer</summary>
+
+A. Each call of `make` creates its own array and its own anonymous object. The variable `counter` is never reassigned; only an element of the array it refers to changes, which is allowed. The first labeler counts 1 and 2; the second starts again at 1. B assumes one shared counter. C assumes the array is copied anew on each call of `label`. D confuses changing the variable with changing the object. E is wrong because effectively final is enough.
+
+[Read more](#local-and-anonymous-classes)
 </details>
 
 <br>
 
-7. Choose two. Which are required by the equality contract?
+7. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Equality is symmetric
-   - [ ] B. Equal objects have equal hash codes
-   - [ ] C. Equal hash codes prove equality
-   - [ ] D. Equality with null throws
+```java
+public class Q07 {
+    enum Size { SMALL, MEDIUM, LARGE }
 
-<details>
-<summary>Show answer</summary>
+    public static void main(String[] args) {
+        Size size = Size.valueOf("MEDIUM");
+        System.out.println(size.ordinal() + " " + size.name() + " " + Size.values().length + " "
+                + size.compareTo(Size.LARGE) + " " + (size == Size.MEDIUM) + " " + size.equals(Size.MEDIUM)
+                + " " + Size.LARGE);
+    }
+}
+```
 
-A and B. Hash collisions are legal, and a non-null object must compare false to null.
+- [ ] A. `2 MEDIUM 3 -1 true true LARGE`
+- [ ] B. `1 MEDIUM 3 -1 true true LARGE`
+- [ ] C. `1 MEDIUM 3 1 true true LARGE`
+- [ ] D. `1 MEDIUM 3 -1 false true LARGE`
+- [ ] E. `1 MEDIUM 3 -1 true true 2`
 
-[Read more](#equals-contract)
+<details><summary>Show answer</summary>
 
+B. Positions start at 0, so `MEDIUM` has the ordinal 1. `compareTo` gives the difference of the positions, 1 - 2. There is one object per constant, so `==` is `true`. Printing a constant prints its name. A counts from 1. C has the sign the wrong way round. D assumes `valueOf` creates a new object. E prints the ordinal instead of the name.
+
+[Read more](#an-enum-is-a-class-with-a-fixed-list-of-objects)
 </details>
 
 <br>
 
-8. Why does this unit exclude mutable status from `hashCode`?
+8. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Enums cannot be hashed
-   - [ ] B. Changing a hash key after insertion can break hash-based lookup
-   - [ ] C. Status is always null
-   - [ ] D. Hash codes may use only Strings
+```java
+public class Q08 {
+    enum Level {
+        LOW(1), HIGH(5);
 
-<details>
-<summary>Show answer</summary>
+        static {
+            System.out.print("static ");
+        }
 
-B. Equality and hash fields should remain stable while an object is used as a key.
+        final int weight;
 
-[Read more](#hashcode-contract)
+        Level(int weight) {
+            this.weight = weight;
+            System.out.print("ctor" + weight + " ");
+        }
+    }
 
+    public static void main(String[] args) {
+        System.out.print("main ");
+        Level level = Level.HIGH;
+        System.out.print(level.weight + " ");
+        System.out.println(Level.LOW.weight);
+    }
+}
+```
+
+- [ ] A. `static ctor1 ctor5 main 5 1`
+- [ ] B. `main static ctor1 ctor5 5 1`
+- [ ] C. `main ctor5 static 5 ctor1 1`
+- [ ] D. `main ctor1 ctor5 static 5 1`
+- [ ] E. `main ctor1 ctor5 static 5 ctor1 1`
+
+<details><summary>Show answer</summary>
+
+D. The enum is initialised when it is first used, after `main` has printed. The constants are its first static fields, so both constructors run, in declaration order, before the static block. Using `Level.LOW` later creates nothing. A initialises the enum before `main` starts. B runs the static block before the constants. C creates only the constant that is named. E creates `LOW` a second time.
+
+[Read more](#constants-with-their-own-behaviour)
 </details>
 
 <br>
 
-9. What can keep an order reachable after its direct local reference is cleared?
+9. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Its primitive total
-   - [ ] B. A reachable member-inner Summary associated with it
-   - [ ] C. Its hash code value
-   - [ ] D. Its enum ordinal
+```java
+public class Q09 {
+    enum Op {
+        ADD {
+            @Override
+            int apply(int a, int b) {
+                return a + b;
+            }
+        },
+        MUL {
+            @Override
+            int apply(int a, int b) {
+                return a * b;
+            }
+        };
 
-<details>
-<summary>Show answer</summary>
+        abstract int apply(int a, int b);
 
-B. The inner object carries a hidden reference to its enclosing Order.
+        String symbol() {
+            return switch (this) {
+                case ADD -> "+";
+                case MUL -> "*";
+            };
+        }
+    }
 
-[Read more](#reachability-and-garbage-collection)
+    public static void main(String[] args) {
+        int result = 0;
+        for (Op op : Op.values()) {
+            result += op.apply(3, 4);
+        }
+        System.out.println(result + " " + Op.MUL.symbol() + " " + Op.valueOf("ADD").apply(1, 1));
+    }
+}
+```
 
+- [ ] A. `19 * 2`
+- [ ] B. `7 * 2`
+- [ ] C. `12 * 2`
+- [ ] D. `19 * 1`
+- [ ] E. It does not compile, because the `switch` has no `default`.
+
+<details><summary>Show answer</summary>
+
+A. The loop visits both constants: 3 + 4 and 3 × 4 give 19. `symbol()` switches on `this`; for `MUL` it gives `*`. `valueOf("ADD")` returns the `ADD` constant, whose body adds: 2. B and C use only one constant. D multiplies 1 by 1. E is wrong because a switch expression that names every constant of an enum is exhaustive.
+
+[Read more](#constants-with-their-own-behaviour)
 </details>
 
 <br>
 
-10. Which statement about `toString` is correct?
+10. Choose three. Which lines do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Equal objects must produce the same text by language rule
-   - [ ] B. Its output is automatically a stable persistence format
-   - [ ] C. It should provide useful diagnostics without exposing secrets
-   - [ ] D. Overriding it changes reference identity
+```java
+public class Q10 {
+    enum Status {
+        NEW, PAID;
 
-<details>
-<summary>Show answer</summary>
+        public Status() {
+        }
+    }
 
-C. `toString` is diagnostic unless an application explicitly gives its format another contract.
+    public static void main(String[] args) {
+        Status a = Status.valueOf("NEW");
+        Status b = new Status();
+        int c = Status.PAID.ordinal();
+        Status.NEW = Status.PAID;
+        System.out.println(a + " " + b + " " + c);
+    }
+}
+```
 
-[Read more](#tostring-contract)
+- [ ] A. `public Status() { }`
+- [ ] B. `Status a = Status.valueOf("NEW");`
+- [ ] C. `Status b = new Status();`
+- [ ] D. `int c = Status.PAID.ordinal();`
+- [ ] E. `Status.NEW = Status.PAID;`
 
+<details><summary>Show answer</summary>
+
+A, C and E. An enum constructor cannot be public. An enum cannot be instantiated with `new`. A constant is a `static final` field and cannot be assigned. B and D use two of the members every enum has.
+
+[Read more](#an-enum-is-a-class-with-a-fixed-list-of-objects)
 </details>
-
-## Debugging
-
-When aliasing or collection eligibility is unclear, draw a graph:
-
-1. Draw one node per object, not per variable.
-2. Draw roots such as live local and static variables.
-3. Draw every field, collection element, and inner-to-outer reference.
-4. Apply each assignment by moving or removing one arrow.
-5. Mark an object eligible only when no root path remains.
-
-For nested construction errors, classify the declaration as static nested, member inner, local, or anonymous. Then identify whether an enclosing instance or effectively final captured value is required. Inspect compiled nested classes with `javap` when a hidden outer parameter is instructive.
-
-For set or map anomalies, compare the exact fields used by `equals` and `hashCode`, verify symmetry in both call directions, and check whether any participating field changed after insertion. Do not infer equality from a matching hash.
-
-For enum parsing failures, print the external input and compare it with `name()`, explicit code, and case. Use `valueOf` only for exact names; implement a deliberate parser for external codes.
-
-For apparent resource leaks, separate heap reachability from resource ownership. Find the missing `close`, not a call to `System.gc()`.
 
 ## Practice Lab
 
-Extend the order model with shipment policy and a hash-based identity check.
+Write `OrderBook.java` in a folder of your own: one class with a `main` method, a nested enum and a nested class.
 
-**Expected behavior:** logically equal orders collapse to one set entry, a static nested validator needs no outer order, an inner audit view reads one order's current status, and enum constants enforce state-specific shipment behavior.
+1. The enum `Status` has the constants `NEW`, `PAID` and `SHIPPED`. Each has a code, `N`, `P` or `S`, and a flag that says whether an order in this state can still be cancelled: the first two can, the third cannot. Add a constructor and the methods `code()` and `cancellable()`.
+2. The static nested class `Order` is final. It has a final id, a final customer name, and a status that starts as `NEW`.
+3. Give `Order` a method `advance()` that moves the status one step forward with a switch expression; `SHIPPED` stays `SHIPPED`.
+4. Override `equals` and `hashCode` so that two orders are equal when their ids are equal.
+5. Override `toString` to give `Order[O-1, Ada, NEW]`.
+6. Inside `Order`, declare an inner class `Summary` with a method `text()` that returns the id, the status code and either `can cancel` or `final`, separated by colons.
+7. In `main`, create an order `O-1` for Ada and an order `O-1` for Grace, and a summary of the first.
+8. Print whether the two orders are the same object, whether they are equal, and whether their hash codes are equal. Print the first order and its summary. Advance the first order twice and print both again. Print the ordinal of `PAID` and the number of constants.
+9. Write down the four lines you expect before you run it with `java OrderBook.java`. Note that the summary was created once, before the order changed.
+10. Remove `hashCode()`, put both orders into a `java.util.HashSet`, and print its size. Explain the number.
 
-**Requirements:**
+Try it before you open the model solution in [`solution/OrderBook.java`](solution/OrderBook.java). The expected output is written in the comment at the top of that file.
 
-1. Write exact output before changing code.
-2. Draw the reference graph before and after every reassignment.
-3. Add a static nested `Validator` that receives an explicit Order.
-4. Add a member inner `AuditView` and demonstrate its enclosing reference.
-5. Add a local class capturing two effectively final values.
-6. Add an anonymous implementation with behavior not represented by a lambda.
-7. Add an enum abstract method implemented differently by at least two constants.
-8. Parse both a valid constant name and an invalid external code.
-9. Insert two logically equal orders into a `HashSet` and verify one logical entry.
-10. Mutate status and verify hash lookup still succeeds.
-11. Test reflexivity, symmetry, transitivity, null, and equal-hash implications.
-12. Keep secrets and payment details out of `toString`.
-13. Compile with strict Java 21 lint settings.
-14. Remove generated `.class` files after validation.
+## What Next
 
-**Transfer question:** A cache retains thousands of member-inner audit objects after orders should be discarded. Explain the hidden reachability path, then redesign the audit representation as a static nested immutable snapshot without losing required data.
+[Unit 16](../16-casting-and-instanceof/unit-16.md) looks closely at `instanceof` and at casts, which this unit used in every `equals` method.
