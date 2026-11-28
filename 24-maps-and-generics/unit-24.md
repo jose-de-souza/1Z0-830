@@ -1,50 +1,50 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [23 Sets, Queues, and Ordering](../23-sets-queues-and-ordering/unit-23.md) | Next: [25 Deques and Wildcard Generics](../25-deques-and-wildcard-generics/unit-25.md)
 
 # Maps and Generics
 
+| | |
+| --- | --- |
+| Exam objective | Working with Arrays and Collections: create arrays, `List`, `Set`, `Map` and `Deque` collections, and add, remove, update, retrieve and sort their elements. This unit covers `Map`. It also covers writing generic classes and methods, which the exam expects although the objective does not name it; wildcards follow in Unit 25. |
+| Prerequisites | [Unit 22](../22-collections-overview/unit-22.md) (the collection families, `equals` and `hashCode`) and [Unit 23](../23-sets-queues-and-ordering/unit-23.md) (`Comparable`, sorted collections). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Use maps to associate unique keys with values, and use generics to preserve key and value types throughout a program. You will trace map return values, distinguish absence from mapped null, apply conditional and computed updates, iterate entries, and reason about generic invariance, inference, erasure, and safe API design.
-
-The inventory ledger maps each SKU to its current quantity. Unit 26 explains lambda syntax and functional interfaces in depth; this unit focuses on the map contracts that invoke mapping and remapping behavior.
+After this unit you can follow any sequence of calls on a map and give the return value of each call and the content of the map afterwards. That includes the conditional methods, the three `compute` methods and `merge`, and the cases in which they remove an entry. You can change a map through its key, value and entry views. You can write a class and a method with type parameters of your own, and you can say what the compiler does with those parameters and which uses of them it therefore rejects.
 
 ## First Mental Model
 
-A map stores entries. Each entry contains one key and one value:
+A map is a table with two columns. The left column holds keys, and no key occurs twice. The right column holds one value for each key. You look things up by key, and the map finds the row quickly.
 
-```text
-KB-21 -> 15
-MS-10 -> 0
-HD-5  -> 2
-```
+Two facts explain most of what follows.
 
-Keys are unique according to the map's equality or ordering policy. Installing a value for an existing key replaces the association rather than adding a duplicate key.
+First, the methods that read a map answer "no such key" with `null`. A key whose value is `null` gives the same answer. Several methods exist only to tell these two cases apart, or to treat them alike on purpose.
 
-Generic parameters describe allowed types. In `Map<String, Integer>`, keys are strings and values are integers. The compiler carries those types through lookup, update, iteration, and generic helper calls.
+Second, updating a value often depends on the old value: add to it, replace it if it is what you expect, create it if it is missing. Each of these could be written with `get`, a test and `put`. The map has one method for each instead, and the exam asks what those methods return and when they add or remove a row.
 
-## Glossary
+A generic type is a type with a blank in it. `Map<K, V>` leaves blank what its keys and values are; `Map<String, Integer>` fills the blanks. The blanks exist for the compiler only. It checks them, inserts casts where needed, and then removes them from the program.
+
+## Vocabulary
 
 | Term | Meaning |
 | --- | --- |
-| `Map<K,V>` | A type associating unique keys of type `K` with values of type `V`. |
-| entry | One key-value association. |
-| key | The unique lookup value in an entry. |
-| value | Data associated with a key. |
-| mapping function | Behavior that computes a value from a key. |
-| remapping function | Behavior that computes a new value from a key and/or old value. |
-| generic type | A type declaration parameterized with reference types. |
-| type parameter | A placeholder such as `K`, `V`, or `T`. |
-| type argument | A supplied type such as `String` or `Integer`. |
-| invariance | The rule that `List<Integer>` is not a subtype of `List<Number>`. |
-| inference | Compiler deduction of omitted type arguments. |
-| erasure | Runtime translation that removes most generic type-argument information. |
+| entry | One row of a map: a key and its value, as a `Map.Entry<K, V>`. |
+| mapping | The same thing seen from the key: "the key `KB-21` is mapped to 10". |
+| view | A collection that shows the keys, values or entries of a map without copying them. |
+| remapping function | A lambda that computes a new value from a key and its old value. |
+| type parameter | The name of a blank in a declaration: `T` in `class Box<T>`. |
+| type argument | What fills the blank in a use: `String` in `Box<String>`. |
+| bounded type parameter | A type parameter with a condition: `<T extends Comparable<T>>`. |
+| generic method | A method that declares type parameters of its own, before its return type. |
+| raw type | A generic type used without type arguments: `List` instead of `List<String>`. |
+| type erasure | The removal of type parameters by the compiler; at run time a `List<String>` is a `List`. |
 
-## Run This Unit Independently
+## Run This Unit
 
-From this directory, compile with Java 21 and run the application:
+Open a terminal in this folder. The main example keeps stock quantities in a map: `InventoryLedger` has one method for each way of updating, `MapLookup` has one generic method, and `InventoryMapApplication` prints what each call returns.
 
-```text
-javac --release 21 -Xlint:all -Werror *.java
+```sh
+javac --release 21 -Xlint:all -Werror InventoryLedger.java MapLookup.java InventoryMapApplication.java
 java InventoryMapApplication
 ```
 
@@ -69,152 +69,555 @@ Mapped null: null/true
 Absent: UNKNOWN/false
 ```
 
-`InventoryLedger` owns typed quantity transitions. `MapLookup` demonstrates a generic static method. `InventoryMapApplication` traces return values and null states.
+The [Worked Trace](#worked-trace) follows the sixteen lines.
 
-## Reading the Example
+## Lookup and Update
 
-The ledger begins empty. Trace every operation and separate the method's return value from the map's resulting state.
+**Rule: `put` stores a value under a key and returns the value that was there before, or `null`; `get` returns the value for a key, or `null`.**
+
+`MapBasics.java`:
 
 ```java
-ledger.record("KB-21", 10);
-ledger.record("KB-21", 12);
+Map<String, Integer> stock = new LinkedHashMap<>();
+System.out.println(stock.put("KB-21", 10) + " " + stock.put("MS-10", 4) + " " + stock.put("KB-21", 12)
+        + " " + stock);
 ```
 
-The first `put` returns null because no previous mapping existed. The second returns old value `10` and changes the current value to `12`.
+The third `put` uses a key that exists. It replaces the value, returns the old one, 10, and leaves the key at its position.
 
-`getOrDefault("MS-10", 0)` returns `0` because the key is absent. It does not insert `MS-10`.
+| Method | Returns |
+| --- | --- |
+| `put(key, value)` | the previous value, or `null` |
+| `get(key)` | the value, or `null` |
+| `getOrDefault(key, other)` | the value, or `other` if the key is absent |
+| `containsKey(key)`, `containsValue(value)` | `boolean` |
+| `remove(key)` | the removed value, or `null` |
+| `size()`, `isEmpty()`, `clear()` | |
+| `putAll(otherMap)` | nothing; existing keys get the new values |
 
-`recordIfMissing` delegates to `putIfAbsent`. Existing non-null `KB-21` remains `12`, and the method returns `12`. Missing `MS-10` is inserted with `4`, and the method returns null.
+A map has no `add` and no `contains`.
 
-Two replacement forms follow. `replace("MS-10", 5)` returns old value `4`. The three-argument replacement succeeds because the current value is `5`, returns `true`, and installs `6`.
+A `null` from `get` has two possible meanings:
 
-Computed transitions then run:
+```java
+stock.put("CB-7", null);
+System.out.println(stock.get("CB-7") + " " + stock.containsKey("CB-7") + " "
+        + stock.getOrDefault("CB-7", 0) + " " + stock.size());
+```
 
-1. `computeIfAbsent` initializes missing `CB-7` to `3` and returns `3`.
-2. `computeIfPresent` reserves two from `KB-21`, changing `12` to `10` and returning `10`.
-3. `compute` sees missing `HD-5`, installs delta `2`, and returns `2`.
-4. `merge` combines current `KB-21` value `10` with incoming `5`, returning and storing `15`.
-5. `computeIfPresent` returns null for `CB-7`, removing the entry. The map operation itself also returns null.
+The key is present, with the value `null`. `get` returns `null`, as it would for an absent key; only `containsKey` tells the difference. `getOrDefault` returns its second argument for an absent key only. Here the key is present, so it returns the stored `null`.
 
-The application adjusts `MS-10` below zero, then `replaceAll` applies `Math.max(quantity, 0)` to every entry. Final insertion encounter order is `KB-21`, `MS-10`, `HD-5`; removing `CB-7` removes its position.
+Assigning the result of `get` to an `int` unboxes it, and unboxing `null` throws `NullPointerException`.
 
-`MapLookup.read(ledger.snapshot(), "KB-21")` infers `K` as `String` and `V` as `Integer`. No cast is needed.
+```sh
+javac --release 21 -Xlint:all -Werror MapBasics.java
+java MapBasics
+```
 
-Finally, a separate map explicitly associates `KB-21` with null. `getOrDefault` returns null because the key exists; it uses `UNKNOWN` only for absent `MS-10`. `containsKey` distinguishes the two states.
+Expected output:
 
-## Map Mechanics
+```text
+null null 10 {KB-21=12, MS-10=4}
+12 null 0 2
+true true false
+4 null {KB-21=12} false
+null true null 2
+{KB-21=99, CB-7=null, HD-5=1}
+```
 
-### Core Lookup and Update Methods
+## Conditional Updates
 
-| Method | Main behavior | Return value |
+**Rule: `putIfAbsent` stores only if the key is absent or mapped to `null`; `replace` stores only if the key is present; the forms with an expected value act only if the current value equals it.**
+
+| Method | Acts when | Returns |
 | --- | --- | --- |
-| `put(k, v)` | Installs or replaces a mapping. | Previous value or null. |
-| `get(k)` | Reads a mapping. | Current value or null. |
-| `getOrDefault(k, d)` | Reads, using `d` only if absent. | Current value or default. |
-| `containsKey(k)` | Tests key presence. | `boolean`. |
-| `containsValue(v)` | Tests whether any value matches. | `boolean`. |
-| `remove(k)` | Removes by key. | Previous value or null. |
-| `remove(k, v)` | Removes only matching entry. | `boolean`. |
-| `putAll(map)` | Copies all mappings into receiver. | `void`. |
-| `clear()` | Removes every entry. | `void`. |
+| `putIfAbsent(key, value)` | the key is absent, or mapped to `null` | the current value if there was one; `null` if it stored |
+| `replace(key, value)` | the key is present | the previous value, or `null` if the key is absent |
+| `replace(key, expected, value)` | the key is mapped to `expected` | `boolean` |
+| `remove(key, expected)` | the key is mapped to `expected` | `boolean` |
 
-For maps permitting null values, a null return from `get`, `put`, or one-argument `remove` can be ambiguous. Use `containsKey` when presence matters independently of value.
+`ConditionalUpdates.java` starts with `KB-21` mapped to 10 and `CB-7` mapped to `null`:
 
-### Conditional Updates
+```java
+System.out.println(stock.putIfAbsent("KB-21", 99) + " " + stock.putIfAbsent("MS-10", 4) + " "
+        + stock.putIfAbsent("CB-7", 7) + " " + stock);
+```
 
-`putIfAbsent(key, value)` installs when the key has no non-null associated value. A key mapped to null is treated like absence for this operation.
+The first call changes nothing and returns 10. The second stores and returns `null`. The third also stores: a key mapped to `null` counts as absent for this method.
 
-`replace(key, value)` changes only an existing key and returns its previous value or null. `replace(key, oldValue, newValue)` changes only an exact current mapping and returns a boolean.
+Note what `putIfAbsent` returns when it stores: `null`, not the new value. Code that uses the return value at once, as in `map.putIfAbsent(key, new ArrayList<>()).add(x)`, fails on exactly the first call.
 
-`replaceAll((key, value) -> newValue)` computes every replacement and returns `void`. A null result becomes a stored null when the implementation permits null values; unlike compute operations, it does not mean removal.
+`replace` never adds a key. `stock.replace("HD-5", 1)` on a map without `HD-5` returns `null` and leaves the map as it was.
 
-### Compute Methods
+```sh
+javac --release 21 -Xlint:all -Werror ConditionalUpdates.java
+java ConditionalUpdates
+```
 
-| Method | Function runs when | Function inputs | Null function result |
+Expected output:
+
+```text
+10 null null {KB-21=10, CB-7=7, MS-10=4}
+10 null {KB-21=11, CB-7=7, MS-10=4}
+false true {KB-21=50, CB-7=7, MS-10=4}
+false true {KB-21=50, CB-7=7}
+```
+
+## Compute Methods
+
+**Rule: the three `compute` methods call a function to obtain the new value and return that value; a function that returns `null` removes the entry, or leaves the key absent.**
+
+| Method | The function is called when | Function receives | Result `null` means |
 | --- | --- | --- | --- |
-| `computeIfAbsent` | Key absent or mapped to null | Key | No mapping installed. |
-| `computeIfPresent` | Key has non-null value | Key, current value | Existing mapping removed. |
-| `compute` | Always | Key, current value or null | Existing mapping removed or no insertion. |
+| `computeIfAbsent(key, f)` | the key is absent or mapped to `null` | the key | nothing is stored |
+| `computeIfPresent(key, f)` | the key is present with a value that is not `null` | the key and the old value | the entry is removed |
+| `compute(key, f)` | always | the key and the old value, which is `null` for an absent key | the entry is removed, or nothing is stored |
 
-All three return the resulting value or null. Mapping functions should not structurally modify the same map during computation; implementations may reject recursive updates or produce difficult behavior.
+When the function is not called, `computeIfAbsent` returns the existing value and `computeIfPresent` returns `null`.
 
-### Merge
-
-`merge(key, value, remapper)` is convenient for counters and accumulation:
+`ComputeMethods.java`:
 
 ```java
-quantities.merge(sku, delivered, Integer::sum);
+System.out.println(stock.computeIfAbsent("KB-21", key -> 99) + " "
+        + stock.computeIfAbsent("MS-10", key -> key.length()) + " "
+        + stock.computeIfAbsent("none", key -> null) + " " + stock);
 ```
 
-If the key is absent or mapped to null, the supplied non-null value is installed without calling the remapper. Otherwise, the remapper receives old and supplied values. A null remapping result removes the entry. `merge` returns the resulting value or null after removal.
+`key -> key.length()` is a lambda (Unit 26) with one parameter; `(key, value) -> value - 3` has two. For `KB-21` the function is not called and 10 is returned. For `MS-10` it is called and 5 is stored. For `none` it returns `null`, and the key stays absent.
 
-The direct value argument to `merge` must be non-null.
-
-### Views and Entry Iteration
-
-A map exposes backed collection views:
+`compute` must cope with `null` itself, since it is called for absent keys too:
 
 ```java
-Set<K> keys = map.keySet();
-Collection<V> values = map.values();
-Set<Map.Entry<K, V>> entries = map.entrySet();
+stock.compute("CB-7", (key, value) -> value == null ? 1 : value + 1)
 ```
 
-Removing through supported view operations removes map entries. Adding directly through these views is generally unsupported because a complete new mapping cannot be supplied.
+Without the test, `value + 1` unboxes `null` and throws.
 
-Use `entrySet` when both key and value are needed:
+Compare the return values with the previous section: `computeIfAbsent` returns the value that is in the map after the call, whether it was there or has just been computed. That makes this line safe on the first call and on every later one:
 
 ```java
-for (Map.Entry<String, Integer> entry : quantities.entrySet()) {
-    System.out.println(entry.getKey() + "=" + entry.getValue());
+ordersByZone.computeIfAbsent("A", zone -> new ArrayList<>()).add("O-1");
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror ComputeMethods.java
+java ComputeMethods
+```
+
+Expected output:
+
+```text
+10 5 null {KB-21=10, MS-10=5}
+7 null null {KB-21=7}
+8 1 null {CB-7=1}
+{A=[O-1, O-3], B=[O-2]}
+```
+
+## Merge
+
+**Rule: `merge(key, value, f)` stores `value` if the key is absent or mapped to `null`; otherwise it stores `f(oldValue, value)`, and removes the entry if that result is `null`.**
+
+`MergeMethod.java`:
+
+```java
+System.out.println(stock.merge("KB-21", 5, (old, added) -> old + added) + " "
+        + stock.merge("KB-21", 5, (old, added) -> old + added) + " "
+        + stock.merge("KB-21", 2, Integer::sum) + " " + stock);
+```
+
+The first call finds no key, stores 5 and does not call the function. The second adds 5 to 5. The third does the same with `Integer::sum`, a method reference (Unit 27) for "add the two numbers".
+
+Because the function is never called with a missing old value, it needs no test for `null`. Counting things is the standard use:
+
+```java
+for (String word : "to be or not to be".split(" ")) {
+    counts.merge(word, 1, Integer::sum);
 }
 ```
 
-This avoids a second lookup and preserves both generic types.
+The value argument itself may not be `null`; that throws `NullPointerException`.
 
-### Implementations and Ordering
+`merge`, like the `compute` methods, returns the new value, or `null` if the entry was removed.
 
-| Implementation | Key mechanism | Encounter order | Null policy summary |
-| --- | --- | --- | --- |
-| `HashMap` | Hashing and equality | Unspecified | One null key and null values permitted. |
-| `LinkedHashMap` | Hashing plus links | Usually insertion order | Permits null like `HashMap`. |
-| `TreeMap` | Natural order or comparator | Sorted by key | Natural-order null keys rejected. |
-| `ConcurrentHashMap` | Concurrent hashing | Unspecified | Null keys and values rejected. |
-
-Updating an existing key in an insertion-order `LinkedHashMap` does not normally move it. Access-order construction is a separate mode often used for caches.
-
-### Map Factories and Copies
-
-`Map.of` and `Map.ofEntries` create unmodifiable maps. They reject null keys, null values, and duplicate keys. `Map.copyOf` creates an unmodifiable map from an existing map and rejects nulls.
-
-```java
-Map<String, Integer> fixed = Map.of("KB-21", 10, "MS-10", 4);
-Map<String, Integer> snapshot = Map.copyOf(mutable);
+```sh
+javac --release 21 -Xlint:all -Werror MergeMethod.java
+java MergeMethod
 ```
 
-Copy factories copy key and value references, not mutable objects recursively. Their iteration order should not be assumed from the source unless the resulting contract promises it.
+Expected output:
 
-## Generic Mechanics
-
-### Generic Types
-
-`Map<K,V>` has two independent type parameters. A declaration supplies type arguments:
-
-```java
-Map<String, Integer> quantities = new LinkedHashMap<>();
+```text
+5 10 12 {KB-21=12}
+null {}
+{to=2, be=2, or=1, not=1}
+fragile fragile, heavy
 ```
 
-The diamond operator infers constructor arguments from the target. Generic type arguments must be reference types, so use `Integer`, not `int`.
+## Views and Iteration
 
-Generics prevent many invalid operations at compile time:
+**Rule: `keySet()`, `values()` and `entrySet()` return views; removing from a view removes the entry from the map, and `entry.setValue` changes the value in the map. Nothing can be added through a view.**
+
+A map is not `Iterable`. You loop over one of its views. `MapViews.java`:
 
 ```java
-// quantities.put(10, "wrong");
+for (Map.Entry<String, Integer> entry : stock.entrySet()) {
+    if (entry.getValue() > 0) {
+        entry.setValue(entry.getValue() * 2);
+    }
+}
 ```
 
-### Generic Methods
+| View | Type | Removing an element |
+| --- | --- | --- |
+| `keySet()` | `Set<K>` | removes that key's entry |
+| `values()` | `Collection<V>`; duplicates are possible | `remove(value)` removes the first entry with that value |
+| `entrySet()` | `Set<Map.Entry<K, V>>` | removes that entry |
 
-A generic method declares parameters before its return type:
+`setValue` is allowed during the loop, because it does not change the set of keys. Adding or removing a key through the map itself while a loop over any view is running leads to `ConcurrentModificationException`, as with lists. The safe ways are the same: the iterator's `remove`, or `removeIf` on a view:
+
+```java
+stock.values().removeIf(value -> value < 10);
+```
+
+Two methods of the map itself take a lambda with key and value: `forEach` does something with every entry, and `replaceAll` replaces every value by the result of the function.
+
+```sh
+javac --release 21 -Xlint:all -Werror MapViews.java
+java MapViews
+```
+
+Expected output:
+
+```text
+[KB-21, MS-10, CB-7, HD-5] [10, 0, 3, 0]
+{KB-21=20, MS-10=0, CB-7=6, HD-5=0}
+{KB-21=20, HD-5=0} 2
+a key cannot be added without a value
+KB-21:25 HD-5:4
+{KB-21=25}
+```
+
+## Map Implementations
+
+**Rule: `HashMap` has no order you may rely on, `LinkedHashMap` keeps the order in which the keys were first inserted, `TreeMap` keeps its keys sorted.**
+
+What Unit 22 and Unit 23 said about the three set classes holds for the keys of the three map classes: `HashMap` and `LinkedHashMap` find keys with `hashCode` and `equals`; `TreeMap` uses the natural order of the keys or a comparator, treats keys that compare as 0 as the same key, and rejects a `null` key. Two maps are equal when they have equal entries, whatever their classes.
+
+`MapKinds.java` puts `MS-10` in twice. In the `LinkedHashMap` it keeps its first position with the second value.
+
+`TreeMap` has the navigation methods of `TreeSet`, for keys and for entries:
+
+| Keys | Entries | Ranges, as views |
+| --- | --- | --- |
+| `firstKey()`, `lastKey()` | `firstEntry()`, `lastEntry()` | `headMap(to)`: keys below `to` |
+| `lowerKey`, `floorKey`, `ceilingKey`, `higherKey` | `lowerEntry`, `floorEntry`, `ceilingEntry`, `higherEntry` | `tailMap(from)`: keys from `from` on |
+| | `pollFirstEntry()`, `pollLastEntry()` | `subMap(from, to)`, `descendingMap()` |
+
+The methods that look for one key return `null` when there is none; `firstKey()` and `lastKey()` throw `NoSuchElementException` on an empty map.
+
+Unmodifiable maps come from `Map.of(k1, v1, k2, v2, ...)`, for up to ten pairs, from `Map.ofEntries(Map.entry(k, v), ...)` for any number, and from `Map.copyOf(map)`. They reject `null` keys and values, and `Map.of` rejects duplicate keys with `IllegalArgumentException`.
+
+```sh
+javac --release 21 -Xlint:all -Werror MapKinds.java
+java MapKinds
+```
+
+Expected output:
+
+```text
+{MS-10=5, KB-21=10, CB-7=3} {CB-7=3, KB-21=10, MS-10=5} true 3
+CB-7 MS-10 CB-7=3 CB-7 KB-21 null
+{CB-7=3} {KB-21=10, MS-10=5} {MS-10=5, KB-21=10, CB-7=3}
+CB-7=3 {KB-21=10, MS-10=5}
+true 3 5
+Map.of cannot be changed
+```
+
+## Generic Classes
+
+**Rule: a class declares its type parameters in angle brackets after its name; inside the class the parameter is used like a type, and each use of the class supplies the type argument.**
+
+`GenericTypes.java`:
+
+```java
+static class Box<T> {
+    private T content;
+
+    Box(T content) {
+        this.content = content;
+    }
+
+    T open() {
+        return content;
+    }
+```
+
+`Box<String>` is a box whose `open()` returns a `String`; `Box<Integer>` is one whose `open()` returns an `Integer`. No cast is needed, and putting the wrong thing in is a compile error.
+
+```java
+Box<String> label = new Box<>("fragile");
+Box<Integer> weight = new Box<>(12);
+String text = label.open();
+int kilograms = weight.open();
+```
+
+A class may have several parameters, and records and interfaces can be generic in the same way:
+
+```java
+record Pair<A, B>(A first, B second) {
+    Pair<B, A> swapped() {
+        return new Pair<>(second, first);
+    }
+}
+```
+
+By convention the names are single capital letters: `T` for a type, `E` for an element, `K` and `V` for key and value.
+
+Inside `Box`, the compiler knows nothing about `T` except that it is some reference type, so only the methods of `Object` can be called on a `T`. A bound tells it more:
+
+```java
+static class Ranking<T extends Comparable<T>> {
+```
+
+Now only types that can be compared with themselves are accepted as arguments, and inside the class `item.compareTo(best)` compiles. In a bound the word is always `extends`, for interfaces too.
+
+```sh
+javac --release 21 -Xlint:all -Werror GenericTypes.java
+java GenericTypes
+```
+
+Expected output:
+
+```text
+fragile heavy 13
+Pair[first=KB-21, second=2] 2 5
+MS-10 true
+```
+
+## Generic Methods
+
+**Rule: a method declares type parameters of its own in angle brackets before its return type; the compiler works out the type arguments from each call.**
+
+`GenericMethods.java`:
+
+```java
+static <T> T firstOr(List<T> list, T fallback) {
+    return list.isEmpty() ? fallback : list.get(0);
+}
+
+static <T extends Comparable<T>> T larger(T first, T second) {
+    return first.compareTo(second) >= 0 ? first : second;
+}
+```
+
+The `<T>` before the return type is the declaration; without it, `T` would be an unknown class name. Any method can be generic, static or not, in a generic class or in an ordinary one. A static method cannot use the type parameter of its class, since that belongs to objects, so a static method that needs one declares its own.
+
+```java
+String first = firstOr(List.of("KB-21", "MS-10"), "none");
+System.out.println(larger(3, 8) + " " + larger("kb", "MS") + " " + GenericMethods.<Double>larger(2.5, 1.5));
+```
+
+In the first calls the compiler infers `T`. The last call states it: an explicit type argument stands after the dot and before the method name. It cannot stand alone before the name; `<Double>larger(2.5, 1.5)` without `GenericMethods.` does not compile.
+
+```sh
+javac --release 21 -Xlint:all -Werror GenericMethods.java
+java GenericMethods
+```
+
+Expected output:
+
+```text
+KB-21 -1
+8 kb 2.5
+10 [x, x] 2
+[null, null]
+```
+
+## Erasure
+
+**Rule: the compiler checks type arguments and then removes them: a type parameter is replaced by its bound, or by `Object`, and casts are inserted where values come out. At run time no type argument exists.**
+
+`Erasure.java`:
+
+```java
+List<String> strings = new ArrayList<>();
+List<Integer> numbers = new ArrayList<>();
+System.out.println((strings.getClass() == numbers.getClass()) + " " + strings.getClass().getSimpleName()
+        + " " + (strings instanceof List<?>) + " " + (strings instanceof ArrayList<String>));
+```
+
+Both lists have the same class, `ArrayList`. There is one class for all type arguments.
+
+What the compiler rejects follows from this:
+
+| Code | Why it does not compile |
+| --- | --- |
+| `new T()` | At run time nobody knows what `T` is. |
+| `new T[2]` | The same; declaring a variable of type `T[]` is allowed. |
+| `static T shared;` in `class Box<T>` | A static member belongs to the class, and the class is shared by all type arguments. |
+| `void add(List<String> x)` next to `void add(List<Integer> x)` | After erasure both are `add(List)`. |
+| `List<int>` | A type argument must be a reference type. |
+| `object instanceof List<String>`, when `object` is an `Object` | It cannot be checked at run time. `instanceof List<?>` is allowed. |
+
+A raw type is a generic type without arguments. It exists so that code from before Java 5 still compiles, and it switches the checking off:
+
+```java
+@SuppressWarnings({"rawtypes", "unchecked"})
+static void pollute(List<String> strings) {
+    List raw = strings;
+    raw.add(42);
+}
+```
+
+The compiler warns twice, about the raw type and about the unchecked call, and the file passes `-Werror` only because the annotation silences both. The `Integer` is now in a list that the rest of the program takes for a `List<String>`. Nothing fails at that moment. It fails later and elsewhere, at the cast that the compiler inserted where a `String` is taken out:
+
+```java
+String text = strings.get(1);
+```
+
+This line contains no visible cast and throws `ClassCastException`. Reading the same element into an `Object` variable needs no cast and works.
+
+```sh
+javac --release 21 -Xlint:all -Werror Erasure.java
+java Erasure
+```
+
+Expected output:
+
+```text
+true ArrayList true true
+[KB-21, 42] 2
+Integer
+ClassCastException: the cast was added by the compiler
+```
+
+## Exam Traps
+
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: unboxing the result of `get`.**
+
+```java
+int quantity = stock.get("MS-10");
+```
+
+The key is absent, `get` returns `null`, and unboxing throws `NullPointerException`. Fix: `stock.getOrDefault("MS-10", 0)`.
+
+**Trap 2: `getOrDefault` on a key that is mapped to `null`.**
+
+```java
+zones.put("KB-21", null);
+System.out.println(zones.getOrDefault("KB-21", "UNKNOWN").length());
+```
+
+The key is present, so the default is not used; the stored `null` comes back, and `length()` throws `NullPointerException`. Fix: test the result for `null`.
+
+**Trap 3: using the result of `putIfAbsent`.**
+
+```java
+ordersByZone.putIfAbsent("A", new ArrayList<>()).add("O-1");
+```
+
+`putIfAbsent` returns `null` when it stores: `NullPointerException`. Fix: `computeIfAbsent("A", zone -> new ArrayList<>())`, which returns the list in the map.
+
+**Trap 4: removing from a map inside a loop over its keys.**
+
+```java
+for (String sku : stock.keySet()) {
+    if (stock.get(sku) == 0) {
+        stock.remove(sku);
+    }
+}
+```
+
+Throws `ConcurrentModificationException`. Fix: `stock.values().removeIf(quantity -> quantity == 0)`.
+
+**Trap 5: `compute` on an absent key without a test for `null`.**
+
+```java
+stock.compute("KB-21", (sku, quantity) -> quantity + 1);
+```
+
+For an absent key the old value is `null`, and `quantity + 1` throws `NullPointerException`. Fix: `stock.merge("KB-21", 1, Integer::sum)`.
+
+**Trap 6: creating an object of a type parameter.**
+
+```java
+static class Box<T> {
+    private T content = new T();
+```
+
+```text
+error: unexpected type
+  required: class
+  found:    type parameter T
+```
+
+Fix: let the caller create the object and pass it in.
+
+**Trap 7: a static member of the type of a type parameter.**
+
+```java
+static class Box<T> {
+    static T shared;
+```
+
+```text
+error: non-static type variable T cannot be referenced from a static context
+```
+
+Fix: an instance field; or, for a static method, a type parameter of its own.
+
+**Trap 8: overloads that differ only in a type argument.**
+
+```java
+static int count(List<String> codes) {
+```
+
+```java
+static int count(List<Integer> quantities) {
+```
+
+```text
+error: name clash: count(List<Integer>) and count(List<String>) have the same erasure
+```
+
+Fix: different method names.
+
+**Trap 9: a raw type lets the wrong object in.**
+
+```java
+List<String> codes = new ArrayList<>();
+List raw = codes;
+raw.add(21);
+System.out.println(codes.size());
+String first = codes.get(0);
+```
+
+Compiles with warnings, prints `1`, and throws `ClassCastException` at the last line. Fix: no raw types.
+
+## Worked Trace
+
+`InventoryLedger` wraps a `LinkedHashMap<String, Integer>`. Each of its methods is one call on the map. The trace gives the call, what it returns and the map afterwards; `KB`, `MS`, `CB` and `HD` stand for the full codes.
+
+| Line of output | Call on the map | Map afterwards |
+| --- | --- | --- |
+| `Record KB previous: null` | `put("KB-21", 10)` | `KB=10` |
+| `Record KB previous: 10` | `put("KB-21", 12)` | `KB=12` |
+| `Missing default: 0` | `getOrDefault("MS-10", 0)` on a snapshot | unchanged |
+| `Put-if-absent KB: 12` | `putIfAbsent("KB-21", 99)`: present, nothing stored | unchanged |
+| `Put-if-absent MS: null` | `putIfAbsent("MS-10", 4)`: stored | `KB=12, MS=4` |
+| `Replace MS previous: 4` | `replace("MS-10", 5)` | `KB=12, MS=5` |
+| `Conditional replace: true` | `replace("MS-10", 5, 6)`: the value was 5 | `KB=12, MS=6` |
+| `Initialize CB: 3` | `computeIfAbsent("CB-7", ...)` | `KB=12, MS=6, CB=3` |
+| `Reserve KB: 10` | `computeIfPresent("KB-21", ...)`: 12 is at least 2, so 12 - 2 | `KB=10, MS=6, CB=3` |
+| `Adjust new HD: 2` | `compute("HD-5", ...)`: the old value is `null`, so the delta itself | `KB=10, MS=6, CB=3, HD=2` |
+| `Receive KB: 15` | `merge("KB-21", 5, Integer::sum)` | `KB=15, MS=6, CB=3, HD=2` |
+| `Remove CB result: null` | `computeIfPresent("CB-7", ...)` with a function that returns `null`: the entry is removed | `KB=15, MS=6, HD=2` |
+
+Then `adjust("MS-10", -20)` makes the quantity -14, and `normalizeNonnegative()` calls `replaceAll` with `Math.max(quantity, 0)`, which lifts it to 0. That gives `Entries: KB-21=15, MS-10=0, HD-5=2`, printed by a loop over `entrySet()`.
+
+`Generic read KB: 15` comes from `MapLookup.read`:
 
 ```java
 public static <K, V> V read(Map<K, V> map, K key) {
@@ -222,375 +625,393 @@ public static <K, V> V read(Map<K, V> map, K key) {
 }
 ```
 
-`<K,V>` declares method type parameters. The return type is `V`. At a call, Java usually infers both from arguments and target context:
+For this call the compiler infers `K` as `String` and `V` as `Integer`.
 
-```java
-Integer quantity = MapLookup.read(quantities, "KB-21");
-```
-
-An explicit type witness is legal but rarely needed:
-
-```java
-Integer quantity = MapLookup.<String, Integer>read(quantities, "KB-21");
-```
-
-### Invariance and Wildcards
-
-Generic types are invariant:
-
-```java
-List<Integer> integers = new ArrayList<>();
-// List<Number> numbers = integers;
-```
-
-Allowing that assignment would let `Double` enter a list promised to contain only integers.
-
-Wildcards describe families of parameterized types:
-
-```java
-List<? extends Number> producer = integers;
-List<? super Integer> consumer = new ArrayList<Number>();
-```
-
-An extends-bounded reference safely reads values as the bound but cannot accept ordinary non-null elements. A super-bounded reference safely accepts the lower-bound type but reads as `Object`. Unit 25 develops bounded generic API design further.
-
-### Erasure and Raw Types
-
-Most generic type arguments are erased at runtime. Therefore code cannot use primitive type arguments, create `new T()`, create ordinary generic arrays such as `new List<String>[5]`, or test `value instanceof List<String>`.
-
-Raw types omit type arguments:
-
-```java
-Map raw = new HashMap();
-```
-
-They disable useful checks and can cause delayed `ClassCastException` through compiler-inserted casts. Avoid raw types except at carefully controlled legacy boundaries.
-
-### Generic Static Context
-
-A class type parameter belongs to instances and cannot be referenced directly from a static context. A static generic method declares its own type parameters. `MapLookup.read` is static and therefore declares `<K,V>` itself.
-
-## Compare Map Update Contracts
-
-| Method | Absent key | Present non-null key | Present null key |
-| --- | --- | --- | --- |
-| `getOrDefault` | Returns default | Returns value | Returns null |
-| `putIfAbsent` | Inserts supplied value | Keeps and returns old | Inserts supplied value |
-| `replace(k,v)` | No change; returns null | Replaces and returns old | Replaces; return is null |
-| `computeIfAbsent` | Calls function | Keeps old | Calls function |
-| `computeIfPresent` | Does not call | Calls function | Does not call |
-| `compute` | Calls with null | Calls with old | Calls with null |
-| `merge` | Installs supplied value | Calls remapper | Installs supplied value |
-
-| Generic form | Safe operation | Read type |
-| --- | --- | --- |
-| `List<T>` | Read and write `T` | `T` |
-| `List<? extends T>` | Read producer values | `T` |
-| `List<? super T>` | Add `T` values | `Object` |
-| Raw `List` | Compiles with unchecked hazards | `Object` |
-
-## Boundary and Failure Cases
-
-### Ambiguous Null Returns
-
-`put` returning null may mean absence or a previous null value. `remove` returning null may mean no key or a removed null value. `compute` returning null may mean no insertion or removal. Inspect map state and method contract rather than assigning one universal meaning.
-
-### Duplicate and Null Factory Inputs
-
-`Map.of("A", 1, "A", 2)` throws `IllegalArgumentException`. Factory methods throw `NullPointerException` for null keys or values.
-
-### Mutable Keys
-
-Changing fields used by a hash key's `equals` or `hashCode` after insertion can make lookup fail. Changing fields used by a sorted key's comparison can violate tree order. Prefer immutable keys.
-
-### Recursive Computation
-
-A mapping or remapping function should be short, deterministic, and free from structural updates to the same map. Recursive updates can throw `ConcurrentModificationException`, `IllegalStateException`, or have implementation-dependent consequences.
-
-### Unmodifiable Maps and Views
-
-Factory maps and copy results reject mutation. Key, value, and entry views are backed by their map and permit only supported operations. `Map.Entry.setValue` may be unsupported, particularly for immutable entries.
-
-### Generic Heap Pollution
-
-Heap pollution occurs when a variable of a parameterized type refers to data that violates its promised type, often through raw types, unchecked casts, or unsafe varargs. The eventual read can throw `ClassCastException` far from the cause.
-
-## Exam-Level Combinations
-
-### `getOrDefault` Does Not Replace Null
-
-```java
-map.put("A", null);
-String value = map.getOrDefault("A", "fallback"); // null
-```
-
-The key is present, so the default is not used. `containsKey("A")` is true.
-
-### Compute Null Semantics Differ
-
-`computeIfAbsent` returning null skips insertion. `computeIfPresent` or `compute` returning null removes an existing mapping. `replaceAll` returning null stores null when allowed. Similar-looking lambdas therefore have different map effects.
-
-### Merge Skips the Remapper
-
-For an absent or null-mapped key, `merge` installs its supplied value directly. The remapping function runs only when a non-null old value exists.
-
-### Map View Removal
-
-```java
-map.keySet().remove(key);
-map.values().remove(value);
-map.entrySet().remove(entry);
-```
-
-Supported removal changes the backing map. Removing one value through `values` removes one matching entry, not necessarily all duplicate values.
-
-### Wildcard Capture
-
-A `Map<?, ?>` safely exposes keys and values only as `Object`. It cannot accept an arbitrary key-value pair because the captured key and value types are unknown.
-
-### Erasure Overloads
-
-Methods cannot be overloaded only by generic type arguments:
-
-```java
-// void process(List<String> values) { }
-// void process(List<Integer> values) { }
-```
-
-Both erase to the same parameter type, `List`, causing a name clash.
-
-### `var` and Generic Inference
-
-```java
-var quantities = new HashMap<String, Integer>();
-```
-
-The static type is `HashMap<String,Integer>`. With `var map = new HashMap<>();`, absent target arguments lead to `HashMap<Object,Object>`, so supply constructor type arguments when needed.
-
-### Entry Comparator Helpers
-
-Maps do not sort themselves through `entrySet().stream().sorted()` unless a comparator is provided. `Map.Entry.comparingByKey()` and `comparingByValue()` preserve generic type information for comparable keys or values.
-
-## Practical Design Tradeoffs
-
-A map fits inventory because each SKU identifies one current quantity. A list of pairs would permit duplicate SKUs and require linear lookup; a map makes uniqueness and lookup explicit.
-
-The ledger uses `LinkedHashMap` only so the teaching output is deterministic by insertion order. Production code should pay that ordering cost only when encounter order is a requirement. Use sorted maps for range queries or sorted traversal, concurrent maps for shared concurrent mutation, and enum maps when keys are one enum type.
-
-Computed methods express atomic intent for supporting implementations and reduce repetitive lookup-update code. Keep remapping functions side-effect-light. In concurrent maps, functions may run under contention according to the implementation contract, so external effects require extra care.
-
-Returning `Map.copyOf` prevents callers from mutating the ledger structure through a returned reference. It is a shallow snapshot: mutable values would still be shared. Domain value immutability remains important.
-
-Generics move type failures toward compilation, but overly broad wildcards can make APIs hard to use. Declare the narrowest type parameters needed, use bounded wildcards at variance boundaries, and avoid raw types.
-
-## Exam Traps
-
-- `Map` has unique keys, not necessarily unique values.
-- `put` returns the previous value.
-- `getOrDefault` uses its default only for an absent key, not a mapped null.
-- `putIfAbsent` treats a null mapping like absence.
-- Two-argument `replace` returns the previous value; three-argument `replace` returns boolean.
-- `replaceAll` returns `void` and does not use null as a removal signal.
-- `computeIfAbsent` skips insertion for a null result.
-- `computeIfPresent` does not run for absent or null-mapped keys.
-- `compute` always runs and a null result removes an existing entry.
-- `merge` requires a non-null supplied value and may remove on a null remapping result.
-- `entrySet`, `keySet`, and `values` are backed views.
-- `Map.of` rejects duplicate keys and all nulls.
-- Generic type arguments must be reference types.
-- Generic parameterized types are invariant.
-- Static generic methods declare their own type parameters.
-- Most generic type information is erased at runtime.
-- Raw types can create heap pollution and delayed casts.
-- `new HashMap<>()` without target information infers `Object,Object`.
+The last two lines are the two meanings of `null`. With `KB-21` mapped to `null`, `getOrDefault` returns the stored `null` and `containsKey` is `true`. For the absent `MS-10`, `getOrDefault` returns `UNKNOWN` and `containsKey` is `false`.
 
 ## Quiz
 
-1. What does `map.put("A", 2)` return when `"A"` is currently mapped to `1`?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-    - [ ] A. `2`
-    - [ ] B. `1`
-    - [ ] C. `true`
-    - [ ] D. `null`
+1. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-B. `put` returns the previous value while installing the new value.
+public class Q01 {
+    public static void main(String[] args) {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        System.out.println(map.put("a", 1) + " " + map.put("b", 2) + " " + map.put("a", 3) + " " + map.get("c")
+                + " " + map.remove("b") + " " + map.remove("b") + " " + map.getOrDefault("b", 9) + " " + map);
+    }
+}
+```
 
-[Read more](#core-lookup-and-update-methods)
+- [ ] A. `null null 1 null 2 null 9 {a=3}`
+- [ ] B. `1 2 3 null 2 null 9 {a=3}`
+- [ ] C. `null null 1 null 2 null null {a=3}`
+- [ ] D. `null null 1 null true false 9 {a=3}`
+- [ ] E. `null null 1 null 2 null 9 {a=1, a=3}`
 
+<details><summary>Show answer</summary>
+
+A. `put` returns the previous value: `null` twice for new keys, then 1 when `a` is overwritten. `get("c")` is `null`. The first `remove("b")` returns the value 2, the second finds nothing. `getOrDefault` gives the default for the absent key. B lets `put` return the new value. C ignores the default. D lets `remove(key)` return a `boolean`, which only the two-argument form does. E stores a key twice.
+
+[Read more](#lookup-and-update)
 </details>
 
-2. A map contains `"A" -> null`. What does `map.getOrDefault("A", "fallback")` return?
+<br>
 
-    - [ ] A. `"fallback"`
-    - [ ] B. `null`
-    - [ ] C. It removes `"A"`.
-    - [ ] D. It always throws.
+2. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-B. The key is present, so the default is not used even though its value is null.
+public class Q02 {
+    public static void main(String[] args) {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        map.put("a", 1);
+        map.put("b", null);
+        System.out.println(map.putIfAbsent("a", 5) + " " + map.putIfAbsent("b", 6) + " " + map.putIfAbsent("c", 7)
+                + " " + map.replace("d", 8) + " " + map.replace("a", 5, 9) + " " + map.remove("c", 7) + " " + map);
+    }
+}
+```
 
-[Read more](#getordefault-does-not-replace-null)
+- [ ] A. `1 null null null false true {a=1, b=6}`
+- [ ] B. `1 null null null false true {a=1, b=null}`
+- [ ] C. `5 6 7 null false true {a=5, b=6}`
+- [ ] D. `1 null null 8 false true {a=1, b=6, d=8}`
+- [ ] E. `1 null null null true true {a=9, b=6}`
 
+<details><summary>Show answer</summary>
+
+A. `a` is present: `putIfAbsent` returns 1 and stores nothing. `b` is mapped to `null`, which counts as absent: 6 is stored and `null` returned. `c` is stored, `null` returned. `replace("d", 8)` does not add a key. `replace("a", 5, 9)` fails because the value is 1. `remove("c", 7)` succeeds. B leaves the `null` value in place. C lets `putIfAbsent` return the new value. D lets `replace` add. E ignores the expected value.
+
+[Read more](#conditional-updates)
 </details>
 
-3. Choose two. Which statements about `computeIfAbsent` are true?
+<br>
 
-    - [ ] A. It runs for an absent key.
-    - [ ] B. It always runs for a present non-null key.
-    - [ ] C. A null function result skips insertion.
-    - [ ] D. A null function result inserts a null mapping.
+3. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-A and C. It computes for absent or null-mapped keys and installs only a non-null result.
+public class Q03 {
+    public static void main(String[] args) {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        map.put("a", 1);
+        map.put("b", 2);
+        map.computeIfAbsent("a", key -> 10);
+        map.computeIfAbsent("c", key -> 30);
+        map.computeIfAbsent("d", key -> null);
+        map.computeIfPresent("b", (key, value) -> null);
+        map.computeIfPresent("e", (key, value) -> 50);
+        map.compute("a", (key, value) -> value == null ? 100 : value + 100);
+        map.compute("f", (key, value) -> value == null ? 100 : value + 100);
+        System.out.println(map);
+    }
+}
+```
+
+- [ ] A. `{a=101, c=30, f=100}`
+- [ ] B. `{a=110, c=30, d=null, f=100}`
+- [ ] C. `{a=101, b=null, c=30, f=100}`
+- [ ] D. `{a=101, c=30, e=50, f=100}`
+- [ ] E. `{a=101, b=2, c=30, f=100}`
+
+<details><summary>Show answer</summary>
+
+A. `computeIfAbsent("a", ...)` does nothing, since `a` is present. `c` is added. For `d` the function returns `null`, and nothing is stored. `computeIfPresent("b", ...)` returns `null`, which removes `b`. `e` is absent, so `computeIfPresent` does nothing. `compute` adds 100 to the 1 of `a` and stores 100 for the new key `f`. B replaces the value of `a` and stores a `null`. C keeps `b` with a `null` value. D lets `computeIfPresent` add. E keeps `b`.
 
 [Read more](#compute-methods)
-
 </details>
 
-4. What happens when `computeIfPresent` returns null for an existing non-null mapping?
+<br>
 
-    - [ ] A. The old value remains.
-    - [ ] B. A null value is stored.
-    - [ ] C. The mapping is removed.
-    - [ ] D. The key is duplicated.
+4. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.Map;
+import java.util.TreeMap;
 
-C. Null is the removal signal for `computeIfPresent`.
+public class Q04 {
+    public static void main(String[] args) {
+        Map<Character, Integer> counts = new TreeMap<>();
+        for (char letter : "banana".toCharArray()) {
+            counts.merge(letter, 1, Integer::sum);
+        }
+        counts.merge('n', -2, (old, added) -> old + added == 0 ? null : old + added);
+        counts.merge('z', 5, (old, added) -> old * added);
+        counts.merge('a', 5, (old, added) -> old * added);
+        System.out.println(counts);
+    }
+}
+```
 
-[Read more](#compute-null-semantics-differ)
+- [ ] A. `{a=15, b=1, z=5}`
+- [ ] B. `{a=15, b=1, n=0, z=5}`
+- [ ] C. `{a=15, b=1, n=null, z=5}`
+- [ ] D. `{a=15, b=1, z=0}`
+- [ ] E. `{b=1, a=15, z=5}`
 
+<details><summary>Show answer</summary>
+
+A. The loop counts the letters: `a` 3, `b` 1, `n` 2. Merging -2 into `n` gives 0, for which the function returns `null`, and the entry is removed. `z` is absent, so 5 is stored without calling the function. For `a`, 3 times 5 is stored. A `TreeMap` prints its keys sorted. B stores the 0. C stores a `null`. D calls the function for an absent key. E prints in insertion order.
+
+[Read more](#merge)
 </details>
 
-5. When does `merge(key, value, remapper)` invoke the remapper?
+<br>
 
-    - [ ] A. Always
-    - [ ] B. Only when a non-null old value exists
-    - [ ] C. Only when the key is absent
-    - [ ] D. Only when `value` is null
+5. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-B. Absence or a null old value causes direct installation of the supplied non-null value.
+public class Q05 {
+    public static void main(String[] args) {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        map.put("a", 1);
+        map.put("b", 2);
+        map.put("c", 2);
+        map.put("d", 4);
+        map.keySet().remove("a");
+        map.values().remove(2);
+        for (Map.Entry<String, Integer> entry : map.entrySet()) {
+            entry.setValue(entry.getValue() * 10);
+        }
+        System.out.println(map + " " + map.keySet().contains("c") + " " + map.values().contains(4));
+    }
+}
+```
 
-[Read more](#merge-skips-the-remapper)
+- [ ] A. `{c=20, d=40} true false`
+- [ ] B. `{d=40} false false`
+- [ ] C. `{a=1, b=2, c=2, d=4} true true`
+- [ ] D. `{b=20, d=40} false false`
+- [ ] E. `{c=20, d=40} true true`
 
+<details><summary>Show answer</summary>
+
+A. Removing `a` from the key view removes its entry. `values().remove(2)` removes one entry with the value 2, the first: `b`. `setValue` writes through to the map, so the remaining values are 20 and 40, and 4 is no longer among them. B removes every entry with the value 2. C treats the views as copies. D removes the last matching value. E forgets that the values changed.
+
+[Read more](#views-and-iteration)
 </details>
 
-6. Which view is best when iteration needs both typed keys and typed values?
+<br>
 
-    - [ ] A. `keySet()`
-    - [ ] B. `values()`
-    - [ ] C. `entrySet()`
-    - [ ] D. `size()`
+6. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.Map;
+import java.util.TreeMap;
 
-C. Each `Map.Entry<K,V>` exposes both values without a second lookup.
+public class Q06 {
+    public static void main(String[] args) {
+        TreeMap<Integer, String> map = new TreeMap<>(Map.of(30, "c", 10, "a", 20, "b", 40, "d"));
+        System.out.println(map.firstKey() + " " + map.floorKey(25) + " " + map.higherKey(40) + " "
+                + map.headMap(30) + " " + map.tailMap(30, false) + " " + map.pollLastEntry().getValue() + " "
+                + map.lastEntry().getKey());
+    }
+}
+```
 
-[Read more](#views-and-entry-iteration)
+- [ ] A. `10 20 null {10=a, 20=b} {40=d} d 30`
+- [ ] B. `30 20 null {10=a, 20=b} {40=d} d 30`
+- [ ] C. `10 30 null {10=a, 20=b, 30=c} {30=c, 40=d} d 40`
+- [ ] D. `10 20 40 {10=a, 20=b} {40=d} d 30`
+- [ ] E. `10 20 null {10=a, 20=b} {40=d} c 30`
 
+<details><summary>Show answer</summary>
+
+A. The order of `Map.of` does not matter, since the `TreeMap` sorts by key. `floorKey(25)` is the greatest key at or below 25. No key is higher than 40. `headMap(30)` excludes 30; `tailMap(30, false)` excludes it too. `pollLastEntry()` removes the entry for 40, after which the last key is 30. B takes the first key as written. C includes the bounds and forgets the removal. D returns the key itself for `higherKey`. E polls the wrong entry.
+
+[Read more](#map-implementations)
 </details>
 
-7. Why is `List<Integer>` not assignable to `List<Number>`?
+<br>
 
-    - [ ] A. `Integer` does not extend `Number`.
-    - [ ] B. Generic parameterized types are invariant.
-    - [ ] C. Lists may contain only strings.
-    - [ ] D. Type arguments are checked only at runtime.
+7. Choose three. Which lines of `Shelf` do not compile? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.List;
 
-B. Otherwise a non-integer `Number` could be added through the broader reference.
+public class Q07 {
+    static class Shelf<T> {
+        T first;
+        T second = new T();
+        static T shared;
+        List<T> items = new ArrayList<>();
+        T[] slots;
+        T[] made = new T[2];
 
-[Read more](#invariance-and-wildcards)
+        T pick(int index) {
+            return items.get(index);
+        }
+    }
 
+    public static void main(String[] args) {
+        System.out.println(new Shelf<String>().first);
+    }
+}
+```
+
+- [ ] A. `T first;`
+- [ ] B. `T second = new T();`
+- [ ] C. `static T shared;`
+- [ ] D. `List<T> items = new ArrayList<>();`
+- [ ] E. `T[] slots;`
+- [ ] F. `T[] made = new T[2];`
+
+<details><summary>Show answer</summary>
+
+B, C and F. An object of a type parameter cannot be created, and neither can an array of one: at run time `T` is not known. A static field cannot have the type of the class's parameter. A compiles: a field of type `T`. D compiles: a list of `T` is created as an `ArrayList`, which needs no knowledge of `T`. E compiles: declaring an array variable creates nothing.
+
+[Read more](#erasure)
 </details>
 
-8. Which method declaration correctly introduces two generic method type parameters?
+<br>
 
-    - [ ] A. `static V <K,V> read(Map<K,V> map, K key)`
-    - [ ] B. `static <K,V> V read(Map<K,V> map, K key)`
-    - [ ] C. `static V read<K,V>(Map<K,V> map, K key)`
-    - [ ] D. `static Map<K,V> read(K key)`
+8. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.List;
 
-B. Method type parameters appear before the return type.
+public class Q08 {
+    static <T extends Comparable<T>> T top(List<T> items) {
+        T best = items.get(0);
+        for (T item : items) {
+            if (item.compareTo(best) > 0) {
+                best = item;
+            }
+        }
+        return best;
+    }
+
+    static <T> String describe(T value) {
+        return value.getClass().getSimpleName();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(top(List.of(3, 9, 4)) + " " + top(List.of("pear", "Fig", "apple")) + " "
+                + describe(7) + " " + describe("7") + " " + Q08.<Object>describe(7L) + " " + describe('7'));
+    }
+}
+```
+
+- [ ] A. `9 pear Integer String Long Character`
+- [ ] B. `9 pear Integer String Object Character`
+- [ ] C. `9 apple Integer String Long Character`
+- [ ] D. `9 Fig int String Long char`
+- [ ] E. It does not compile, because `describe(7)` passes a primitive value.
+
+<details><summary>Show answer</summary>
+
+A. `top` returns the greatest element by natural order: 9, and `pear`, since small letters come after capital letters and `p` after `a`. `describe` asks the object for its class: the 7 is boxed to an `Integer`, the `'7'` to a `Character`. An explicit type argument `Object` changes what the compiler takes `T` to be, not the object: `7L` is still a `Long`. B thinks the type argument decides the class. C picks the smallest string. D sorts capitals last and reports primitive types, which no object has. E is wrong: boxing makes the call legal.
 
 [Read more](#generic-methods)
-
 </details>
 
-9. Which statement is true because of type erasure?
+<br>
 
-    - [ ] A. `value instanceof List<String>` is allowed.
-    - [ ] B. Methods can overload on `List<String>` versus `List<Integer>` alone.
-    - [ ] C. Most type arguments are unavailable at runtime.
-    - [ ] D. Generic type arguments may be primitive types.
+9. What is the result? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.List;
 
-C. Erasure removes most runtime type-argument information and causes the other listed restrictions.
+public class Q09 {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void main(String[] args) {
+        List<Integer> numbers = new ArrayList<>();
+        List raw = numbers;
+        raw.add("seven");
+        raw.add(8);
+        System.out.println(numbers.size() + " " + (numbers.getClass() == new ArrayList<String>().getClass()));
+        System.out.println(numbers.get(1) + 1);
+        System.out.println(numbers.get(0) + 1);
+    }
+}
+```
 
-[Read more](#erasure-and-raw-types)
+- [ ] A. `2 true`, then `9`, then a `ClassCastException`
+- [ ] B. A `ClassCastException` at `raw.add("seven")`
+- [ ] C. `2 false`, then `9`, then a `ClassCastException`
+- [ ] D. `2 true`, then `9`, then `seven1`
+- [ ] E. It does not compile, because a `String` is added to a list of `Integer`.
 
+<details><summary>Show answer</summary>
+
+A. Through the raw variable anything can be added, and nothing checks it when the program runs, because the list does not know its type argument. All `ArrayList` objects have the same class. `numbers.get(1)` is really an `Integer`, and 8 + 1 is 9. `numbers.get(0)` is cast to `Integer` by code that the compiler inserted, and the object is a `String`. B expects a check at `add`. C thinks type arguments make different classes. D leaves out the inserted cast. E is wrong: a raw type compiles, with warnings.
+
+[Read more](#erasure)
 </details>
 
-10. What can safely be added through `List<? super Integer>`?
+<br>
 
-    - [ ] A. Any `Number`
-    - [ ] B. Any `Object`
-    - [ ] C. An `Integer`
-    - [ ] D. Nothing, including null
+10. What does this code print? (Objective: Working with Arrays and Collections)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
 
-C. The unknown list element type is `Integer` or one of its supertypes, so adding an integer is safe.
+public class Q10 {
+    public static void main(String[] args) {
+        Map<String, Integer> linked = new LinkedHashMap<>();
+        linked.put("b", 1);
+        linked.put("a", 2);
+        linked.put("c", 3);
+        linked.put("b", 4);
+        linked.remove("a");
+        linked.put("a", 5);
+        Map<String, Integer> sorted = new TreeMap<>(linked);
+        Map<String, Integer> hashed = new HashMap<>(sorted);
+        hashed.put("d", null);
+        System.out.println(linked + " " + sorted + " " + linked.equals(sorted) + " " + hashed.equals(sorted) + " "
+                + hashed.containsKey("d") + " " + hashed.get("d"));
+    }
+}
+```
 
-[Read more](#invariance-and-wildcards)
+- [ ] A. `{b=4, c=3, a=5} {a=5, b=4, c=3} true false true null`
+- [ ] B. `{c=3, b=4, a=5} {a=5, b=4, c=3} true false true null`
+- [ ] C. `{b=4, a=5, c=3} {a=5, b=4, c=3} true false true null`
+- [ ] D. `{b=4, c=3, a=5} {a=5, b=4, c=3} false false true null`
+- [ ] E. `{b=4, c=3, a=5} {a=5, b=4, c=3} true true false null`
 
+<details><summary>Show answer</summary>
+
+A. In the `LinkedHashMap`, `put("b", 4)` replaces the value and leaves `b` in first position. Removing `a` and putting it again makes it a new key, at the end. The `TreeMap` sorts. Maps with equal entries are equal, whatever their order or class. The `HashMap` gets a fourth entry, so it no longer equals the sorted map; a key mapped to `null` is present. B moves `b` when its value is replaced. C puts `a` back in its old place. D lets order count for equality. E does not count an entry with a `null` value.
+
+[Read more](#map-implementations)
 </details>
-
-## Debugging
-
-When a map method returns null, name the exact method and inspect `containsKey`. Null can mean absence, a stored null, no previous value, skipped computation, or removal.
-
-For unexpected compute behavior, log whether the function ran and inspect the map afterward. Verify whether the old value was absent, null, or non-null, because each method has a different trigger.
-
-For missing hash-map keys, inspect key equality and hash codes and check whether fields changed after insertion. For sorted maps, test the comparator and key mutation instead.
-
-For `UnsupportedOperationException`, identify whether the map came from `Map.of`, `Map.copyOf`, or a restricted view. For changes appearing through several variables, remember that map views are backed.
-
-For a generic compile error, write complete types on both sides and check invariance. For a runtime `ClassCastException` involving generics, search earlier raw assignments and unchecked casts where heap pollution could have entered.
 
 ## Practice Lab
 
-Extend the inventory system with reservations per warehouse.
+Write `StockLedger.java` in a folder of your own: one class with a `main` method, two nested records and one generic method.
 
-1. Represent data as `Map<String, Map<String, Integer>>`, keyed first by warehouse and then SKU.
-2. Use `computeIfAbsent` to create an inner map only when a warehouse first appears.
-3. Use `merge` to receive stock and combine quantities.
-4. Use `computeIfPresent` to reserve stock and remove a SKU when its quantity reaches zero.
-5. Demonstrate `getOrDefault` for both an absent warehouse and an absent SKU.
-6. Include one present key mapped to null in a separate nullable map and distinguish it with `containsKey`.
-7. Iterate nested `entrySet` views without raw types or casts.
-8. Write a generic helper `<K,V>` that returns an unmodifiable copy of one typed map.
-9. Demonstrate why `Map<String,Integer>` is not a `Map<String,Number>`.
-10. Record every update method's return value and resulting nested map before running the code.
+1. The record `Movement` has a product code, a zone and a quantity, which may be negative.
+2. The record `Pair<A, B>` has the components `first` and `second`.
+3. Write the generic method `largest`, which takes a map and returns a `Pair` of the key and the value of the entry with the greatest value, or `null` for an empty map. It must work for any key type and for any value type that has a natural order. Write its header yourself.
+4. In `main`, create these movements with `List.of`: `KB-21` in zone `A`, 10; `MS-10` in `B`, 4; `KB-21` in `B`, -3; `CB-7` in `A`, 6; `MS-10` in `B`, -4; `HD-5` in `C`, 2.
+5. Build two maps in one loop: the stock per product code, in order of first appearance, with `merge`; and the product codes per zone, sorted by zone, each code once, with `computeIfAbsent`. Print both.
+6. Remove every product whose stock is 0, through a view. Print the map, whether it contains `MS-10`, and `getOrDefault` for `MS-10` with the default 0.
+7. On one line, print the results of: `putIfAbsent` for `KB-21` with 99; `replace` for `HD-5` from 2 to 20; `computeIfPresent` for `CB-7` that subtracts 6 and removes the entry if the result is 0; and the map.
+8. Call `largest` on the stock map and print key and value as `key=value`. Call it on `Map.of("x", "pear", "y", "plum")` and print the key. Call it on an empty `TreeMap<String, Integer>` and print the result. All on one line.
+9. Write down the five lines you expect before you run it with `java StockLedger.java`.
+10. Change the bound of `largest` so that it reads `<K, V>` only, and read the compiler's message. Then replace `merge` in step 5 by `compute` and make it work.
 
-Compile after each focused change and compare the actual transitions with your predictions.
+Try it before you open the model solution in [`solution/StockLedger.java`](solution/StockLedger.java). The expected output is written in the comment at the top of that file.
+
+## What Next
+
+[Unit 25](../25-deques-and-wildcard-generics/unit-25.md) finishes the two subjects of this part: the full `Deque` interface, and wildcards, which say how generic types with different type arguments relate to each other.
