@@ -1,45 +1,46 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [19 Try-With-Resources](../19-try-with-resources/unit-19.md) | Next: [21 Lists and ArrayList](../21-lists-and-arraylist/unit-21.md)
 
 # Arrays
 
+| | |
+| --- | --- |
+| Exam objective | Working with Arrays and Collections: create arrays, `List`, `Set`, `Map` and `Deque` collections, and add, remove, update, retrieve and sort their elements. This unit covers arrays. |
+| Prerequisites | [Unit 7](../07-loops-labels-and-assertions/unit-07.md) (loops), [Unit 11](../11-classes-and-constructors/unit-11.md) (objects and references) and [Unit 18](../18-exception-basics/unit-18.md) (exceptions). |
+| Study time | About 4 hours: 1.5 hours of reading, 1.5 hours for the quiz, 1 hour for the lab. |
+
 ## Goal
 
-Use arrays when a program needs a fixed number of indexed slots. You will create primitive, reference, and multidimensional arrays; trace their defaults and mutations; use the main `Arrays` methods; and diagnose bounds, covariance, and copying failures.
-
-The warehouse feature models a receiving batch, storage quantities, reorder thresholds, and aisles of different sizes. Unit 21 introduces lists for data that should grow and shrink dynamically.
+After this unit you can say of any array declaration whether it compiles, and what the new array contains. You can follow code that passes arrays around, copies them and nests them, and say which changes are visible where. You can give the result of the methods of `java.util.Arrays` that the exam uses: `sort`, `binarySearch`, `equals`, `compare`, `mismatch`, `copyOf`, `copyOfRange`, `fill` and `toString`.
 
 ## First Mental Model
 
-An array is an object with a fixed number of slots and a runtime component type. Each slot has a zero-based index:
+An array is a row of numbered boxes. All boxes have the same type, the numbers start at 0, and the number of boxes is fixed when the array is created. It never changes afterwards.
 
-```text
-value:  [8] [3] [5]
-index:   0   1   2
-```
+An array is an object. A variable of an array type holds a reference to it, like any variable of a class type. Everything Unit 11 said about references applies: assigning the variable copies the reference and not the boxes, `==` compares references, and a method that receives an array can change its boxes.
 
-The first valid index is `0`, and the last is `length - 1`. Length never changes after construction, although elements can change.
+If the boxes have a reference type, each box holds a reference. An array of arrays is exactly that: a row of boxes, each of which refers to another row.
 
-## Glossary
+## Vocabulary
 
 | Term | Meaning |
 | --- | --- |
-| array | A fixed-length indexed object whose slots share one component type. |
-| element | The value stored in one array slot. |
-| index | A zero-based integer position. |
-| component type | The type permitted in the array, such as `int` in `int[]`. |
-| initializer | Values supplied between braces during creation. |
-| default value | The initial value Java places in a newly allocated slot. |
-| covariance | The rule permitting `String[]` to be assigned to `Object[]`. |
-| ragged array | A multidimensional array whose rows have different lengths. |
-| shallow copy | A new outer array containing the same values or references. |
-| insertion point | The index where a missing value belongs in sorted data. |
+| element | One box of an array. |
+| element type | The type of the boxes, written before the brackets: `int` in `int[]`. |
+| index | The number of an element, from 0 to `length - 1`. |
+| `length` | A final field of every array that holds the number of elements. It is not a method. |
+| array initialiser | A list of values in braces: `{8, 3, 5}`. |
+| multidimensional array | An array whose elements are arrays. |
+| jagged array | A multidimensional array whose rows have different lengths. |
+| shallow copy | A copy of the boxes only; where the boxes hold references, original and copy share the objects. |
+| insertion point | The index at which a value would have to be inserted to keep a sorted array sorted. |
+| `ArrayStoreException` | Thrown when an object is stored into an array whose real element type does not accept it. |
 
-## Run This Unit Independently
+## Run This Unit
 
-From this directory, compile with Java 21 and run the application:
+Open a terminal in this folder. The main example works with the stock of a warehouse: `WarehouseArrayService` has small operations on arrays, and `WarehouseArrayApplication` calls them.
 
-```text
-javac --release 21 -Xlint:all -Werror *.java
+```sh
+javac --release 21 -Xlint:all -Werror WarehouseArrayService.java WarehouseArrayApplication.java
 java WarehouseArrayApplication
 ```
 
@@ -60,521 +61,805 @@ Rejected store: Integer into String[]
 Rejected index: 3
 ```
 
-`WarehouseArrayService` owns reusable operations. `WarehouseArrayApplication` creates warehouse data, calls the service, and demonstrates failure boundaries.
+The [Worked Trace](#worked-trace) follows the twelve lines.
 
-## Reading the Example
+## Creating Arrays
 
-The application starts with this receiving batch:
+**Rule: `new int[3]` creates an array of three elements, each with the default value of its type; the length is fixed from then on.**
+
+`ArrayBasics.java`:
+
+```java
+int[] quantities = new int[3];
+double[] prices = new double[2];
+boolean[] flags = new boolean[2];
+char[] letters = new char[2];
+String[] names = new String[2];
+```
+
+The default values are those of fields (Unit 10): `0` for the whole-number types, `0.0` for `float` and `double`, `false` for `boolean`, the character with the code 0 for `char`, and `null` for every reference type. A new `String[2]` contains two `null` references and no strings.
+
+The length may be any `int` expression, including 0. A negative length compiles and throws `NegativeArraySizeException`.
+
+**Rule: an array initialiser lists the elements and gives the length; it may not be combined with a length in brackets.**
+
+```java
+int[] listed = {8, 3, 5};
+int[] alsoListed = new int[] {8, 3, 5};
+int[] empty = {};
+```
+
+The short form, braces alone, is allowed only in a declaration. Everywhere else, in an assignment, a `return` statement or an argument, the form with `new int[]` is required. A comma after the last value is allowed: `{8, 3, 5,}` has three elements.
+
+Which declarations compile:
+
+| Declaration | Compiles? | Why |
+| --- | --- | --- |
+| `int[] a = new int[3];` | Yes | |
+| `int[] a = new int[] {1, 2};` | Yes | |
+| `int[] a = {1, 2};` | Yes | |
+| `int[] a = new int[];` | No | There is neither a length nor an initialiser. |
+| `int[] a = new int[2] {1, 2};` | No | Both a length and an initialiser. |
+| `int[] a; a = {1, 2};` | No | Braces alone outside a declaration. |
+| `var a = {1, 2};` | No | `var` needs a type on the right: `var a = new int[] {1, 2};` |
+| `int a[] = new int[3];` | Yes | The brackets may follow the name. |
+
+**Rule: brackets after the type apply to every variable of the declaration; brackets after a name apply to that variable only.**
+
+```java
+int[] first, second;
+int third[], fourth;
+```
+
+`first`, `second` and `third` are arrays. `fourth` is a plain `int`. The file proves it by assigning `first.length` to it.
+
+Elements are read and written with an index in brackets. `length` is a field, without parentheses; the last element is at `length - 1`. An index below 0 or at `length` and above throws `ArrayIndexOutOfBoundsException` when the program runs. The compiler does not check indexes, not even constant ones.
+
+```java
+int[] sameArray = quantities;
+sameArray[1] = 100;
+System.out.println(quantities[1] + " " + (sameArray == quantities) + " " + (listed == alsoListed));
+```
+
+One array, two variables: the change is visible through both. `listed` and `alsoListed` have equal content and are still two objects, so `==` gives `false`.
+
+The enhanced `for` loop reads each element into its variable. Assigning to that variable changes the variable and not the array.
+
+```sh
+javac --release 21 -Xlint:all -Werror ArrayBasics.java
+java ArrayBasics
+```
+
+Expected output:
+
+```text
+[0, 0, 0] [0.0, 0.0] [false, false] 0 [null, null]
+3 3 0
+[7, 0, 9]
+100 true false
+1 1 int[]
+16
+```
+
+`Arrays.toString` gives the readable form in brackets. Printing an array directly calls the `toString()` of `Object` and gives something like `[I@1b6d3586`, which no question expects you to predict, only to recognise.
+
+## Arrays of Subtypes
+
+**Rule: an array of a subtype can be assigned to a variable for an array of its supertype; the array keeps its real element type and checks every store against it.**
+
+`ArrayTypes.java`:
+
+```java
+String[] names = {"KB-21", "MS-10"};
+Object[] objects = names;
+```
+
+This compiles because `String` is a subtype of `Object`. There is still one array, and it is a `String[]`. Storing a string through `objects` is fine. Storing anything else compiles, since the variable says `Object[]`, and fails when it runs:
+
+```java
+try {
+    objects[1] = Integer.valueOf(7);
+} catch (ArrayStoreException problem) {
+```
+
+The cast back works by the rules of Unit 16: `(String[]) objects` succeeds, because the object is a `String[]`. An array that was created as `Object[]` cannot be cast to `String[]`, even when every element in it happens to be a string; that cast throws `ClassCastException`.
+
+This applies to reference types only. An `int[]` is not a `long[]` and not an `Integer[]`; there is no conversion between arrays of primitives. Every array, an `int[]` included, is an `Object`.
+
+```sh
+javac --release 21 -Xlint:all -Werror ArrayTypes.java
+java ArrayTypes
+```
+
+Expected output:
+
+```text
+true String[] true true
+[CB-7, MS-10]
+ArrayStoreException: java.lang.Integer
+4
+ClassCastException
+true
+```
+
+## Arrays of Arrays
+
+**Rule: a multidimensional array is an array whose elements are references to arrays; only the first length must be given when it is created.**
+
+`JaggedArrays.java`:
+
+```java
+int[][] grid = new int[2][3];
+```
+
+This creates three objects: one array of two references, and two arrays of three `int` each. `grid.length` is 2, `grid[0].length` is 3.
+
+With an initialiser, the rows can differ in length:
+
+```java
+int[][] aisles = {{8, 3}, {5}, {4, 2, 1}};
+```
+
+And the rows can be left out altogether:
+
+```java
+int[][] rows = new int[3][];
+rows[0] = new int[2];
+rows[2] = new int[] {7, 7, 7};
+```
+
+After the first line, `rows` holds three `null` references. `rows[1]` stays `null`, and `rows[1][0]` throws `NullPointerException`. The lengths are given from the left: `new int[3][]` is legal, `new int[][3]` is not.
+
+Since a row is an object of its own, it can be shared:
+
+```java
+int[] firstRow = aisles[0];
+firstRow[0] = 80;
+aisles[1] = firstRow;
+```
+
+Now `aisles[0]` and `aisles[1]` refer to the same row.
+
+```sh
+javac --release 21 -Xlint:all -Werror JaggedArrays.java
+java JaggedArrays
+```
+
+Expected output:
+
+```text
+[[0, 0, 0], [0, 0, 9]] 2 3
+3 2 1 3
+[null, null, null]
+[[0, 0], null, [7, 7, 7]]
+23
+[[80, 3], [80, 3], [4, 2, 1]]
+NullPointerException: row 1 was never created
+```
+
+`Arrays.deepToString` prints nested arrays. `Arrays.toString` on `aisles` would print three texts of the kind `[I@1b6d3586`.
+
+## Sorting and Searching
+
+**Rule: `Arrays.sort` sorts the array itself, in ascending natural order; for strings that is the order of the character codes: digits, then capital letters, then small letters.**
+
+`SortAndSearch.java`:
+
+```java
+String[] codes = {"kb", "MS", "10", "Kb", "9", "KB"};
+Arrays.sort(codes);
+```
+
+The result is `[10, 9, KB, Kb, MS, kb]`. Strings are compared character by character, so `"10"` comes before `"9"`, because `'1'` is less than `'9'`. Every capital letter comes before every small letter.
+
+`sort` returns nothing and changes its argument. `Arrays.sort(part, 1, 4)` sorts the elements from index 1 up to, but not including, index 4. An array of a reference type can be sorted only if its elements can be compared (Unit 23); if one element is `null`, `sort` throws `NullPointerException`.
+
+**Rule: `Arrays.binarySearch` needs a sorted array; it returns the index of the value, or, if the value is absent, the negative number `-(insertion point) - 1`.**
+
+```java
+int[] sorted = {10, 20, 30, 40};
+```
+
+| Search for | Found? | Insertion point | Result |
+| --- | --- | --- | --- |
+| 10 | yes, at index 0 | | 0 |
+| 40 | yes, at index 3 | | 3 |
+| 5 | no | 0 | -1 |
+| 25 | no | 2 | -3 |
+| 50 | no | 4 | -5 |
+
+The `- 1` in the formula is there so that "absent, belongs at index 0" is not confused with "found at index 0". To get the insertion point back, compute `-result - 1`.
+
+On an array that is not sorted, the result is undefined: the method does not throw, it returns some number. If the value occurs several times, any of its indexes may be returned.
+
+```sh
+javac --release 21 -Xlint:all -Werror SortAndSearch.java
+java SortAndSearch
+```
+
+Expected output:
+
+```text
+[1, 3, 5, 8]
+[10, 9, KB, Kb, MS, kb]
+0 3
+-1 -3 -5
+25 belongs at index 2
+[9, 3, 5, 7, 1]
+```
+
+## Comparing Arrays
+
+**Rule: `==` and `equals` on arrays compare references; `Arrays.equals` compares length and elements.**
+
+`CompareArrays.java`:
+
+```java
+int[] first = {1, 2, 3};
+int[] second = {1, 2, 3};
+System.out.println((first == second) + " " + first.equals(second) + " " + Arrays.equals(first, second));
+```
+
+Arrays do not override `equals`, so `first.equals(second)` is the `equals` of `Object`, which is `==`.
+
+**Rule: `Arrays.compare` returns a negative number, zero or a positive number, like `compareTo`; `Arrays.mismatch` returns the first index at which two arrays differ, or -1.**
+
+Both go through the arrays from the left.
+
+| Arrays | `compare` | `mismatch` | Why |
+| --- | --- | --- | --- |
+| `{1, 2, 3}` and `{1, 2, 3}` | 0 | -1 | Equal. |
+| `{1, 2}` and `{1, 2, 3}` | negative | 2 | One is the beginning of the other: the shorter is smaller, and they differ at the index where the shorter ends. |
+| `{1, 9}` and `{1, 2, 3}` | positive | 1 | The first different pair decides; the lengths do not matter then. |
+| `{1, 2, 3}` and `{1, 5}` | negative | 1 | 2 is less than 5. |
+
+Only the sign of `compare` is specified. For `int` arrays you will see -1, 0 and 1; for strings the number is whatever `compareTo` gives, 32 for `"b"` against `"B"` in the file. With `compare`, `null` is smaller than any array. With `mismatch`, `null` throws `NullPointerException`.
+
+For nested arrays, `Arrays.equals` compares the rows with `equals`, that is by reference. `Arrays.deepEquals` compares their contents.
+
+```sh
+javac --release 21 -Xlint:all -Werror CompareArrays.java
+java CompareArrays
+```
+
+Expected output:
+
+```text
+false false true
+0 -1 1 -1
+32 -1
+-1 1 2 0
+false true
+```
+
+## Copying and Ranges
+
+**Rule: every way of copying an array makes a shallow copy: a new array with the same element values; if the values are references, both arrays refer to the same objects.**
+
+`CopyArrays.java` uses the four ways:
+
+| Call | Result |
+| --- | --- |
+| `original.clone()` | A new array of the same type and length. |
+| `Arrays.copyOf(original, newLength)` | A new array of the given length: cut off if shorter, filled with default values if longer. |
+| `Arrays.copyOfRange(original, from, to)` | The elements from `from` up to, not including, `to`. `to` may be past the end; the rest is filled with default values. `from` may not be past the end. |
+| `System.arraycopy(source, sourceIndex, target, targetIndex, count)` | Copies into an existing array. Throws if either array is too short. |
+
+```java
+int[] numbers = {10, 20, 30, 40, 50};
+System.out.println(Arrays.toString(Arrays.copyOfRange(numbers, 1, 3)) + " "
+        + Arrays.toString(Arrays.copyOfRange(numbers, 3, 7)) + " "
+        + Arrays.toString(Arrays.copyOfRange(numbers, 5, 5)));
+```
+
+The three results are `[20, 30]`, `[40, 50, 0, 0]` and the empty array. In every range of the Java library the start is included and the end is not.
+
+For an `int[]`, a copy is independent of the original. For an array of references it is independent only one level deep:
+
+```java
+int[][] aisles = {{8, 3}, {5}};
+int[][] shallow = Arrays.copyOf(aisles, aisles.length);
+shallow[0][0] = 99;
+shallow[1] = new int[] {7};
+```
+
+`shallow[0]` and `aisles[0]` are the same row, so the 99 shows in the original. The assignment to `shallow[1]` replaces a reference in the copy only, and the original keeps its row `{5}`.
+
+`Arrays.fill(array, value)` puts one value into every element.
+
+```sh
+javac --release 21 -Xlint:all -Werror CopyArrays.java
+java CopyArrays
+```
+
+Expected output:
+
+```text
+[8, 3, 5] [80, 3, 5]
+[8, 3] [8, 3, 5, 0, 0] [a, null]
+[20, 30] [40, 50, 0, 0] []
+[0, 0, 10, 20, 30]
+[2, 2, 2, 2]
+KB-21 false true
+[[99, 3], [5]]
+```
+
+## Exam Traps
+
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: a length and an initialiser together.**
+
+```java
+int[] quantities = new int[3] {8, 3, 5};
+```
+
+```text
+error: array creation with both dimension expression and initialization is illegal
+```
+
+Fix: `new int[] {8, 3, 5}`.
+
+**Trap 2: `length` with parentheses.**
+
+```java
+System.out.println(quantities.length() + Arrays.toString(quantities));
+```
+
+```text
+error: cannot find symbol
+  symbol:   method length()
+```
+
+An array has the field `length`, a `String` has the method `length()`, and a collection has `size()`. Fix: `quantities.length`.
+
+**Trap 3: a loop that runs to `length` inclusive.**
+
+```java
+for (int index = 0; index <= quantities.length; index++) {
+    System.out.println(quantities[index]);
+}
+```
+
+Prints the three elements and then throws `ArrayIndexOutOfBoundsException`. Fix: `<`.
+
+**Trap 4: `equals` on an array.**
+
+```java
+int[] first = {8, 3, 5};
+int[] second = {8, 3, 5};
+System.out.println(first.equals(second) + " " + Arrays.toString(first));
+```
+
+Prints `false`. Fix: `Arrays.equals(first, second)`.
+
+**Trap 5: storing through a supertype array.**
+
+```java
+Object[] labels = new String[2];
+labels[0] = "KB-21";
+labels[1] = 21;
+```
+
+Compiles, and throws `ArrayStoreException` at the third line. Fix: `new Object[2]`, if both kinds are wanted.
+
+**Trap 6: `binarySearch` on an array that is not sorted.**
+
+```java
+int[] quantities = {30, 10, 20};
+System.out.println(Arrays.binarySearch(quantities, 30));
+```
+
+Prints `-4`, although 30 is in the array. No exception warns you. Fix: sort first; then the result is 2.
+
+**Trap 7: brackets after the name.**
+
+```java
+int quantities[], reserved;
+quantities = new int[2];
+reserved = new int[2];
+```
+
+```text
+error: incompatible types: int[] cannot be converted to int
+```
+
+`reserved` is an `int`. Fix: `int[] quantities, reserved;`.
+
+**Trap 8: `Arrays.equals` on nested arrays.**
+
+```java
+int[][] first = {{8, 3}, {5}};
+int[][] second = {{8, 3}, {5}};
+System.out.println(Arrays.equals(first, second));
+```
+
+Prints `false`: the rows are different objects. Fix: `Arrays.deepEquals`.
+
+**Trap 9: braces alone in an assignment.**
+
+```java
+int[] quantities;
+quantities = {8, 3, 5};
+```
+
+```text
+error: illegal start of expression
+```
+
+Fix: `quantities = new int[] {8, 3, 5};`.
+
+## Worked Trace
+
+`WarehouseArrayApplication.java` starts with four codes, one of them twice:
 
 ```java
 String[] receivingSkus = {"MS-10", "KB-21", "CB-7", "KB-21"};
 String[] sortedSkus = service.sortedSkuCopy(receivingSkus);
 ```
 
-1. The initializer creates one `String[]` of length four.
-2. `sortedSkuCopy` copies all four references into a different array.
-3. `Arrays.sort` mutates only that copied array.
-4. Receiving order stays unchanged; the copy becomes sorted.
-
-The sorted copy is `[CB-7, KB-21, KB-21, MS-10]`. Searching for `"KB-21"` returns `1` in this run. Because the value occurs twice, either matching index is permitted.
-
-`"HD-5"` belongs at index `1`. Binary search reports a negative encoded result, which the service decodes with `-result - 1`.
-
-`Arrays.copyOf(quantities, 5)` copies `8`, `3`, and `5` into a new `int[]`; the two extra slots retain their default `0`. `Arrays.fill` changes every reorder threshold from `0` to `2`.
-
-The aisle layout is ragged:
+The service copies before it sorts, so the caller's array keeps its order:
 
 ```java
-int[][] aisles = {{8, 3}, {5}, {4, 2, 1}};
-```
-
-The outer length is three, while row lengths are two, one, and three. Nested loops visit all six integers and calculate `23`.
-
-`Arrays.copyOf(aisles, aisles.length)` copies three row references, not their integers. Therefore `aisles[0] == shallowCopy[0]` is `true`. A separately constructed layout has different row references, so ordinary `Arrays.equals` returns `false`; `Arrays.deepEquals` recursively compares the integers and returns `true`.
-
-Finally, a `String[]` viewed through `Object[]` rejects an `Integer` at runtime. Index `quantities.length`, which is `3`, is one position beyond the last valid index and is also rejected.
-
-## Array Mechanics
-
-### Declaration and Creation
-
-Brackets may follow the type or variable name, but placing them with the type is clearer:
-
-```java
-int[] quantities;
-int quantitiesAgain[];
-```
-
-Neither declaration creates an array. Create one with a length or initializer:
-
-```java
-quantities = new int[3];
-int[] initial = {8, 3, 5};
-int[] explicit = new int[] {8, 3, 5};
-```
-
-An initializer without `new` is allowed only in a declaration. A later assignment needs an anonymous array object:
-
-```java
-int[] values;
-values = new int[] {8, 3, 5};
-```
-
-The initializer determines length, so `new int[3] {8, 3, 5}` is illegal. Supply a length or initializer values, not both.
-
-### Default Values
-
-| Component type | Default value |
-| --- | --- |
-| Integer numeric primitives | `0` |
-| Floating-point primitives | `0.0` |
-| `char` | `'\u0000'` |
-| `boolean` | `false` |
-| Reference type | `null` |
-
-Local variables receive no default, but elements inside a newly allocated array do. After `String[] labels = new String[2]`, both elements are `null`.
-
-### Indexes and Length
-
-Array access uses brackets; length is a final field:
-
-```java
-int first = quantities[0];
-int last = quantities[quantities.length - 1];
-```
-
-Write `quantities.length`, not `quantities.length()`. Reads and writes check bounds at runtime. Negative indexes and indexes greater than or equal to length throw `ArrayIndexOutOfBoundsException`.
-
-### Identity, Aliasing, and Mutation
-
-Assignment copies a reference, not an array:
-
-```java
-int[] original = {8, 3, 5};
-int[] alias = original;
-alias[0] = 9;
-```
-
-Both variables identify the same object, so `original[0]` becomes `9` and `original == alias` is `true`.
-
-`Arrays.sort`, `Arrays.fill`, and `Arrays.setAll` mutate their array. `Arrays.copyOf` and `Arrays.copyOfRange` return a separate outer array.
-
-### Sorting and Binary Search
-
-`Arrays.sort(array)` sorts in place. `Arrays.binarySearch` requires data sorted with the same ordering. A found value produces a nonnegative matching index. Duplicate values may produce any matching index.
-
-For a missing value, the result is:
-
-$$
--(\text{insertion point}) - 1
-$$
-
-Decode it with:
-
-$$
-\text{insertion point} = -\text{result} - 1
-$$
-
-The extra subtraction distinguishes a missing value belonging at index `0` from a found value at index `0`. Searching unsorted data need not throw; its result is simply not meaningful.
-
-### Copying and Ranges
-
-```java
-int[] whole = Arrays.copyOf(quantities, quantities.length);
-int[] larger = Arrays.copyOf(quantities, 5);
-int[] middle = Arrays.copyOfRange(quantities, 1, 3);
-```
-
-`copyOf` truncates a shorter result and pads a longer result with defaults. `copyOfRange` includes its start and excludes its end, so `middle` contains indexes `1` and `2`.
-
-Reference-array copies copy references, not the referenced objects. Copying a multidimensional outer array still shares its rows.
-
-### Comparison and Inspection
-
-`==` asks whether two variables identify the same array. `Arrays.equals` compares corresponding top-level elements. `Arrays.deepEquals` recursively compares nested arrays.
-
-`Arrays.compare` compares lexicographically. Test only whether its result is negative, zero, or positive. `Arrays.mismatch` returns the first differing index or `-1` when no mismatch exists.
-
-`Arrays.toString` renders one level. `Arrays.deepToString` recursively renders nested arrays. Calling an array's inherited `toString()` does not list its elements usefully.
-
-### Multidimensional and Ragged Arrays
-
-Java multidimensional arrays are arrays of array references:
-
-```java
-int[][] rectangular = new int[2][3];
-int[][] ragged = new int[3][];
-ragged[0] = new int[2];
-ragged[1] = new int[1];
-ragged[2] = new int[3];
-```
-
-After `new int[3][]`, the outer array exists, but each row is `null`. Reading `ragged[0].length` before assigning that row throws `NullPointerException`.
-
-Each dimension has its own length. `ragged.length` counts rows; `ragged[row].length` counts one row's elements.
-
-### Covariance and Runtime Types
-
-Reference arrays are covariant:
-
-```java
-Object[] labels = new String[1];
-```
-
-The assignment compiles because `String` is a subtype of `Object`. The runtime object still has component type `String`, so this store fails:
-
-```java
-labels[0] = Integer.valueOf(7); // ArrayStoreException
-```
-
-Primitive arrays are different. An `int[]` is an `Object`, but it is not an `Object[]`.
-
-## Compare Array Operations
-
-| Operation | Mutates input? | Result |
-| --- | --- | --- |
-| `Arrays.sort(array)` | Yes | Sorts the same array. |
-| `Arrays.fill(array, value)` | Yes | Replaces elements in the same array. |
-| `Arrays.binarySearch(array, key)` | No | Matching index or encoded insertion point. |
-| `Arrays.copyOf(array, length)` | No | New array with requested length. |
-| `Arrays.copyOfRange(array, from, to)` | No | New array for `[from, to)`. |
-| `Arrays.equals(left, right)` | No | One-level equality. |
-| `Arrays.deepEquals(left, right)` | No | Recursive nested equality. |
-| `Arrays.compare(left, right)` | No | Negative, zero, or positive ordering. |
-| `Arrays.mismatch(left, right)` | No | First differing index or `-1`. |
-| `Arrays.deepToString(array)` | No | Recursive text representation. |
-
-| Expression | Question answered |
-| --- | --- |
-| `left == right` | Are these references to the same array? |
-| `Arrays.equals(left, right)` | Do top-level elements compare equally? |
-| `Arrays.deepEquals(left, right)` | Do nested contents compare recursively? |
-
-| Storage | Size | Primitive elements | Type checking |
-| --- | --- | --- | --- |
-| Array | Fixed after creation | Yes | Runtime component checks remain. |
-| `ArrayList` | Can grow and shrink | No; use wrappers | Generic element checks are primarily compile time. |
-
-## Boundary and Failure Cases
-
-### Empty, Negative, and Invalid Positions
-
-`new int[0]` is valid and has no valid index. A computed negative length throws `NegativeArraySizeException`. Every valid index satisfies:
-
-$$
-0 \leq \text{index} < \text{array.length}
-$$
-
-The common loop mistake is `index <= array.length`; use `<`.
-
-### Null Arrays and Rows
-
-An array variable may be `null`, and reading its length or elements then throws `NullPointerException`. A non-null multidimensional outer array may contain null rows, so incomplete layouts require row checks.
-
-### Range Boundaries
-
-Range APIs normally use an inclusive start and exclusive end. Reversed, negative, or excessive boundaries can throw `IllegalArgumentException` or `ArrayIndexOutOfBoundsException`, depending on the API contract.
-
-### Search Boundaries
-
-Sorting with one ordering and searching with another violates the precondition. Duplicate searches do not promise the first or last match. Missing results must be decoded; not every negative result is `-1`.
-
-### Store Boundaries
-
-Covariance applies only to reference arrays and can shift a type error from compilation to runtime. The runtime component type controls the store even when the variable has a broader declared type.
-
-## Exam-Level Combinations
-
-### Brackets Bind Per Declarator
-
-Read each variable separately:
-
-```java
-int[] first, second;   // both int[]
-int third[], fourth;  // third is int[]; fourth is int
-```
-
-### `var` Needs a Complete Expression
-
-This compiles because the initializer expression has type `int[]`:
-
-```java
-var quantities = new int[] {8, 3, 5};
-```
-
-`var quantities = {8, 3, 5};` does not compile because braces alone have no standalone target type.
-
-### Enhanced Loops Copy Element Values
-
-For primitives, assigning to the loop variable does not update the array:
-
-```java
-for (int quantity : quantities) {
-    quantity++;
+public String[] sortedSkuCopy(String[] skus) {
+    String[] sorted = Arrays.copyOf(skus, skus.length);
+    Arrays.sort(sorted);
+    return sorted;
 }
 ```
 
-Use an indexed loop to replace slots. For references, the loop variable receives a copied reference: mutating its object is visible, but assigning a different object to the variable does not replace the slot.
-
-### Partial Multidimensional Creation
-
-`new int[2][3]` creates an outer array and two row arrays. `new int[2][]` creates only the outer array with two null rows. Later rows may have different lengths.
-
-### Nested Copies
-
-After a shallow outer copy, changing `copy[0][0]` changes the shared row seen by both outer arrays. Replacing `copy[0]` changes only the copied outer array's row reference.
-
-### Search Result Reasoning
-
-For sorted values `[10, 20, 30]`:
-
-| Key | Meaning | Result |
-| --- | --- | --- |
-| `20` | Found at index 1 | `1` |
-| `5` | Insert at 0 | `-1` |
-| `25` | Insert at 2 | `-3` |
-| `40` | Insert at 3 | `-4` |
-
-The result `-1` specifically encodes insertion point `0`; it is not a generic failure code.
-
-## Practical Design Tradeoffs
-
-Arrays suit fixed warehouse snapshots: a receiving batch has a known number of entries, and each physical aisle has a fixed number of locations.
-
-Use an array when length is fixed at construction, index access is central, primitive storage matters, an API requires arrays, or a multidimensional layout clearly expresses the domain. Prefer a collection when elements must be inserted or removed frequently or size changes throughout the workflow.
-
-Protect ownership at API boundaries. `sortedSkuCopy` copies before sorting because callers may still need receiving order. Returning or retaining a caller's mutable array creates aliasing. Decide whether an API transfers ownership, shares state, or makes a defensive copy.
-
-Ragged arrays avoid unused slots when rows naturally differ, but each traversal must use the current row's length. Rectangular arrays simplify algorithms that genuinely require a matrix.
-
-Array covariance supports older APIs but permits runtime store failures. Generic collections usually catch comparable element-type mistakes earlier.
-
-## Exam Traps
-
-- Indexes begin at `0`; the final valid index is `length - 1`.
-- Array `length` is a field, not a method.
-- Length is fixed, but elements remain mutable.
-- `new int[-1]` compiles and fails at runtime.
-- Local variables lack defaults; allocated array elements have defaults.
-- Assignment aliases an array; it does not copy elements.
-- `Arrays.sort` and `Arrays.fill` mutate their input.
-- Binary search requires sorted data and encodes a missing insertion point.
-- Duplicate search may return any matching index.
-- `copyOfRange` excludes its end index.
-- Multidimensional arrays may be ragged and contain null rows.
-- An outer-array copy does not copy its rows.
-- `Arrays.equals` is one level; `Arrays.deepEquals` is recursive.
-- Reference-array covariance can cause `ArrayStoreException`.
-- `int[]` is an `Object`, but not an `Object[]`.
+| Line of output | How it comes about |
+| --- | --- |
+| `Receiving: [MS-10, KB-21, CB-7, KB-21]` | The original, untouched by the sort of the copy. |
+| `Sorted copy: [CB-7, KB-21, KB-21, MS-10]` | `C` before `K` before `M`. |
+| `Search KB-21: 1` | The value is at the indexes 1 and 2. The search looks at index 1 first and stops. With duplicates, which index you get is not specified. |
+| `Insert HD-5 at: 1` | `binarySearch` gives -2, because `HD-5` belongs between `CB-7` and `KB-21`, at index 1. The service turns the result into `-(-2) - 1`. |
+| `Expanded: [8, 3, 5, 0, 0]` | `Arrays.copyOf` with a larger length fills up with 0. |
+| `Thresholds: [2, 2, 2, 2]` | `new int[4]`, then `Arrays.fill`. |
+| `Aisles: [[8, 3], [5], [4, 2, 1]]` | `Arrays.deepToString` on a jagged array. |
+| `Total units: 23` | Two nested enhanced `for` loops; the inner one runs as often as each row is long. |
+| `Shallow row shared: true` | `Arrays.copyOf` on the outer array copies three references; the rows are shared. |
+| `Nested equals/deep: false/true` | `Arrays.equals` compares the rows by reference, `Arrays.deepEquals` by content. |
+| `Rejected store: Integer into String[]` | A `String[]` behind an `Object[]` variable refuses an `Integer`: `ArrayStoreException`. |
+| `Rejected index: 3` | `quantities[quantities.length]` is one past the end. |
 
 ## Quiz
 
-1. Which statement creates an `int[]` with three elements initially containing zero?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-    - [ ] A. `int values = new int[3];`
-    - [ ] B. `int[] values = new int[3];`
-    - [ ] C. `int[] values = new int(3);`
-    - [ ] D. `int[3] values = new int[];`
-
-<details>
-<summary>Show answer</summary>
-
-B. The brackets declare an array type, and `new int[3]` creates three primitive slots with default value zero.
-
-[Read more](#declaration-and-creation)
-
-</details>
-
-2. Given `String[] skus = new String[2];`, what are `skus.length` and `skus[0]`?
-
-    - [ ] A. `2` and `null`
-    - [ ] B. `2` and `""`
-    - [ ] C. `1` and `null`
-    - [ ] D. The code does not compile.
-
-<details>
-<summary>Show answer</summary>
-
-A. The length is two, and reference-array elements default to `null`.
-
-[Read more](#default-values)
-
-</details>
-
-3. What does this code print?
+1. What does this code print? (Objective: Working with Arrays and Collections)
 
 ```java
-int[] original = {8, 3};
-int[] alias = original;
-alias[0] = 5;
-System.out.println(original[0] + ":" + (original == alias));
-```
-
-    - [ ] A. `8:false`
-    - [ ] B. `8:true`
-    - [ ] C. `5:false`
-    - [ ] D. `5:true`
-
-<details>
-<summary>Show answer</summary>
-
-D. Both variables identify the same mutated array.
-
-[Read more](#identity-aliasing-and-mutation)
-
-</details>
-
-4. A sorted array contains `[10, 20, 30]`. What does `Arrays.binarySearch(values, 25)` return?
-
-    - [ ] A. `2`
-    - [ ] B. `-2`
-    - [ ] C. `-3`
-    - [ ] D. `-4`
-
-<details>
-<summary>Show answer</summary>
-
-C. Insertion point `2` is encoded as `-2 - 1`, which is `-3`.
-
-[Read more](#sorting-and-binary-search)
-
-</details>
-
-5. Choose two. Which statements describe `Arrays.copyOf(source, 5)` when `source` is an `int[]` of length three?
-
-    - [ ] A. It changes `source.length` to five.
-    - [ ] B. It returns a different outer array.
-    - [ ] C. Its final two elements are zero.
-    - [ ] D. It throws because array lengths cannot change.
-
-<details>
-<summary>Show answer</summary>
-
-B and C. The source keeps its length; the method returns a new array padded with primitive defaults.
-
-[Read more](#copying-and-ranges)
-
-</details>
-
-6. What does `Arrays.copyOfRange(new int[] {4, 5, 6, 7}, 1, 3)` contain?
-
-    - [ ] A. `[4, 5, 6]`
-    - [ ] B. `[5, 6]`
-    - [ ] C. `[5, 6, 7]`
-    - [ ] D. `[6, 7]`
-
-<details>
-<summary>Show answer</summary>
-
-B. The start is inclusive and the end is exclusive.
-
-[Read more](#copying-and-ranges)
-
-</details>
-
-7. Given `int[][] aisles = new int[2][];`, which expression throws `NullPointerException` before a row is assigned?
-
-    - [ ] A. `aisles.length`
-    - [ ] B. `aisles[0]`
-    - [ ] C. `aisles[0].length`
-    - [ ] D. `aisles == null`
-
-<details>
-<summary>Show answer</summary>
-
-C. The outer array exists, but `aisles[0]` is `null`; reading that row's length dereferences it.
-
-[Read more](#multidimensional-and-ragged-arrays)
-
-</details>
-
-8. Which method recursively compares two independently created `int[][]` objects by nested values?
-
-    - [ ] A. `left == right`
-    - [ ] B. `Arrays.equals(left, right)`
-    - [ ] C. `Arrays.deepEquals(left, right)`
-    - [ ] D. `left.equals(right)`
-
-<details>
-<summary>Show answer</summary>
-
-C. `deepEquals` descends into the row arrays.
-
-[Read more](#comparison-and-inspection)
-
-</details>
-
-9. What happens here?
-
-```java
-Object[] labels = new String[1];
-labels[0] = Integer.valueOf(7);
-```
-
-    - [ ] A. Compilation fails.
-    - [ ] B. The integer is stored.
-    - [ ] C. `ArrayStoreException` is thrown.
-    - [ ] D. `ClassCastException` is thrown.
-
-<details>
-<summary>Show answer</summary>
-
-C. The runtime object is a `String[]` and rejects the incompatible store.
-
-[Read more](#covariance-and-runtime-types)
-
-</details>
-
-10. What does this loop do to `quantities`?
-
-```java
-int[] quantities = {1, 2, 3};
-for (int quantity : quantities) {
-    quantity++;
+public class Q01 {
+    public static void main(String[] args) {
+        int[] counts = new int[3];
+        String[] names = new String[2];
+        boolean[] flags = new boolean[1];
+        double[] prices = new double[1];
+        counts[1]++;
+        System.out.println(counts[0] + counts[1] + " " + names[0] + names.length + " " + flags[0] + " " + prices[0]);
+    }
 }
 ```
 
-    - [ ] A. Changes it to `[2, 3, 4]`.
-    - [ ] B. Changes only its first element.
-    - [ ] C. Leaves it as `[1, 2, 3]`.
-    - [ ] D. Fails because enhanced loops cannot traverse arrays.
+- [ ] A. `1 null2 false 0.0`
+- [ ] B. `01 null2 false 0.0`
+- [ ] C. `1 2 false 0.0`
+- [ ] D. `1 null2 false 0`
+- [ ] E. A `NullPointerException`
 
-<details>
-<summary>Show answer</summary>
+<details><summary>Show answer</summary>
 
-C. Each iteration copies an integer into the loop variable; incrementing it does not replace the array slot.
+A. All three counters start at 0; `counts[1]++` makes the second one 1, and 0 + 1 is added as numbers, because no string stands before them. `names[0]` is `null`, which concatenation turns into the text `null`; `names.length` is 2. The defaults for `boolean` and `double` are `false` and `0.0`. B concatenates the two numbers. C takes the default of a `String` element for an empty string. D prints a `double` like an `int`. E is wrong because nothing is called on the `null`.
 
-[Read more](#enhanced-loops-copy-element-values)
-
+[Read more](#creating-arrays)
 </details>
 
-## Debugging
+<br>
 
-For a bounds failure, identify the exact array and verify `0 <= index && index < array.length`. In nested traversal, use the current row's length rather than assuming all rows match.
-
-For `NullPointerException`, distinguish a null outer array from a null row or element. `Arrays.deepToString` helps reveal nested contents and null rows.
-
-For an unexpected binary-search result, print the data and confirm it is sorted with the same ordering. Decode negative results with `-result - 1`, and do not expect the first duplicate index.
-
-For unexpected mutation, check aliases and mutating methods. On nested arrays, compare row identities as well as outer identities because `copyOf` copies only the outer array.
-
-For `ArrayStoreException`, inspect the runtime class, not only the variable's declared type:
+2. What does this code print? (Objective: Working with Arrays and Collections)
 
 ```java
-System.out.println(labels.getClass());
+import java.util.Arrays;
+
+public class Q02 {
+    static void restock(int[] stock) {
+        stock[0] = 50;
+        stock = new int[] {7, 7, 7};
+        stock[1] = 60;
+    }
+
+    public static void main(String[] args) {
+        int[] shelf = {1, 2, 3};
+        int[] same = shelf;
+        restock(shelf);
+        same[2] = 30;
+        System.out.println(Arrays.toString(shelf) + " " + (same == shelf));
+    }
+}
 ```
+
+- [ ] A. `[50, 2, 30] true`
+- [ ] B. `[50, 60, 30] true`
+- [ ] C. `[7, 60, 7] false`
+- [ ] D. `[1, 2, 30] true`
+- [ ] E. `[50, 2, 3] true`
+
+<details><summary>Show answer</summary>
+
+A. The method receives a copy of the reference. `stock[0] = 50` changes the caller's array. The next line points the parameter at a new array, so the 60 goes into that one and is lost when the method ends. `same` and `shelf` refer to one array, so the 30 is visible through `shelf`. B writes the 60 into the caller's array. C lets the method replace the caller's array. D thinks the method cannot change the array at all. E treats `same` as a copy.
+
+[Read more](#creating-arrays)
+</details>
+
+<br>
+
+3. Choose three. Which lines do not compile? (Objective: Working with Arrays and Collections)
+
+```java
+public class Q03 {
+    public static void main(String[] args) {
+        int[] a = new int[0];
+        int[] b = new int[];
+        int[] c = {1, 2, };
+        int[] d = new int[2] {1, 2};
+        int e[] = new int[] {};
+        int[][] f = new int[][3];
+        int[][] g = new int[3][];
+        System.out.println(a.length + c.length + e.length + g.length);
+    }
+}
+```
+
+- [ ] A. `int[] b = new int[];`
+- [ ] B. `int[] c = {1, 2, };`
+- [ ] C. `int[] d = new int[2] {1, 2};`
+- [ ] D. `int e[] = new int[] {};`
+- [ ] E. `int[][] f = new int[][3];`
+- [ ] F. `int[][] g = new int[3][];`
+
+<details><summary>Show answer</summary>
+
+A, C and E. A gives neither a length nor an initialiser. C gives both. E gives the second length without the first; the lengths must be given from the left. B compiles: a comma after the last value is allowed. D compiles: brackets after the name, and an empty initialiser. F compiles: three rows that are `null` for now.
+
+[Read more](#creating-arrays)
+</details>
+
+<br>
+
+4. What is the result? (Objective: Working with Arrays and Collections)
+
+```java
+public class Q04 {
+    public static void main(String[] args) {
+        int[][] grid = new int[3][];
+        grid[0] = new int[2];
+        grid[1] = new int[] {4, 5, 6};
+        System.out.println(grid.length + " " + grid[0][1] + " " + grid[1].length);
+        System.out.println(grid[2].length);
+    }
+}
+```
+
+- [ ] A. `3 0 3`, then `0`
+- [ ] B. `3 0 3`, then a `NullPointerException`
+- [ ] C. `3 0 3`, then an `ArrayIndexOutOfBoundsException`
+- [ ] D. `2 0 3`, then a `NullPointerException`
+- [ ] E. It does not compile, because the second length is missing.
+
+<details><summary>Show answer</summary>
+
+B. `new int[3][]` creates three references that are `null`. Two of them are given rows; `grid[2]` is not, and reading its `length` throws `NullPointerException`. A assumes an empty row. C is wrong because index 2 exists in the outer array. D counts only the rows that were created. E is wrong: only the first length is required.
+
+[Read more](#arrays-of-arrays)
+</details>
+
+<br>
+
+5. What does this code print? (Objective: Working with Arrays and Collections)
+
+```java
+import java.util.Arrays;
+
+public class Q05 {
+    public static void main(String[] args) {
+        String[] codes = {"b2", "B1", "a10", "A", "10", "2"};
+        Arrays.sort(codes);
+        System.out.println(Arrays.toString(codes) + " " + Arrays.binarySearch(codes, "B1")
+                + " " + Arrays.binarySearch(codes, "C"));
+    }
+}
+```
+
+- [ ] A. `[10, 2, A, B1, a10, b2] 3 -5`
+- [ ] B. `[2, 10, A, B1, a10, b2] 3 -5`
+- [ ] C. `[10, 2, A, a10, B1, b2] 4 -6`
+- [ ] D. `[10, 2, A, B1, a10, b2] 3 -4`
+- [ ] E. `[A, B1, a10, b2, 10, 2] 1 -3`
+
+<details><summary>Show answer</summary>
+
+A. Digits come before capital letters, capital letters before small letters. `"10"` is before `"2"` because `'1'` is less than `'2'`. `B1` is at index 3. `"C"` would belong after `B1` and before `a10`, at index 4, so the result is -4 - 1. B sorts the digits as numbers. C ignores case. D forgets the `- 1`. E puts letters before digits.
+
+[Read more](#sorting-and-searching)
+</details>
+
+<br>
+
+6. What does this code print? (Objective: Working with Arrays and Collections)
+
+```java
+import java.util.Arrays;
+
+public class Q06 {
+    public static void main(String[] args) {
+        int[] a = {1, 2, 3};
+        int[] b = {1, 2, 3, 0};
+        int[] c = {1, 3};
+        System.out.println(Arrays.compare(a, b) + " " + Arrays.compare(c, a) + " " + Arrays.compare(a, a.clone())
+                + " " + Arrays.mismatch(a, b) + " " + Arrays.mismatch(a, c) + " " + Arrays.mismatch(a, a));
+    }
+}
+```
+
+- [ ] A. `-1 1 0 3 1 -1`
+- [ ] B. `-1 -1 0 3 1 -1`
+- [ ] C. `-1 1 0 -1 1 0`
+- [ ] D. `0 1 0 3 1 -1`
+- [ ] E. `-1 1 0 3 1 0`
+
+<details><summary>Show answer</summary>
+
+A. `a` is the beginning of `b`, so `a` is smaller: -1, and they differ at index 3, where `a` ends. `c` against `a`: the pair at index 1 is 3 against 2, so `c` is larger although it is shorter: 1. A clone is equal: 0. `a` against `c` differs at index 1. An array against itself has no mismatch: -1. B lets the shorter array be the smaller one in every case. C and E use 0 for "no mismatch"; index 0 would mean that the first elements differ. D ignores the extra element of `b`.
+
+[Read more](#comparing-arrays)
+</details>
+
+<br>
+
+7. What does this code print? (Objective: Working with Arrays and Collections)
+
+```java
+import java.util.Arrays;
+
+public class Q07 {
+    public static void main(String[] args) {
+        int[][] original = {{1, 2}, {3, 4}};
+        int[][] copy = original.clone();
+        copy[0][0] = 9;
+        copy[1] = new int[] {7, 8};
+        int[] part = Arrays.copyOfRange(new int[] {10, 20, 30}, 1, 5);
+        System.out.println(Arrays.deepToString(original) + " " + Arrays.toString(part));
+    }
+}
+```
+
+- [ ] A. `[[9, 2], [3, 4]] [20, 30, 0, 0]`
+- [ ] B. `[[1, 2], [3, 4]] [20, 30, 0, 0]`
+- [ ] C. `[[9, 2], [7, 8]] [20, 30, 0, 0]`
+- [ ] D. `[[9, 2], [3, 4]] [20, 30]`
+- [ ] E. `[[9, 2], [3, 4]]`, then an `ArrayIndexOutOfBoundsException`
+
+<details><summary>Show answer</summary>
+
+A. `clone()` copies the two references of the outer array. `copy[0]` is the same row as `original[0]`, so the 9 shows in the original. `copy[1] = ...` replaces a reference in the copy only. `copyOfRange(..., 1, 5)` has the length 4; the end may lie past the end of the source, and the missing elements are 0. B takes the clone for a deep copy. C lets the copy's new row appear in the original. D and E are wrong about a range that ends past the array.
+
+[Read more](#copying-and-ranges)
+</details>
+
+<br>
+
+8. What is the result? (Objective: Working with Arrays and Collections)
+
+```java
+public class Q08 {
+    public static void main(String[] args) {
+        Integer[] numbers = {1, 2};
+        Number[] wider = numbers;
+        Object[] widest = wider;
+        widest[0] = 5;
+        System.out.println(numbers[0] + " " + (widest == numbers));
+        wider[1] = 2.5;
+        System.out.println(numbers[1]);
+    }
+}
+```
+
+- [ ] A. `5 true`, then `2.5`
+- [ ] B. `5 true`, then an `ArrayStoreException`
+- [ ] C. `5 true`, then a `ClassCastException`
+- [ ] D. It does not compile, because of `wider[1] = 2.5;`.
+- [ ] E. An `ArrayStoreException`, and nothing is printed
+
+<details><summary>Show answer</summary>
+
+B. There is one array, an `Integer[]`, behind three variables. `widest[0] = 5` boxes 5 to an `Integer`, which the array accepts. `wider[1] = 2.5` compiles, because a `Double` is a `Number`, and the array rejects it when the program runs. A forgets the check. C names the wrong exception: no cast is involved. D is wrong because the compiler sees only `Number[]`. E is wrong because the first store is legal.
+
+[Read more](#arrays-of-subtypes)
+</details>
+
+<br>
+
+9. What does this code print? (Objective: Working with Arrays and Collections)
+
+```java
+import java.util.Arrays;
+
+public class Q09 {
+    public static void main(String[] args) {
+        String[][] a = {{"x"}, {"y", "z"}};
+        String[][] b = {{"x"}, {"y", "z"}};
+        String[][] c = a.clone();
+        System.out.println((a == c) + " " + a.equals(c) + " " + Arrays.equals(a, b) + " " + Arrays.equals(a, c)
+                + " " + Arrays.deepEquals(a, b) + " " + (a[1] == c[1]));
+    }
+}
+```
+
+- [ ] A. `false false false true true true`
+- [ ] B. `false false true true true true`
+- [ ] C. `false true false true true true`
+- [ ] D. `false false false false true false`
+- [ ] E. `true true false true true true`
+
+<details><summary>Show answer</summary>
+
+A. `c` is a new outer array, so `==` and `equals` are both `false`. `Arrays.equals(a, b)` compares rows by reference, and `a` and `b` have different rows: `false`. `a` and `c` share their rows, so `Arrays.equals(a, c)` is `true`. `deepEquals` compares content: `true`. `a[1]` and `c[1]` are the same row. B lets `Arrays.equals` look into the rows. C thinks arrays override `equals`. D takes the clone for a deep copy. E takes the clone for the same object.
+
+[Read more](#comparing-arrays)
+</details>
+
+<br>
+
+10. What does this code print? (Objective: Working with Arrays and Collections)
+
+```java
+import java.util.Arrays;
+
+public class Q10 {
+    public static void main(String[] args) {
+        int[] values = {1, 2, 3, 4};
+        for (int value : values) {
+            value = value * 10;
+        }
+        int index = 0;
+        values[index++] = values[index] + 5;
+        values[index] = index++;
+        System.out.println(Arrays.toString(values) + " " + index);
+    }
+}
+```
+
+- [ ] A. `[7, 1, 3, 4] 2`
+- [ ] B. `[70, 10, 30, 40] 2`
+- [ ] C. `[6, 1, 3, 4] 2`
+- [ ] D. `[1, 7, 3, 4] 2`
+- [ ] E. `[7, 2, 3, 4] 2`
+
+<details><summary>Show answer</summary>
+
+A. The loop assigns to its own variable and leaves the array as it was. In `values[index++] = values[index] + 5`, the left side is evaluated first: the target is element 0, and `index` becomes 1. The right side then reads element 1, which is 2, and adds 5. In `values[index] = index++`, the target is element 1, the value is the old `index`, 1, and `index` becomes 2. B lets the loop change the array. C reads element 0 on the right. D takes the incremented index as the target. E stores the new value of `index`.
+
+[Read more](#creating-arrays)
+</details>
 
 ## Practice Lab
 
-Extend the warehouse feature with a fixed weekly sales grid.
+Write `StockShelf.java` in a folder of your own: one class with a `main` method and three static methods.
 
-1. Create `WeeklySalesAnalyzer` to receive a ragged `int[][]`, with one row per product and one element per recorded day.
-2. Return a new `int[]` of product totals without assuming equal row lengths.
-3. Return a sorted totals copy without changing product order in the original totals.
-4. Search the sorted copy for one present and one missing target, decoding both outcomes correctly.
-5. Make a shallow grid copy, mutate a shared row element, and explain why both outer arrays observe it.
-6. Make a row-by-row copy and prove that a later mutation no longer affects the original.
-7. Handle a null row by either rejecting it clearly or treating it as no recorded days.
-8. Add the workflow to `WarehouseArrayApplication` and keep the unit independently compilable.
+1. `static int[] sortedCopy(int[] quantities)` returns a sorted copy and leaves its argument unchanged.
+2. `static int[] insert(int[] sorted, int quantity)` returns a new array, one longer, with the quantity at its sorted position. Find the position with `Arrays.binarySearch`; it must work whether or not the quantity is already there. Copy the two parts with `System.arraycopy`.
+3. `static int total(int[][] aisles)` adds up all quantities. A row may be `null` and counts as empty.
+4. In `main`, start with `{8, 3, 5, 1}`. Print the original and its sorted copy on one line.
+5. Insert 4, then 9, then 0, each into the result of the step before. Print the array after the first insertion and after the last.
+6. Print the result of `binarySearch` for 5 and for 6 in the final array.
+7. Create an `int[3][]`. Row 0 is the original array itself; row 2 is the range from index 1 to 3 of the sorted copy; row 1 stays empty. Print it with `Arrays.deepToString`, and the total.
+8. Now set element 0 of the original array to 80. Print element 0 of row 0, element 3 of the sorted copy, and the `mismatch` between the old sorted copy and a new sorted copy of the changed original.
+9. Write down the six lines you expect before you run it with `java StockShelf.java`.
+10. Replace `sortedCopy` by a version that sorts its argument directly and returns it. Which lines of the output change, and why?
 
-Before coding, predict output for `{{2, 4, 3}, {5}, {1, 1}}`. Compile after each focused change and compare actual output with the prediction. Include one boundary check for an empty row or zero-length outer array.
+Try it before you open the model solution in [`solution/StockShelf.java`](solution/StockShelf.java). The expected output is written in the comment at the top of that file.
+
+## What Next
+
+[Unit 21](../21-lists-and-arraylist/unit-21.md) introduces `List`, which holds a sequence like an array and can grow and shrink.
