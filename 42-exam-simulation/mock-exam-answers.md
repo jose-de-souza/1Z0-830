@@ -52,9 +52,9 @@
 
 **B.** `Long` does not allow the code to compile. The `case 1 -> 10;` arm supplies an `int` constant. Reaching a `Long` target from an `int` value would require a widening primitive conversion to `long` followed by a boxing conversion to `Long`, but assignment contexts do not permit combining a widening primitive conversion with a boxing conversion in that order, so this arm does not convert.
 
-**C.** `Number` allows the code to compile. Each arm reaches `Number` through a boxing conversion optionally followed by a widening reference conversion: `10` boxes to `Integer` and widens to `Number`; `20L` boxes to `Long` and widens to `Number`; `null` is directly assignable to any reference type, including `Number`. [Read more](../09-methods-and-parameter-passing/unit-09.md#boundary-and-failure-cases)
+**C.** `Number` allows the code to compile. Each arm reaches `Number` through a boxing conversion optionally followed by a widening reference conversion: `10` boxes to `Integer` and widens to `Number`; `20L` boxes to `Long` and widens to `Number`; `null` is directly assignable to any reference type, including `Number`. [Read more](../09-methods-and-parameter-passing/unit-09.md#overloading)
 
-**D.** `Object` allows the code to compile, for the same reason as `Number`: `10` boxes to `Integer` and widens to `Object`; `20L` boxes to `Long` and widens to `Object`; `null` is assignable to any reference type. [Read more](../09-methods-and-parameter-passing/unit-09.md#boundary-and-failure-cases)
+**D.** `Object` allows the code to compile, for the same reason as `Number`: `10` boxes to `Integer` and widens to `Object`; `20L` boxes to `Long` and widens to `Object`; `null` is assignable to any reference type. [Read more](../09-methods-and-parameter-passing/unit-09.md#overloading)
 
 **E.** `Integer` does not allow the code to compile. `case 2 -> 20L;` supplies a `long` value. Reaching an `Integer` target would require narrowing `long` to `int` before boxing, but narrowing primitive conversions are not part of assignment conversion here (the constant-narrowing special case applies only to `byte`, `short`, and `char` targets, not `Integer`), so this arm does not convert.
 
@@ -76,13 +76,13 @@
 
 **Correct answer:** A, B, C, and D
 
-**A.** `price(s);` compiles. In the first (strict) overload-resolution phase, `short` widens directly to `long` through a widening primitive conversion, making `price(long)` applicable; `price(int...)` is only considered as a fixed-arity `int[]` parameter in this phase, and a `short` does not match `int[]`, so `price(long)` is chosen without ambiguity. [Read more](../09-methods-and-parameter-passing/unit-09.md#declarations-and-invocation)
+**A.** `price(s);` compiles. In the first (strict) overload-resolution phase, `short` widens directly to `long` through a widening primitive conversion, making `price(long)` applicable; `price(int...)` is only considered as a fixed-arity `int[]` parameter in this phase, and a `short` does not match `int[]`, so `price(long)` is chosen without ambiguity. [Read more](../09-methods-and-parameter-passing/unit-09.md#overloading)
 
-**B.** `price(4);` compiles. The `int` literal `4` widens to `long` in the strict phase, making `price(long)` applicable; `price(Integer)` would require boxing, which the strict phase does not allow, and `price(int...)` again only matches an actual `int[]` argument in this phase, so `price(long)` is selected. [Read more](../09-methods-and-parameter-passing/unit-09.md#declarations-and-invocation)
+**B.** `price(4);` compiles. The `int` literal `4` widens to `long` in the strict phase, making `price(long)` applicable; `price(Integer)` would require boxing, which the strict phase does not allow, and `price(int...)` again only matches an actual `int[]` argument in this phase, so `price(long)` is selected. [Read more](../09-methods-and-parameter-passing/unit-09.md#overloading)
 
-**C.** `price(Integer.valueOf(4));` compiles. The argument's compile-time type is already `Integer`, which is an exact match for `price(Integer)` by identity conversion in the strict phase; `price(long)` cannot accept an `Integer` without unboxing, which the strict phase excludes, so `price(Integer)` is the only strict-phase match and is selected. [Read more](../09-methods-and-parameter-passing/unit-09.md#declarations-and-invocation)
+**C.** `price(Integer.valueOf(4));` compiles. The argument's compile-time type is already `Integer`, which is an exact match for `price(Integer)` by identity conversion in the strict phase; `price(long)` cannot accept an `Integer` without unboxing, which the strict phase excludes, so `price(Integer)` is the only strict-phase match and is selected. [Read more](../09-methods-and-parameter-passing/unit-09.md#overloading)
 
-**D.** `price();` compiles. No fixed-arity overload accepts zero arguments, so the strict and loose phases find nothing applicable; the final varargs phase accepts an empty argument list for `price(int...)`, so that method is invoked with a zero-length array. [Read more](../09-methods-and-parameter-passing/unit-09.md#declarations-and-invocation)
+**D.** `price();` compiles. No fixed-arity overload accepts zero arguments, so the strict and loose phases find nothing applicable; the final varargs phase accepts an empty argument list for `price(int...)`, so that method is invoked with a zero-length array. [Read more](../09-methods-and-parameter-passing/unit-09.md#varargs)
 
 **E.** "Exactly one call compiles" is incorrect and is not itself a call. All four calls in A through D compile, each resolving to a specific overload through the phased resolution rules, so the premise that only one compiles is false.
 
@@ -92,7 +92,7 @@
 
 **A.** `PP` is incorrect. It would require `value.label()` to return `Parent`'s field, but method calls dispatch dynamically to the actual object's overriding method, which is `Child.label()` here, not `Parent.label()`.
 
-**B.** `PC` is correct. Field access is resolved statically using the reference's declared type, so `value.label` reads `Parent`'s field, `"P"`, regardless of the actual object. Method calls are dispatched dynamically based on the runtime type, so `value.label()` invokes `Child.label()`, which returns `Child`'s own field `label`, `"C"` (the unqualified `label` inside `Child.label()` resolves to `Child`'s field, since fields are not overridden or hidden by declared-type lookup the way methods are dispatched). Concatenating gives `"P" + "C"`, which is `"PC"`. [Read more](../13-inheritance-and-polymorphism/unit-13.md#overriding-and-dispatch)
+**B.** `PC` is correct. Field access is resolved statically using the reference's declared type, so `value.label` reads `Parent`'s field, `"P"`, regardless of the actual object. Method calls are dispatched dynamically based on the runtime type, so `value.label()` invokes `Child.label()`, which returns `Child`'s own field `label`, `"C"` (the unqualified `label` inside `Child.label()` resolves to `Child`'s field, since fields are not overridden or hidden by declared-type lookup the way methods are dispatched). Concatenating gives `"P" + "C"`, which is `"PC"`. [Read more](../13-inheritance-and-polymorphism/unit-13.md#the-variable-decides-everything-else)
 
 **C.** `CP` is incorrect. It would require the field access to use the runtime type (as if fields were polymorphic like methods) while the method call somehow used the declared type; both effects are reversed from how Java actually resolves each construct.
 
@@ -104,15 +104,15 @@
 
 **Correct answer:** A, C, and E
 
-**A.** `interface A { private void x() {} }` compiles independently. Since Java 9, an interface may declare a private instance method as long as it has a body, and this one does; private interface methods are legal helper methods not exposed to implementers. [Read more](../14-abstract-classes-and-interfaces/unit-14.md#interface-mechanics)
+**A.** `interface A { private void x() {} }` compiles independently. Since Java 9, an interface may declare a private instance method as long as it has a body, and this one does; private interface methods are legal helper methods not exposed to implementers. [Read more](../14-abstract-classes-and-interfaces/unit-14.md#interfaces-and-their-members)
 
 **B.** `interface B { protected void x(); }` does not compile. An interface method without a body is implicitly `public abstract`; `protected` is not a legal modifier for an interface method, whether abstract or otherwise, so this declaration is rejected.
 
-**C.** `interface C { static void x() {} }` compiles independently. A static interface method is implicitly public, must have a body, belongs to the interface itself, and is not inherited by implementing classes; this declaration satisfies all of those rules. [Read more](../14-abstract-classes-and-interfaces/unit-14.md#interface-mechanics)
+**C.** `interface C { static void x() {} }` compiles independently. A static interface method is implicitly public, must have a body, belongs to the interface itself, and is not inherited by implementing classes; this declaration satisfies all of those rules. [Read more](../14-abstract-classes-and-interfaces/unit-14.md#interfaces-and-their-members)
 
 **D.** `interface D { default static void x() {} }` does not compile. `default` and `static` are mutually exclusive modifiers for an interface method; a method cannot simultaneously be an inherited instance default and a non-inherited static interface member.
 
-**E.** `interface E { private static void x() {} }` compiles independently. Since Java 9, an interface may declare a private static method with a body, used to share implementation code between static and default methods without exposing it to implementers. [Read more](../14-abstract-classes-and-interfaces/unit-14.md#interface-mechanics)
+**E.** `interface E { private static void x() {} }` compiles independently. Since Java 9, an interface may declare a private static method with a body, used to share implementation code between static and default methods without exposing it to implementers. [Read more](../14-abstract-classes-and-interfaces/unit-14.md#interfaces-and-their-members)
 
 ## Question 9
 
@@ -132,7 +132,7 @@
 
 **Correct answer:** A and C
 
-**A.** `if (r instanceof Ok(int n) && n > 0) System.out.println(n);` compiles. The record pattern `Ok(int n)` both tests that `r` is an `Ok` and deconstructs its component into `n`. Because `&&` only evaluates its right operand when the left operand (the pattern test) is `true`, the compiler can prove `n` is definitely assigned wherever it is used on the right of `&&` and inside the `if` body, so both `n > 0` and the `println(n)` compile. [Read more](../13-inheritance-and-polymorphism/unit-13.md#references-casts-and-patterns)
+**A.** `if (r instanceof Ok(int n) && n > 0) System.out.println(n);` compiles. The record pattern `Ok(int n)` both tests that `r` is an `Ok` and deconstructs its component into `n`. Because `&&` only evaluates its right operand when the left operand (the pattern test) is `true`, the compiler can prove `n` is definitely assigned wherever it is used on the right of `&&` and inside the `if` body, so both `n > 0` and the `println(n)` compile. [Read more](../17-records-sealed-and-patterns/unit-17.md#record-patterns)
 
 **B.** `if (r instanceof Ok(int n) || n > 0) System.out.println(n);` does not compile. With `||`, the right operand runs only when the left operand is `false`, meaning the pattern did *not* match; the compiler cannot prove `n` is assigned in that case, so `n` is not definitely assigned for `n > 0`, and this usage is rejected.
 
@@ -148,7 +148,7 @@
 
 **A.** `B7` is incorrect. It would require `Base`'s constructor to call `Base.print()` directly, but `print()` is an overridden instance method, and dynamic dispatch always selects the actual runtime class's override, `Derived.print()`, even when the call originates inside the superclass constructor.
 
-**B.** `07` is correct. `new Derived()` first runs `Base()`, which calls `print()`. Dynamic dispatch sends this call to `Derived.print()`, but `Derived`'s instance initializer `value = 7` has not run yet at this point in construction (superclass construction completes before subclass field initializers), so `value` still holds its default `int` value, `0`, and `print()` prints `0`. Once `Base()` returns, `Derived`'s field initializer runs and sets `value` to `7`. The explicit `new Derived().print()` statement then calls `print()` again, this time after full construction, printing `7`. The two prints concatenate to `07`. [Read more](../13-inheritance-and-polymorphism/unit-13.md#boundary-and-failure-cases)
+**B.** `07` is correct. `new Derived()` first runs `Base()`, which calls `print()`. Dynamic dispatch sends this call to `Derived.print()`, but `Derived`'s instance initializer `value = 7` has not run yet at this point in construction (superclass construction completes before subclass field initializers), so `value` still holds its default `int` value, `0`, and `print()` prints `0`. Once `Base()` returns, `Derived`'s field initializer runs and sets `value` to `7`. The explicit `new Derived().print()` statement then calls `print()` again, this time after full construction, printing `7`. The two prints concatenate to `07`. [Read more](../13-inheritance-and-polymorphism/unit-13.md#building-an-object-of-a-subclass)
 
 **C.** `77` is incorrect. It would require `value` to already be `7` during the superclass constructor's call to `print()`, but that call happens before `Derived`'s own instance initializers execute, so the first print necessarily observes the default `0`, not `7`.
 
