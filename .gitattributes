@@ -1,0 +1,41 @@
+# Line endings and file types.
+#
+# Every text file is stored with LF line endings in the repository and is
+# checked out with LF on Linux, macOS, and Windows, whatever the reader's
+# core.autocrlf setting. A lesson, an example, and its expected output are
+# then the same bytes on every system.
+* text=auto eol=lf
+
+# The course's own text files, declared so that Git never has to guess.
+# The diff drivers make "git diff" name the enclosing class, method,
+# heading, or rule in each hunk header.
+*.java        text diff=java
+*.md          text diff=markdown
+*.html        text diff=html
+*.css         text diff=css
+*.js          text
+*.sql         text
+*.properties  text
+*.mf          text
+*.txt         text
+*.yml         text
+*.yaml        text
+
+# POSIX shell scripts must keep LF: a CR after "#!/usr/bin/env sh" breaks them.
+*.sh          text eol=lf
+
+# Windows-only scripts are checked out with CRLF on every system.
+*.cmd         text eol=crlf
+*.bat         text eol=crlf
+*.ps1         text eol=crlf
+
+# Binary files: never converted, never diffed or merged as text.
+*.jar         binary
+*.class       binary
+*.jmod        binary
+*.zip         binary
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.gif         binary
+*.pdf         binary

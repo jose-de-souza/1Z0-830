@@ -197,3 +197,21 @@ Carefully analyze line-by-line calculations in worked examples and scrutinize ch
 | Java Logging API | [39](39-annotations-and-logging/unit-39.md) |
 | Override, FunctionalInterface, Deprecated, SuppressWarnings, SafeVarargs | [23](23-functional-interfaces-and-lambdas/unit-23.md), [37](37-deques-and-wildcard-generics/unit-37.md), [39](39-annotations-and-logging/unit-39.md) |
 | Official code-fragment assumptions | [42](42-exam-conventions-and-objective-drills/unit-42.md) |
+
+# Checking the Course
+
+One command checks that the course does what its lessons say. It needs only a JDK, 21 or later, and works the same on Linux, macOS and Windows. From the repository root:
+
+```sh
+java Verify.java
+```
+
+It runs the documented commands of every unit, compares what each program prints with the output its lesson promises, and follows every link between the lessons. Whatever it cannot check yet is listed as not checked. To check some units only, name them: `java Verify.java 02 18`.
+
+# Licence
+
+The source code is licensed under the Apache License 2.0: see [LICENSE](LICENSE). The lessons and every other text are licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International: see [LICENSE-docs.md](LICENSE-docs.md). Software redistributed with the course keeps its own licence: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+# Disclaimer
+
+This is an independent study course. It is not affiliated with, sponsored by or endorsed by Oracle. Oracle and Java are registered trademarks of Oracle and/or its affiliates. Every question in this course is original practice material written for it; none is a real exam question.
