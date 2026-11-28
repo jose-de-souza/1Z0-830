@@ -10,7 +10,7 @@
 
 **B.** `24` is incorrect. `24` is the value of the right-hand side expression `(x = 4) * (x++ + 2)` alone: `x = 4` sets `x` to `4` and yields `4`; `x++` then yields `4` (post-increment, so it uses the value before incrementing) and leaves `x` at `5`; `4 + 2` is `6`; `4 * 6` is `24`. This is only the right operand's value, not the final result of the `+=`, which still adds the saved original value of `x`.
 
-**C.** `25` is correct. `x += (x = 4) * (x++ + 2)` behaves as `x = x + ((x = 4) * (x++ + 2))`, where the first `x` is read and saved (`1`) before the right-hand side runs. The right-hand side evaluates left to right: `(x = 4)` sets `x` to `4` and yields `4`; `(x++ + 2)` reads the current `x` (`4`) for the postfix result, increments `x` to `5`, then adds `2` to make `6`; the product is `4 * 6 = 24`. The compound assignment then computes `1 + 24 = 25` and stores `25` into `x`, overwriting the `5` left by the increment. [Read more](../04-operators-casting-and-promotion/unit-04.md#exam-level-combinations)
+**C.** `25` is correct. `x += (x = 4) * (x++ + 2)` behaves as `x = x + ((x = 4) * (x++ + 2))`, where the first `x` is read and saved (`1`) before the right-hand side runs. The right-hand side evaluates left to right: `(x = 4)` sets `x` to `4` and yields `4`; `(x++ + 2)` reads the current `x` (`4`) for the postfix result, increments `x` to `5`, then adds `2` to make `6`; the product is `4 * 6 = 24`. The compound assignment then computes `1 + 24 = 25` and stores `25` into `x`, overwriting the `5` left by the increment. [Read more](../04-operators-casting-and-promotion/unit-04.md#an-assignment-is-an-expression)
 
 **D.** `29` is incorrect. `29` would follow only if the saved left-hand value were `5` instead of `1`, for example by re-reading `x` after the assignment inside the right-hand side rather than using the value captured before the right-hand side began evaluating. Compound assignment reads and saves the left operand exactly once, before the right-hand side runs.
 
@@ -22,11 +22,11 @@
 
 **A.** `var first = null;` does not compile. `var` infers its type from the initializer's compile-time type, and the `null` literal has no type that `var` can adopt on its own; the compiler cannot pick a useful reference type from a bare `null`.
 
-**B.** `var second = new int[] {1, 2};` compiles. The initializer is a complete array-creation expression with a well-defined compile-time type, `int[]`, so `var` infers `int[]` directly. [Read more](../08-scope-and-var/unit-08.md#local-inference)
+**B.** `var second = new int[] {1, 2};` compiles. The initializer is a complete array-creation expression with a well-defined compile-time type, `int[]`, so `var` infers `int[]` directly. [Read more](../08-scope-and-var/unit-08.md#where-var-is-allowed)
 
 **C.** `var third = {1, 2};` does not compile. An array initializer shorthand (`{1, 2}` without `new` and an element type) is only legal when the declared type is already a known array type; `var` supplies no such type, so this bare initializer has no compile-time type to infer.
 
-**D.** `var fourth = (String) null;` compiles. The cast `(String) null` gives the expression a compile-time type of `String`, even though its runtime value is `null`, so `var` infers `String`. [Read more](../08-scope-and-var/unit-08.md#local-inference)
+**D.** `var fourth = (String) null;` compiles. The cast `(String) null` gives the expression a compile-time type of `String`, even though its runtime value is `null`, so `var` infers `String`. [Read more](../08-scope-and-var/unit-08.md#what-var-cannot-work-out)
 
 **E.** `var fifth; fifth = 5;` does not compile. `var` requires an initializer in the same declaration statement; it cannot be declared first and assigned on a later line, unlike an ordinary typed local variable.
 
@@ -36,7 +36,7 @@
 
 **A.** `true:true:true` is incorrect. It would require `a == c` to be `true`, but `c` is built by runtime concatenation (`c += "op"` on a non-final variable), which produces a new `String` object distinct from the interned literal `"shop"`.
 
-**B.** `true:false:true` is correct. `b` is formed by concatenating two compile-time constant literals (`"sh" + "op"`), so the compiler folds it into the same interned literal as `a`, making `a == b` `true`. `c` starts as `"sh"` and is mutated with `c += "op"` at runtime; because `c` is a variable, not a constant expression, this concatenation creates a new `String` object that is equal in content but not the same reference as the pooled literal, making `a == c` `false`. `d` is `c.intern()`, which returns the canonical pooled instance for `"shop"`, the same instance as the literal `a`, making `a == d` `true`. [Read more](../03-strings-text-blocks-and-wrappers/unit-03.md#strings-and-text-blocks)
+**B.** `true:false:true` is correct. `b` is formed by concatenating two compile-time constant literals (`"sh" + "op"`), so the compiler folds it into the same interned literal as `a`, making `a == b` `true`. `c` starts as `"sh"` and is mutated with `c += "op"` at runtime; because `c` is a variable, not a constant expression, this concatenation creates a new `String` object that is equal in content but not the same reference as the pooled literal, making `a == c` `false`. `d` is `c.intern()`, which returns the canonical pooled instance for `"shop"`, the same instance as the literal `a`, making `a == d` `true`. [Read more](../03-strings-text-blocks-and-wrappers/unit-03.md#equal-text-is-not-the-same-object)
 
 **C.** `false:false:true` is incorrect. It would require `a == b` to be `false`, but concatenating two literal operands is a compile-time constant expression, so `b` is interned identically to `a` and `a == b` is `true`.
 

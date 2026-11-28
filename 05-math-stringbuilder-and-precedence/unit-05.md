@@ -1,36 +1,42 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [04 Operators, Casting, and Promotion](../04-operators-casting-and-promotion/unit-04.md) | Next: [06 Decisions and Switch Expressions](../06-decisions-and-switch-expressions/unit-06.md)
 
-# Math, StringBuilder, and Expression Precedence
+# Math, StringBuilder, and Precedence
+
+| | |
+| --- | --- |
+| Exam objective | Handling Date, Time, Text, Numeric and Boolean Values: use the Math API, apply precedence rules and parentheses; manipulate text with the `StringBuilder` class. |
+| Prerequisites | [Unit 03](../03-strings-text-blocks-and-wrappers/unit-03.md) (`String` methods and indexes) and [Unit 04](../04-operators-casting-and-promotion/unit-04.md) (all operators). |
+| Study time | About 4 hours: 1.5 hours of reading, 1 hour for the quiz, 1.5 hours for the lab. |
 
 ## Goal
 
-Evaluate expressions by grouping, type, and runtime order; use `Math` APIs with their exact numeric contracts; and assemble editable checkout text with `StringBuilder`.
+After this unit you can put parentheses around any expression exactly where Java puts them, and from there work out its value. You know the methods of the `Math` class that the exam uses, with the type each one returns and its behaviour for negative numbers and for overflow. You can follow a chain of `StringBuilder` calls character by character, and you can explain why a `StringBuilder` behaves differently from a `String` when it is shared, passed to a method or compared.
 
-## Vocabulary and Purpose
+## First Mental Model
 
-**Precedence** determines how operators group when parentheses are absent. **Associativity** determines grouping when adjacent operators share a precedence level. Neither concept alone tells you every runtime step: after grouping, Java evaluates operands from left to right, except that short-circuit and conditional operators may skip operands.
+Precedence is a rule about invisible parentheses. Before Java calculates anything, it groups the expression: the operators that bind tightest collect their operands first. `2 + 3 * 4` is grouped as `2 + (3 * 4)`. Grouping decides which operand belongs to which operator. It does not decide what is calculated first in time: that is still left to right, as Unit 04 showed.
 
-**Numeric promotion** converts operands to a type used by an operation. Promotion can change division, overflow, comparison, and result type before a value is assigned.
+`Math` is a toolbox of calculations that operators cannot express, such as rounding. Every tool is a static method, so you write `Math.round(x)` without creating anything.
 
-The `Math` class provides static numeric operations. Some return approximations in floating-point types; others perform exact integer arithmetic and throw when a result cannot fit.
+A `String` is text carved in stone. A `StringBuilder` is the same text on a whiteboard: you can add to it, wipe parts out and write over them, and it stays the same board. Everyone who has a reference to the board sees every change.
 
-`StringBuilder` is a mutable sequence of characters. Unlike repeated String concatenation, one builder can append and edit text in place. Its indexes always refer to the current sequence after all earlier mutations.
+## Vocabulary
 
-This unit builds a checkout breakdown and receipt:
-
-| Responsibility | Type |
+| Term | Meaning |
 | --- | --- |
-| Immutable pricing input | `PricingInputs` |
-| Immutable calculated output | `PriceBreakdown` |
-| Grouped and checked arithmetic | `CheckoutPriceCalculator` |
-| Mutable receipt assembly | `ReceiptTextBuilder` |
-| Runnable expression and boundary trace | `CheckoutPricingApplication` |
+| precedence | The rule that decides which operator gets its operands first when there are no parentheses. |
+| associativity | The rule for operators of equal precedence: grouped from the left (`a - b - c`) or from the right (`a = b = c`). |
+| static method | A method called on the class itself, as in `Math.max(3, 7)`. |
+| overload | One of several methods with the same name and different parameter types. `Math.abs` has one for each numeric type. |
+| exact method | A `Math` method that throws `ArithmeticException` instead of overflowing silently. |
+| mutable | Able to change after it is created. A `StringBuilder` is mutable; a `String` is not. |
+| method chaining | Calling a method on the result of the previous call: `sb.append("a").append("b")`. |
+| alias | A second variable that refers to the same object. |
+| capacity | The space a `StringBuilder` has reserved. It is not the length of its text. |
 
-Money remains in integer cents. That avoids binary floating-point representation errors in the business calculation while still allowing this unit to demonstrate floating-point promotion separately.
+## Run This Unit
 
-## Run This Unit Independently
-
-Open this directory and run:
+Open a terminal in this folder. The main example calculates the price of a checkout with `Math` methods and writes a receipt with a `StringBuilder`.
 
 ```sh
 javac --release 21 -Xlint:all -Werror *.java
@@ -55,775 +61,791 @@ Packages: 2
 Overflow: ArithmeticException
 ```
 
-Remove generated `.class` files before compiling again from a clean state.
+The [Worked Trace](#worked-trace) explains the price and the receipt. The two records and the `try` block belong to Units 17 and 18.
 
-## Minimal Runnable Example
+## Part 1: Precedence
 
-Precedence changes the first two values; promotion changes the third:
+### The Precedence Table
+
+**Rule: an operator higher in this table collects its operands before an operator lower in it.**
+
+| Level | Operators | Grouped from |
+| ---: | --- | --- |
+| 1 | `x++` `x--` | |
+| 2 | `++x` `--x` `+x` `-x` `~` `!` `(type)` | the right |
+| 3 | `*` `/` `%` | the left |
+| 4 | `+` `-` | the left |
+| 5 | `<<` `>>` `>>>` | the left |
+| 6 | `<` `<=` `>` `>=` `instanceof` | the left |
+| 7 | `==` `!=` | the left |
+| 8 | `&` | the left |
+| 9 | `^` | the left |
+| 10 | `\|` | the left |
+| 11 | `&&` | the left |
+| 12 | `\|\|` | the left |
+| 13 | `? :` | the right |
+| 14 | `=` `+=` `-=` and the other assignments | the right |
+
+You do not need the level numbers. You need the order, and it follows a pattern: single-operand operators first, then arithmetic, then shifts, then comparisons, then the bit and logic operators, then the conditional operator, and assignment last. Within the bit and logic group the order is `&`, `^`, `|`, `&&`, `||`.
+
+`Precedence.java` prints each expression with the grouping Java uses and with a different one:
 
 ```java
-int defaultGrouping = 2 + 3 * 4;      // 14
-int explicitGrouping = (2 + 3) * 4;   // 20
-double promotedDivision = 7 / 2.0;    // 3.5
+System.out.println(a + b * c + " " + (a + b) * c);
+System.out.println(c - b - a + " " + (c - (b - a)));
+System.out.println((a + b << 1) + " " + (a + (b << 1)));
+System.out.println((a | b & c) + " " + ((a | b) & c));
+System.out.println(a + b * c > 20 && c - a == 2 || b % 2 != 0);
+System.out.println(-a * b + " " + -(a * b) + " " + (!(a > b) == b < c));
 ```
 
-The checkout calculation names every business step:
+With `a` 3, `b` 4 and `c` 5:
+
+| Expression | Java groups it as | Value |
+| --- | --- | --- |
+| `a + b * c` | `a + (b * c)` | 23 |
+| `c - b - a` | `(c - b) - a` | -2 |
+| `a + b << 1` | `(a + b) << 1` | 14 |
+| `a \| b & c` | `a \| (b & c)` | 7 |
+| `a + b * c > 20 && c - a == 2 \|\| b % 2 != 0` | `(((a + (b * c)) > 20) && ((c - a) == 2)) \|\| ((b % 2) != 0)` | `true` |
+| `!(a > b) == b < c` | `(!(a > b)) == (b < c)` | `true` |
+
+Two rows hold the surprises. Shifts bind less tightly than addition, so `a + b << 1` is not `a + (b << 1)`. And the comparison operators bind more tightly than `&`, which is the reason for the parentheses in `(options & flag) != 0` in Unit 04.
+
+### Grouping from the Right
+
+**Rule: the conditional operator and the assignments group from the right; everything with two operands above them groups from the left.**
 
 ```java
-int subtotal = Math.multiplyExact(unitPriceCents, quantity);
-int discount = subtotal * discountPercent / 100;
-int points = Math.clamp(requestedPoints, 0, subtotal - discount);
+int largest = a > b ? a : b > c ? b : c;
+int total = a;
+total += b * c;
+```
+
+The first line is `a > b ? a : (b > c ? b : c)`. In the third line, assignment is last in the table, so the whole right side `b * c` is calculated before it is added to `total`.
+
+```sh
+javac --release 21 -Xlint:all -Werror Precedence.java
+java Precedence
+```
+
+Expected output:
+
+```text
+23 35
+-2 4
+14 11
+7 5
+true
+-12 -12 true
+5 23
+```
+
+Parentheses cost nothing. In your own code, write them wherever a reader might hesitate. On the exam, add them in your head first and calculate second.
+
+## Part 2: The Math Class
+
+`Math` is in the package `java.lang` and needs no import. All its methods are static.
+
+### Rounding
+
+**Rule: `round` goes to the nearest whole number and returns a whole-number type; `floor` and `ceil` go down and up and return a `double`.**
+
+`MathRounding.java`:
+
+```java
+long rounded = Math.round(2.5);
+int roundedFloat = Math.round(2.5F);
+double floor = Math.floor(-2.7);
+double ceiling = Math.ceil(-2.7);
+```
+
+| Call | Returns | Direction |
+| --- | --- | --- |
+| `Math.round(double)` | `long` | Nearest whole number; a tie of .5 goes up, towards the larger number. |
+| `Math.round(float)` | `int` | The same. |
+| `Math.floor(double)` | `double` | Down, towards the smaller number. |
+| `Math.ceil(double)` | `double` | Up, towards the larger number. |
+| `(int) value` | `int` | Towards zero: the fraction is cut off. |
+
+"Up" and "down" refer to the number line, and that matters for negative values. `Math.floor(-2.7)` is -3.0, `Math.ceil(-2.7)` is -2.0, and `Math.round(-2.5)` is -2, because the tie goes up.
+
+The return types are the exam's favourite: `int cents = Math.round(19.5);` does not compile, because `round` with a `double` argument returns a `long`.
+
+### Other Methods
+
+**Rule: `max`, `min` and `abs` return the type of their promoted arguments; `pow` and `sqrt` always return a `double`.**
+
+```java
+System.out.println(Math.max(3, 7) + " " + Math.min(3, 7.0) + " " + Math.max(3, 7L));
+System.out.println(Math.abs(-5) + " " + Math.abs(-5.5) + " " + Math.pow(2, 10) + " " + Math.sqrt(81));
+```
+
+`Math.min(3, 7.0)` promotes 3 to `double` and returns 3.0. `Math.pow(2, 10)` is 1024.0, never 1024.
+
+`Math.random()` returns a `double` that is at least 0.0 and less than 1.0. To get a whole number from 1 to 6:
+
+```java
+int dice = (int) (Math.random() * 6) + 1;
+```
+
+The parentheses around the multiplication are essential. Without them the cast would apply to `Math.random()` alone, which is always 0 after the cast.
+
+```sh
+javac --release 21 -Xlint:all -Werror MathRounding.java
+java MathRounding
+```
+
+Expected output:
+
+```text
+3 3 -3.0 -2.0
+-2 -3 2 2
+7 3.0 7
+5 5.5 1024.0 9.0
+true true
+```
+
+### Overflow and Division That Rounds Down
+
+**Rule: the methods ending in `Exact` throw `ArithmeticException` where the operator would overflow silently; `floorDiv` and `floorMod` round towards the smaller number where `/` and `%` round towards zero.**
+
+`MathExact.java`:
+
+```java
+System.out.println(Integer.MAX_VALUE + 1);
+try {
+    System.out.println(Math.addExact(Integer.MAX_VALUE, 1));
+} catch (ArithmeticException e) {
+    System.out.println("addExact: " + e.getMessage());
+}
+```
+
+| Method | Does |
+| --- | --- |
+| `addExact`, `subtractExact`, `multiplyExact` | The operation, or `ArithmeticException` on overflow. For `int` and for `long`. |
+| `toIntExact(long)` | The value as an `int`, or `ArithmeticException` if it does not fit. |
+| `floorDiv(a, b)` | Division rounded down. `floorDiv(-7, 2)` is -4; `-7 / 2` is -3. |
+| `floorMod(a, b)` | The remainder that belongs to `floorDiv`. It has the sign of `b`: `floorMod(-7, 2)` is 1; `-7 % 2` is -1. |
+| `ceilDiv(a, b)` | Division rounded up. `ceilDiv(7, 2)` is 4. *Since Java 18.* |
+| `clamp(value, min, max)` | `value` if it lies between `min` and `max`, otherwise the nearer bound. *Since Java 21.* |
+
+For positive numbers, `floorDiv` and `/` agree. They differ only when exactly one operand is negative.
+
+One method overflows without telling: `Math.abs(Integer.MIN_VALUE)` returns `Integer.MIN_VALUE`, a negative number, because the positive value does not fit into an `int`.
+
+```sh
+javac --release 21 -Xlint:all -Werror MathExact.java
+java MathExact
+```
+
+Expected output:
+
+```text
+-2147483648
+addExact: integer overflow
+toIntExact: integer overflow
+-2147483648
+-3 -4 4
+-1 1
+10 0 7
+```
+
+## Part 3: StringBuilder
+
+### A StringBuilder Changes in Place
+
+**Rule: the methods of `StringBuilder` change the object they are called on and return that same object.**
+
+`BuilderBasics.java`:
+
+```java
+StringBuilder receipt = new StringBuilder("Order");
+StringBuilder same = receipt.append(' ').append("O-901").append(':').append(2).append(true);
+System.out.println(receipt + " " + (same == receipt) + " " + receipt.length());
+```
+
+Each `append` adds to the one builder and hands it back, so the next `append` works on it again. `same` is not a copy: it is the same object as `receipt`. `append` takes any type and adds its text.
+
+There are three ways to create a builder, and the third is a trap:
+
+| Constructor | Result |
+| --- | --- |
+| `new StringBuilder()` | An empty builder. |
+| `new StringBuilder("Order")` | A builder that holds `Order`. |
+| `new StringBuilder(96)` | An empty builder with room reserved for 96 characters. Its length is 0. |
+
+The number is a capacity, not a content. A `char` is a number, so `new StringBuilder('A')` is an empty builder with a capacity of 65.
+
+A `StringBuilder` cannot be created from a literal alone: `StringBuilder sb = "Order";` does not compile.
+
+### The Methods That Edit
+
+**Rule: `insert`, `replace`, `delete`, `deleteCharAt`, `setCharAt`, `setLength` and `reverse` change the builder; `substring`, `charAt`, `indexOf` and `length` only read it.**
+
+```java
+receipt.insert(0, "# ");
+receipt.replace(2, 7, "Cart");
+receipt.delete(receipt.indexOf(":"), receipt.length());
+receipt.deleteCharAt(0).setCharAt(0, '>');
+```
+
+| Method | Does |
+| --- | --- |
+| `append(x)` | Adds the text of `x` at the end. |
+| `insert(offset, x)` | Adds the text of `x` so that it starts at `offset`. `offset` may be at most `length()`. |
+| `replace(start, end, text)` | Replaces the characters from `start` up to, not including, `end` with `text`, which may be longer or shorter. |
+| `delete(start, end)` | Removes the characters from `start` up to, not including, `end`. An `end` beyond the length is treated as the length. |
+| `deleteCharAt(index)` | Removes one character. |
+| `setCharAt(index, c)` | Overwrites one character. Returns nothing, so it must be last in a chain. |
+| `setLength(n)` | Cuts the text to `n` characters, or pads it. Returns nothing. |
+| `reverse()` | Reverses the characters. |
+| `toString()` | Returns the current text as a `String`. |
+
+`substring` is the method that looks like an edit and is not one:
+
+```java
+String part = receipt.substring(1, 5);
+System.out.println(part + " " + receipt + " " + receipt.charAt(1));
+```
+
+It returns a new `String` and leaves the builder as it was. There is also no `strip`, `toUpperCase` or `contains` on a builder; for those, call `toString()` first.
+
+```sh
+javac --release 21 -Xlint:all -Werror BuilderBasics.java
+java BuilderBasics
+```
+
+Expected output:
+
+```text
+Order O-901:2true true 17
+# Order O-901:2true
+# Cart O-901:2true
+# Cart O-901
+>Cart O-901
+Cart >Cart O-901 C
+traC> false
+```
+
+### Sharing and Comparing Builders
+
+**Rule: two variables can refer to one builder, and then a change through either is seen through both; `equals` on a builder compares references, not text.**
+
+`BuilderSharing.java`:
+
+```java
+String text = "KB";
+StringBuilder builder = new StringBuilder("KB");
+StringBuilder alias = builder;
+StringBuilder copy = new StringBuilder(builder);
+
+addSuffix(text, builder);
+```
+
+```java
+static void addSuffix(String text, StringBuilder builder) {
+    text += "-21";
+    builder.append("-21");
+}
+```
+
+A method receives a copy of each reference. `text += "-21"` creates a new `String` and assigns it to the method's own variable; the caller's `text` still refers to `KB`. `builder.append("-21")` changes the one builder object, and the caller sees it, through `builder` and through `alias`. `copy` is a separate builder that was filled with the text at the time; it does not change. Unit 09 returns to this under the name pass-by-value.
+
+`StringBuilder` does not define its own `equals`. It inherits the one that compares references, so two builders with the same text are not equal:
+
+```java
+StringBuilder other = new StringBuilder("KB-21");
+System.out.println((builder == alias) + " " + (builder == other) + " " + builder.equals(other));
+System.out.println(builder.toString().equals(other.toString()) + " " + (builder.compareTo(other) == 0)
+        + " " + "KB-21".contentEquals(builder) + " " + "KB-21".equals(builder.toString()));
+```
+
+To compare text, convert to `String` first, use `compareTo`, or call `contentEquals` on a `String`. A `String` is never equal to a `StringBuilder`: `"KB-21".equals(builder)` is `false`, and `"KB-21" == builder` does not even compile, because the two types are unrelated.
+
+```sh
+javac --release 21 -Xlint:all -Werror BuilderSharing.java
+java BuilderSharing
+```
+
+Expected output:
+
+```text
+KB KB-21 KB-21 KB
+true false false
+true true true true
+```
+
+## Exam Traps
+
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: `Math.round` of a `double` is a `long`.**
+
+```java
+int cents = Math.round(1999.5);
+```
+
+```text
+error: incompatible types: possible lossy conversion from long to int
+```
+
+Fix: `long cents = Math.round(1999.5);`, or a cast, or `Math.toIntExact`.
+
+**Trap 2: `%` with a negative left operand.**
+
+```java
+int shelves = 5;
+int current = 0;
+int previous = (current - 1) % shelves;
+```
+
+`previous` is -1, which is not a valid shelf. Fix: `Math.floorMod(current - 1, shelves)` is 4.
+
+**Trap 3: `equals` on two builders.**
+
+```java
+StringBuilder first = new StringBuilder("KB-21");
+StringBuilder second = new StringBuilder("KB-21");
+System.out.println(first.equals(second));
+```
+
+Prints `false`. Fix: `first.compareTo(second) == 0`, or compare `first.toString()` with `second.toString()`.
+
+**Trap 4: `substring` does not shorten a builder.**
+
+```java
+StringBuilder sku = new StringBuilder("KB-21-BLACK");
+sku.substring(0, 5);
+System.out.println(sku);
+```
+
+Prints `KB-21-BLACK`. Fix: `sku.setLength(5);` or `sku.delete(5, sku.length());`.
+
+**Trap 5: a literal is not a builder.**
+
+```java
+StringBuilder sku = "KB-21";
+```
+
+```text
+error: incompatible types: String cannot be converted to StringBuilder
+```
+
+Fix: `new StringBuilder("KB-21")`.
+
+**Trap 6: a second variable is not a backup.**
+
+```java
+StringBuilder original = new StringBuilder("KB-21");
+StringBuilder backup = original;
+original.append("-BLACK");
+System.out.println(backup);
+```
+
+Prints `KB-21-BLACK`. Fix: `new StringBuilder(original)` makes a real copy.
+
+**Trap 7: a `char` in the constructor is a capacity.**
+
+```java
+StringBuilder grade = new StringBuilder('A');
+grade.append("+");
+System.out.println(grade + " " + grade.length());
+```
+
+Prints `+ 1`. Fix: `new StringBuilder("A")` prints `A+ 2`.
+
+**Trap 8: `*` before `+`, and `+` from the left.**
+
+```java
+int boxes = 2;
+System.out.println("labels: " + boxes * 2 + 1 + boxes + 1);
+```
+
+Prints `labels: 4121`. The multiplication is done first; everything else is appended to the string from left to right. Fix: `"labels: " + (boxes * 2 + 1 + boxes + 1)` prints `labels: 8`.
+
+**Trap 9: inserting beyond the end.**
+
+```java
+StringBuilder code = new StringBuilder("KB");
+code.insert(3, "-21");
+```
+
+Throws `java.lang.StringIndexOutOfBoundsException`. The largest legal offset is the length, 2. Fix: `code.insert(code.length(), "-21")`, or simply `append`.
+
+## Worked Trace
+
+`CheckoutPriceCalculator.java` prices 3 units at 1,250 cents with a 10 percent discount, 499 cents of shipping and a request to pay 5,000 loyalty points:
+
+```java
+int subtotal = Math.multiplyExact(inputs.unitPriceCents(), inputs.quantity());
+int discount = subtotal * inputs.discountPercent() / 100;
+int points = Math.clamp(inputs.requestedPoints(), 0, subtotal - discount);
 int total = Math.addExact(
         Math.subtractExact(subtotal, discount + points),
-        shippingCents);
+        inputs.shippingCents());
+int packages = Math.ceilDiv(inputs.quantity(), ITEMS_PER_PACKAGE);
 ```
 
-The receipt starts as appended lines and then edits the current character buffer:
+| Variable | Calculation | Value |
+| --- | --- | ---: |
+| `subtotal` | 1250 × 3, checked for overflow | 3750 |
+| `discount` | `(subtotal * 10) / 100`: 37500 / 100 | 375 |
+| `points` | 5000 clamped to the range 0 to 3750 - 375 | 3375 |
+| `total` | 3750 - (375 + 3375) = 0, then 0 + 499 | 499 |
+| `packages` | 3 / 2 rounded up | 2 |
+
+The customer asked to pay 5,000 points, but `clamp` limits the points to what is left after the discount. Only the shipping remains to be paid.
+
+`ReceiptTextBuilder.java` first appends seven lines to one builder and then edits it:
 
 ```java
 receipt.insert(0, "CHECKOUT\n");
 int shippingLabel = receipt.indexOf("Shipping");
-receipt.replace(shippingLabel,
-        shippingLabel + "Shipping".length(), "Delivery");
+receipt.replace(shippingLabel, shippingLabel + "Shipping".length(), "Delivery");
+int pointsLine = receipt.indexOf("Points:");
+int pointsLineEnd = receipt.indexOf("\n", pointsLine) + 1;
+receipt.delete(pointsLine, pointsLineEnd);
 ```
 
-## Reading the Example
-
-Read the example in three passes.
-
-1. In `CheckoutPricingApplication`, group each expression before calculating it. Notice that `2.0` promotes division to `double` before assignment.
-2. In `CheckoutPriceCalculator`, trace cents through subtotal, discount, points, shipping, and package count. The requested `5000` points are clamped to `3375`, the merchandise amount remaining after discount.
-3. In `ReceiptTextBuilder`, write the buffer after every append, insert, replace, and delete. Search operations compute indexes from the current text rather than relying on offsets from an earlier version.
-
-The result records are printed with their generated `toString`, which makes each arithmetic field visible. Object-contract mechanics remain separate from the expression and mutable-text behavior taught here.
-
-## Step-by-Step Execution Trace
-
-### Expression Trace
-
-1. In `2 + 3 * 4`, multiplication groups first and produces `12`.
-2. Addition produces `14`.
-3. In `(2 + 3) * 4`, parentheses produce `5` before multiplication produces `20`.
-4. In `7 / 2.0`, the `int` operand is promoted to `double`; division produces `3.5`.
-
-### Price Trace
-
-1. `multiplyExact(1250, 3)` produces a subtotal of `3750` cents.
-2. Multiplication binds before division in `3750 * 10 / 100`, producing a discount of `375`.
-3. The post-discount merchandise amount is `3375`.
-4. `Math.clamp(5000, 0, 3375)` limits applied points to `3375`.
-5. Subtraction produces zero merchandise cents.
-6. `addExact(0, 499)` adds shipping for a final total of `499`.
-7. `ceilDiv(3, 2)` calculates two packages without converting to floating point.
-
-### Receipt Trace
-
-The initial append phase produces:
-
-```text
-Order O-901
-Subtotal: 3750
-Discount: 375
-Shipping: 499
-Points: 3375
-Total: 499
-Packages: 2
-```
-
-Then each mutation uses the current text:
-
-1. `insert(0, "CHECKOUT\n")` adds a heading before index zero.
-2. `indexOf("Shipping")` finds the shifted label after insertion.
-3. `replace(start, end, "Delivery")` replaces the half-open range containing `Shipping`.
-4. `indexOf("Points:")` finds the optional points line.
-5. `indexOf("\n", pointsLine) + 1` includes that line's newline.
-6. `delete(pointsLine, pointsLineEnd)` removes the full half-open range.
-7. `toString()` creates the immutable receipt returned to the caller.
-
-Finally, `multiplyExact(Integer.MAX_VALUE, 2)` cannot fit in an `int`, so it throws `ArithmeticException` instead of silently wrapping.
-
-## Operator Mechanics
-
-From tighter to looser grouping, the most commonly tested operator levels are:
-
-| Level | Operators | Associativity |
-| --- | --- | --- |
-| Postfix | `expr++`, `expr--` | Left to right |
-| Unary | `++expr`, `--expr`, `+`, `-`, `!`, `~`, cast | Right to left |
-| Multiplicative | `*`, `/`, `%` | Left to right |
-| Additive | `+`, `-` | Left to right |
-| Shift | `<<`, `>>`, `>>>` | Left to right |
-| Relational | `<`, `<=`, `>`, `>=`, `instanceof` | Left to right |
-| Equality | `==`, `!=` | Left to right |
-| Bitwise | `&`, then `^`, then `|` | Left to right |
-| Conditional AND/OR | `&&`, then `||` | Left to right |
-| Conditional | `?:` | Right to left |
-| Assignment | `=`, `+=`, `-=`, and others | Right to left |
-
-Precedence gives an expression tree. For example:
-
-```java
-boolean eligible = quantity > 0 && member || manager;
-```
-
-It groups as:
-
-```java
-boolean eligible = ((quantity > 0) && member) || manager;
-```
-
-Use parentheses when they clarify intent, even when precedence already produces the desired grouping.
-
-Operators at one level usually associate left to right:
-
-```java
-int value = 20 / 5 * 2; // (20 / 5) * 2 == 8
-int other = 20 - 5 - 2; // (20 - 5) - 2 == 13
-```
-
-Assignment associates right to left:
-
-```java
-int first;
-int second;
-first = second = 7;
-```
-
-Both variables receive `7` because the right assignment produces the value assigned to `first`.
-
-## Evaluation Order and Side Effects
-
-Java evaluates operands from left to right after grouping. Consider:
-
-```java
-int index = 1;
-int result = index++ + index * 2;
-```
-
-The left operand of `+` yields `1`, then increments `index` to `2`. The right operand computes `2 * 2`, so the result is `5` and the final index is `2`.
-
-Precedence does not make the multiplication execute before the left operand of addition. It determines that the right side is the grouped expression `index * 2`; operand evaluation still begins on the left.
-
-Short-circuit operators skip work:
-
-```java
-boolean valid = quantity > 0 && inventory.reserve(quantity);
-```
-
-If `quantity > 0` is false, `reserve` is not called. `||` skips its right operand when the left operand is true.
-
-The non-short-circuit Boolean operators `&` and `|` evaluate both operands:
-
-```java
-boolean valid = quantity > 0 & inventory.reserve(quantity);
-```
-
-They also operate bitwise on integral operands. Know the operand types before interpreting the symbol.
-
-The conditional operator evaluates its condition and exactly one branch:
-
-```java
-int fee = expedited ? expressFee() : standardFee();
-```
-
-The unchosen method is not called.
-
-## Promotion, Division, and Assignment
-
-Binary numeric promotion generally promotes `byte`, `short`, and `char` operands to `int`. If either operand is `double`, the operation uses `double`; otherwise `float`, then `long`, then `int` wins.
-
-```java
-byte quantity = 3;
-byte packages = 2;
-int combined = quantity + packages;
-```
-
-The addition result is `int`, not `byte`.
-
-Integer division discards the fractional part toward zero:
-
-```java
-int positive = 7 / 3;  // 2
-int negative = -7 / 3; // -2
-```
-
-Promotion must happen before division to retain a fraction:
-
-```java
-double lost = 7 / 2;     // int division 3, then widened to 3.0
-double kept = 7 / 2.0;   // double division 3.5
-```
-
-Compound assignment includes an implicit cast:
-
-```java
-short count = 3;
-count += 4; // roughly count = (short) (count + 4)
-```
-
-`count = count + 4` does not compile without an explicit cast because the addition is promoted to `int`.
-
-Increment also includes conversion back to the variable type. Overflow can therefore occur without a compiler error:
-
-```java
-byte maximum = 127;
-maximum++; // -128
-```
-
-## Overflow and Exact Arithmetic
-
-Ordinary integer arithmetic wraps in two's-complement form:
-
-```java
-int wrapped = Integer.MAX_VALUE + 1; // Integer.MIN_VALUE
-```
-
-Java does not automatically report this overflow. The exact methods throw `ArithmeticException`:
-
-| Method | Checked operation |
+| Step | Effect on the text |
 | --- | --- |
-| `addExact` | Addition |
-| `subtractExact` | Subtraction |
-| `multiplyExact` | Multiplication |
-| `incrementExact` | Add one |
-| `decrementExact` | Subtract one |
-| `negateExact` | Unary negation |
-| `toIntExact` | Narrow `long` to `int` |
-
-The calculator uses exact multiplication for unit price times quantity and exact operations for the final total. It does not use exact arithmetic around `subtotal * discountPercent`, so a production calculator with unrestricted inputs should also protect or widen that intermediate expression.
-
-Widen before an operation, not afterward:
-
-```java
-long tooLate = largeInt * largeInt;          // int multiplication may overflow
-long widened = (long) largeInt * largeInt;   // long multiplication
-```
-
-The cast changes the operation type because it applies to an operand.
-
-## Remainder, Floor Division, and Ceiling Division
-
-Ordinary `/` truncates toward zero, and `%` satisfies:
-
-$$
-(a / b) \times b + (a \% b) = a
-$$
-
-For `-7 / 3`, the quotient is `-2` and remainder is `-1`.
-
-`Math.floorDiv` rounds the quotient toward negative infinity. `Math.floorMod` supplies the matching remainder:
-
-```java
-Math.floorDiv(-7, 3) // -3
-Math.floorMod(-7, 3) // 2
-```
-
-The identity still holds: $(-3 \times 3) + 2 = -7$.
-
-`Math.ceilDiv` rounds toward positive infinity:
-
-```java
-Math.ceilDiv(7, 3)  // 3
-Math.ceilDiv(-7, 3) // -2
-```
-
-This is useful for package counts when each package has fixed capacity. It avoids fragile formulas such as `(quantity + capacity - 1) / capacity`, whose addition can overflow and whose negative-input behavior may be surprising.
-
-Division by integer zero throws `ArithmeticException`. Floating-point division by zero follows IEEE 754 and can produce infinity or NaN.
-
-## Math API Mechanics
-
-`Math` is in `java.lang`, so no import is needed. Its methods are static and frequently overloaded.
-
-| Method | Key contract |
-| --- | --- |
-| `abs` | Magnitude, with a minimum-value overflow edge for integer types. |
-| `min`, `max` | Select one operand under numeric comparison rules. |
-| `clamp` | Constrain a value to an inclusive lower and upper bound. |
-| `ceil`, `floor` | Integral-valued `double` toward positive or negative infinity. |
-| `round` | Nearest integral `long` for `double`, `int` for `float`. |
-| `sqrt` | Square root as `double`; negative input produces NaN. |
-| `pow` | Floating-point exponentiation. |
-| `hypot` | Computes $\sqrt{x^2 + y^2}$ with improved overflow/underflow behavior. |
-| `random` | Pseudorandom `double` in $[0.0, 1.0)$. |
-
-Negative rounding is easy to reverse mentally:
-
-```java
-Math.floor(-2.7) // -3.0
-Math.ceil(-2.7)  // -2.0
-Math.round(-2.5) // -2
-```
-
-`round` behaves as if taking `floor(value + 0.5)` for finite values, so ties do not mean "away from zero."
-
-`Math.abs(Integer.MIN_VALUE)` is still negative because positive `2147483648` cannot fit in `int`. `Math.absExact` throws for that boundary.
-
-`Math.clamp(value, min, max)` includes both bounds and throws `IllegalArgumentException` when the minimum is greater than the maximum. Floating-point clamp also has NaN and signed-zero details; read the overload contract when those values are possible.
-
-`Math.random()` is not suitable for secrets, tokens, or security-sensitive identifiers. It is also nondeterministic, so this unit does not include it in exact output.
-
-## Floating-Point Boundaries
-
-Binary floating-point cannot represent every decimal fraction exactly:
-
-```java
-double total = 0.1 + 0.2;
-System.out.println(total == 0.3); // false
-```
-
-Special values include positive infinity, negative infinity, and NaN:
-
-```java
-1.0 / 0.0        // Infinity
--1.0 / 0.0       // -Infinity
-0.0 / 0.0        // NaN
-Math.sqrt(-1.0)  // NaN
-```
-
-NaN is unequal to every value, including itself:
-
-```java
-double value = Double.NaN;
-value == value;          // false
-Double.isNaN(value);     // true
-```
-
-For currency, integer minor units or `BigDecimal` with an explicit rounding policy are common choices. `BigDecimal` is not a `Math` method and has its own scale/equality contracts. This example uses integer cents so percentage truncation is deliberate and visible.
-
-## StringBuilder Construction and Capacity
-
-Common constructors are:
-
-```java
-new StringBuilder();          // empty, initial capacity 16
-new StringBuilder(96);        // empty, explicit capacity
-new StringBuilder("Order");   // content plus additional capacity
-```
-
-`length()` is the number of UTF-16 code units currently stored. `capacity()` is available storage before growth is needed. Capacity is not a maximum and normally does not shrink when content is deleted.
-
-When appending exceeds capacity, the builder grows according to an implementation policy. Code should not depend on the exact grown capacity except where the API specifies a minimum effect. `ensureCapacity` requests room; `trimToSize` may reduce storage.
-
-Appending primitives converts them to text:
-
-```java
-receipt.append("Total: ").append(499);
-```
-
-Most mutation methods return the same builder, enabling chains. The identity remains the same:
-
-```java
-StringBuilder receipt = new StringBuilder();
-boolean same = receipt == receipt.append("Order"); // true
-```
-
-`StringBuilder` is not synchronized. Do not mutate one instance concurrently without external protection. Usually keep it confined to one method or thread.
-
-## StringBuilder Mutation Mechanics
-
-Indexes are zero-based UTF-16 positions. The main methods are:
-
-| Method | Mutation |
-| --- | --- |
-| `append(value)` | Add at the end. |
-| `insert(offset, value)` | Add before `offset`. |
-| `delete(start, end)` | Remove half-open range `[start, end)`. |
-| `deleteCharAt(index)` | Remove one code unit. |
-| `replace(start, end, text)` | Replace half-open range. |
-| `setCharAt(index, value)` | Replace one code unit. |
-| `reverse()` | Reverse the current sequence. |
-| `setLength(n)` | Truncate or extend. |
-
-After every mutation, later indexes refer to new content. Searching immediately before replacement is safer than embedding a stale numeric offset:
-
-```java
-int start = receipt.indexOf("Shipping");
-receipt.replace(start, start + "Shipping".length(), "Delivery");
-```
-
-`delete` permits an end greater than current length by treating it as the current length, but its start must be valid and not exceed end. Other methods have their own boundary contracts; do not generalize one method's forgiving behavior to all builder methods.
-
-`setLength` truncates when shorter. When longer, it appends null characters `\u0000`, not spaces. These may look invisible when printed, so inspect integer character values when debugging.
-
-`reverse` operates over UTF-16 while preserving valid surrogate pairs according to its contract. Character counting and user-perceived grapheme handling can require APIs beyond simple builder indexes.
-
-## Snapshots, Identity, and Content
-
-`toString()` creates an immutable String snapshot:
-
-```java
-StringBuilder builder = new StringBuilder("Order");
-String snapshot = builder.toString();
-builder.append(" O-901");
-```
-
-`snapshot` remains `"Order"`; it is not a live view.
-
-`StringBuilder` inherits identity-based `equals` from `Object`:
-
-```java
-new StringBuilder("abc").equals(new StringBuilder("abc")) // false
-```
-
-Compare content through Strings or a deliberate character-sequence operation:
-
-```java
-first.toString().equals(second.toString())
-```
-
-Do not use a mutable builder as a stable map key. Mutation would also make any content-based key strategy dangerous unless a snapshot is taken.
-
-## Comparison Tables
-
-### Grouping Versus Execution
-
-| Concept | Question |
-| --- | --- |
-| Precedence | Which operators form subexpressions? |
-| Associativity | How do equal-precedence operators group? |
-| Evaluation order | Which operand is evaluated first at runtime? |
-| Short-circuiting | Is an operand evaluated at all? |
-| Promotion | Which numeric type performs the operation? |
-
-### Numeric Division
-
-| Expression | Result | Rule |
-| --- | --- | --- |
-| `7 / 2` | `3` | Integer division toward zero. |
-| `7 / 2.0` | `3.5` | Binary promotion to `double`. |
-| `-7 / 3` | `-2` | Integer division toward zero. |
-| `floorDiv(-7, 3)` | `-3` | Quotient toward negative infinity. |
-| `ceilDiv(7, 3)` | `3` | Quotient toward positive infinity. |
-
-### String and StringBuilder
-
-| Property | `String` | `StringBuilder` |
-| --- | --- | --- |
-| Mutable | No | Yes |
-| Content equality with `equals` | Yes | No, identity inherited from `Object` |
-| Thread-safe mutation | Not applicable | No |
-| Editing methods | Return new Strings | Usually mutate and return same builder |
-| Snapshot boundary | Already immutable | `toString()` creates String snapshot |
-
-## Boundary and Failure Cases
-
-### Overflow Before Widening
-
-```java
-long total = Integer.MAX_VALUE * 2;
-```
-
-The multiplication occurs as `int` and wraps before assignment. Cast an operand or use an exact method.
-
-### Percentage Truncation
-
-```java
-int discount = subtotal * percent / 100;
-```
-
-Integer division discards fractional cents. This can be intentional, but the business rule must state whether to truncate, round, or retain higher precision.
-
-### Invalid Clamp Bounds
-
-A minimum greater than maximum throws `IllegalArgumentException`. Validate dynamic policy bounds before applying them.
-
-### Minimum Absolute Value
-
-`Math.abs(Integer.MIN_VALUE)` returns `Integer.MIN_VALUE`. Use `absExact` when silent overflow is unacceptable.
-
-### NaN Comparison
-
-Relational comparisons with NaN are false, and NaN is not equal to itself. Use `Double.isNaN` or `Float.isNaN`.
-
-### Builder Index Drift
-
-Inserting a heading shifts every later index. Compute indexes from current content or update an explicit index model after each mutation.
-
-### Missing Search Text
-
-`indexOf` returns `-1`. Passing that result to `replace`, `delete`, or `setCharAt` produces an index exception. Check optional sections before editing.
-
-### Aliased Builder Mutation
-
-Two variables can reference one builder. Mutation through either variable changes the same character sequence. Take a String snapshot when an immutable boundary is required.
-
-### Null Append
-
-Appending a null reference writes the four characters `"null"`; it does not throw merely because the reference is null. Other overload selection and operations on the reference can still throw.
-
-## Exam-Level Combinations
-
-Use this sequence for dense expression questions:
-
-1. Apply parentheses and precedence to draw subexpressions.
-2. Resolve prefix/postfix side effects.
-3. Determine operand evaluation from left to right.
-4. Mark skipped short-circuit or conditional branches.
-5. Apply unary and binary numeric promotion.
-6. Perform division, remainder, overflow, and casts in the operation type.
-7. Apply assignment conversion last.
-
-Consider:
-
-```java
-int number = 2;
-int result = number++ * 3 + ++number;
-```
-
-The postfix operand yields `2`, then `number` becomes `3`. Multiplication gives `6`. The prefix increment changes `number` to `4` and yields `4`. The result is `10`, and final `number` is `4`.
-
-For builders, replace that sequence with a mutation table:
-
-| Step | Operation | Current text |
-| --- | --- | --- |
-| 0 | Construct | `Order` |
-| 1 | `append("-901")` | `Order-901` |
-| 2 | `insert(5, " O")` | `Order O-901` |
-| 3 | `replace(0, 5, "Receipt")` | `Receipt O-901` |
-| 4 | `delete(7, 9)` | `Receipt-901` |
-
-Never apply step four's indexes to step zero's text.
-
-A combined trap is:
-
-```java
-StringBuilder builder = new StringBuilder("12");
-int value = builder.append(3).length() * 2;
-```
-
-`append(3)` mutates content to `"123"` and returns the same builder. `length()` is `3`, so value is `6`.
-
-## Practical Design Tradeoffs
-
-Use parentheses and named intermediate values for business calculations. Compact expressions are not better when they hide rounding or overflow policy.
-
-Keep currency in a representation whose precision and rounding are explicit. Integer cents work for fixed minor-unit calculations within range; `BigDecimal` is appropriate when scale and decimal rounding need richer control.
-
-Use exact arithmetic where overflow means invalid business data. If high ranges are legitimate, widen the model rather than catching overflow as ordinary flow.
-
-Use `floorDiv`, `floorMod`, and `ceilDiv` when their rounding direction matches the domain. Their names communicate intent better than hand-built formulas.
-
-Use one local `StringBuilder` for multi-step mutable assembly. Return a String at the API boundary so callers cannot mutate internal report state.
-
-Search current text before optional edits and check for `-1`. For structured formats such as JSON, XML, or HTML, use a suitable structured writer rather than ad hoc builder escaping.
+| `insert(0, "CHECKOUT\n")` | A new first line. Every character that was already there moves 9 places to the right. |
+| `indexOf("Shipping")` | The index of the `S`, found after the insert, so it is already the moved position. |
+| `replace(start, start + 8, "Delivery")` | The 8 characters of `Shipping` are replaced by the 8 of `Delivery`. |
+| `indexOf("Points:")` | The start of the points line. |
+| `indexOf("\n", pointsLine) + 1` | The index just after the line break that ends that line. |
+| `delete(pointsLine, pointsLineEnd)` | The whole points line disappears, including its line break. |
+
+The order of the steps matters. An index is only valid for the text as it is at that moment; after an `insert` or a `delete`, every index behind the change means a different character. The code therefore looks each index up immediately before it uses it.
 
 ## Quiz
 
-1. What is the value of `20 / 5 * 2`?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-   - [ ] A. `2`
-   - [ ] B. `8`
-   - [ ] C. `10`
-   - [ ] D. `20`
+1. What does this code print? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-<details>
-<summary>Show answer</summary>
+```java
+public class Q01 {
+    public static void main(String[] args) {
+        int a = 3;
+        int b = 4;
+        int c = 5;
+        boolean r1 = a + b * c > 20 && c - a == 2 || b % 2 != 0;
+        int r2 = a + b << 1;
+        int r3 = a | b & c;
+        int r4 = c - b - a;
+        int r5 = a > b ? a : b > c ? b : c;
+        boolean r6 = !(a > b) == b < c;
+        System.out.println(r1 + " " + r2 + " " + r3 + " " + r4 + " " + r5 + " " + r6);
+    }
+}
+```
 
-B. Division and multiplication share precedence and associate left to right: `(20 / 5) * 2`.
+- [ ] A. `true 14 7 -2 5 true`
+- [ ] B. `true 11 7 -2 5 true`
+- [ ] C. `true 14 5 -2 5 true`
+- [ ] D. `true 14 7 4 5 true`
+- [ ] E. `false 14 7 -2 4 true`
 
-[Read more](#operator-mechanics)
+<details><summary>Show answer</summary>
 
+A. `r1`: 3 + 20 = 23 > 20 is `true`, 5 - 3 == 2 is `true`, so the `&&` is `true` and the `||` needs nothing more. `r2`: addition before shift, 7 << 1 = 14. `r3`: `&` before `|`, 4 & 5 = 4 and 3 | 4 = 7. `r4`: from the left, (5 - 4) - 3 = -2. `r5`: `a > b` is `false`, so the second conditional decides: `b > c` is `false`, giving `c`. `r6`: `!false` is `true`, `b < c` is `true`, and they are equal. B is wrong because the shift does not come before the addition. C is wrong because `|` does not come before `&`. D is wrong because subtraction groups from the left. E is wrong about `r1` and `r5`.
+
+[Read more](#the-precedence-table)
 </details>
 
 <br>
 
-2. What value is assigned by `double result = 7 / 2;`?
+2. Choose three. Which lines do not compile? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. `3.0`
-   - [ ] B. `3.5`
-   - [ ] C. `4.0`
-   - [ ] D. The code does not compile
+```java
+public class Q02 {
+    public static void main(String[] args) {
+        int a = Math.round(2.5F);
+        int b = Math.round(2.5);
+        int c = Math.max(3, 4L);
+        double d = Math.pow(2, 3);
+        int e = Math.abs(-5);
+        int f = Math.floor(2.7);
+        int g = (int) Math.sqrt(16);
+        System.out.println(a + b + c + d + e + f + g);
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `int a = Math.round(2.5F);`
+- [ ] B. `int b = Math.round(2.5);`
+- [ ] C. `int c = Math.max(3, 4L);`
+- [ ] D. `int e = Math.abs(-5);`
+- [ ] E. `int f = Math.floor(2.7);`
+- [ ] F. `int g = (int) Math.sqrt(16);`
 
-A. Both operands are int, so integer division produces `3` before widening to `double`.
+<details><summary>Show answer</summary>
 
-[Read more](#promotion-division-and-assignment)
+B, C and E. `round` with a `double` argument returns a `long`. `max` with an `int` and a `long` promotes to `long` and returns a `long`. `floor` returns a `double`. None of these fits into an `int` without a cast. A compiles: `round` with a `float` argument returns an `int`. D compiles: `abs` with an `int` returns an `int`. F compiles because of the cast.
 
+[Read more](#rounding)
 </details>
 
 <br>
 
-3. Choose two. Which expressions produce `3`?
+3. What does this code print, line by line? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. `7 / 2`
-   - [ ] B. `Math.ceilDiv(7, 3)`
-   - [ ] C. `Math.floorDiv(-7, 3)`
-   - [ ] D. `(int) Math.floor(2.9)`
+```java
+public class Q03 {
+    public static void main(String[] args) {
+        System.out.println(Math.round(2.5) + " " + Math.round(-2.5) + " " + Math.round(-2.6));
+        System.out.println(Math.floor(-2.5) + " " + Math.ceil(-2.5) + " " + (int) -2.5);
+        System.out.println(Math.max(2, 2.5) + " " + Math.min(-0, 3) + " " + Math.pow(3, 2) + " " + Math.abs(-4));
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `3 -3 -3`, then `-3.0 -2.0 -2`, then `2.5 0 9.0 4`
+- [ ] B. `3 -2 -3`, then `-3.0 -2.0 -2`, then `2.5 0 9.0 4`
+- [ ] C. `3 -2 -3`, then `-2.0 -3.0 -2`, then `2.5 0 9.0 4`
+- [ ] D. `3 -2 -3`, then `-3.0 -2.0 -3`, then `2.5 0 9 4`
+- [ ] E. `3.0 -2.0 -3.0`, then `-3 -2 -2`, then `2.5 0 9.0 4`
 
-A and B. The floor expressions produce `-3` and `2`, respectively.
+<details><summary>Show answer</summary>
 
-[Read more](#remainder-floor-division-and-ceiling-division)
+B. A tie goes towards the larger number: 2.5 to 3, -2.5 to -2. -2.6 is nearer to -3. `floor` goes down to -3.0, `ceil` up to -2.0, and the cast cuts towards zero: -2. `max(2, 2.5)` is a `double`, `min(-0, 3)` is the `int` 0, `pow` returns the `double` 9.0, and `abs(-4)` is the `int` 4. A is wrong about the tie at -2.5. C has `floor` and `ceil` the wrong way round. D is wrong because a cast does not round down, and `pow` returns a `double`. E has the return types the wrong way round: `round` gives whole-number types, `floor` and `ceil` give `double`.
 
+[Read more](#rounding)
 </details>
 
 <br>
 
-4. What happens when `Math.multiplyExact(Integer.MAX_VALUE, 2)` executes?
+4. What is the result? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. It returns `-2`
-   - [ ] B. It returns `Integer.MAX_VALUE`
-   - [ ] C. It throws `ArithmeticException`
-   - [ ] D. It returns a long
+```java
+public class Q04 {
+    public static void main(String[] args) {
+        System.out.println(-7 / 2 + " " + Math.floorDiv(-7, 2) + " " + -7 % 2 + " " + Math.floorMod(-7, 2)
+                + " " + Math.ceilDiv(7, 2) + " " + Math.clamp(15, 0, 10));
+        System.out.println(Math.abs(Integer.MIN_VALUE) < 0);
+        System.out.println(Math.addExact(Integer.MAX_VALUE, 1));
+        System.out.println("done");
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `-3 -4 -1 1 4 10`, then `true`, then an `ArithmeticException`
+- [ ] B. `-3 -4 -1 1 4 10`, then `false`, then an `ArithmeticException`
+- [ ] C. `-4 -4 -1 -1 4 10`, then `true`, then an `ArithmeticException`
+- [ ] D. `-3 -4 -1 1 4 10`, then `true`, then `-2147483648`, then `done`
+- [ ] E. `-3 -4 -1 1 3 15`, then `true`, then an `ArithmeticException`
 
-C. The exact method reports an int result that cannot fit instead of wrapping.
+<details><summary>Show answer</summary>
 
-[Read more](#overflow-and-exact-arithmetic)
+A. `/` cuts towards zero: -3. `floorDiv` rounds down: -4. `%` takes the sign of the left operand: -1. `floorMod` takes the sign of the right operand: 1. `ceilDiv(7, 2)` rounds 3.5 up to 4. `clamp` limits 15 to the upper bound 10. `abs` of the smallest `int` overflows silently and stays negative. `addExact` does not overflow silently: it throws. B is wrong about `abs`. C treats the operators like the `floor` methods. D is wrong because that is what the `+` operator would do, not `addExact`. E is wrong about `ceilDiv` and `clamp`.
 
+[Read more](#overflow-and-division-that-rounds-down)
 </details>
 
 <br>
 
-5. Which statement about `Math.floor(-2.7)` and `Math.ceil(-2.7)` is correct?
+5. What does this code print? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. Both return `-2.0`
-   - [ ] B. Floor returns `-3.0`; ceiling returns `-2.0`
-   - [ ] C. Floor returns `-2.0`; ceiling returns `-3.0`
-   - [ ] D. Both return long
+```java
+public class Q05 {
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder("storefront");
+        sb.insert(5, "-").replace(0, 1, "S").delete(sb.length() - 2, sb.length()).append(21).reverse();
+        System.out.println(sb + " " + sb.length());
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `12orf-erotS 11`
+- [ ] B. `12tnorf-erotS 13`
+- [ ] C. `Store-fro21 11`
+- [ ] D. `12or-erotS 10`
+- [ ] E. `storefront 10`
 
-B. Floor moves toward negative infinity and ceiling toward positive infinity; both return double.
+<details><summary>Show answer</summary>
 
-[Read more](#math-api-mechanics)
+A. `insert(5, "-")` gives `store-front`. `replace(0, 1, "S")` gives `Store-front`. By the time the arguments of `delete` are evaluated, the builder has 11 characters, so it is `delete(9, 11)`: `Store-fro`. `append(21)` gives `Store-fro21`, and `reverse` gives `12orf-erotS`, 11 characters. B is wrong because `delete` removes two characters. C is wrong because `reverse` changes the builder. D is wrong because the length used in `delete` is 11, not the original 10. E is wrong because every one of these methods changes the builder.
 
+[Read more](#the-methods-that-edit)
 </details>
 
 <br>
 
-6. A builder contains `"abcd"`. What remains after `delete(1, 3)`?
+6. What does this code print? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. `"a"`
-   - [ ] B. `"ad"`
-   - [ ] C. `"acd"`
-   - [ ] D. `"bc"`
+```java
+public class Q06 {
+    static void change(String text, StringBuilder builder) {
+        text = text + "!";
+        text.concat("?");
+        builder.append("!");
+        builder = new StringBuilder("new");
+        builder.append("?");
+    }
 
-<details>
-<summary>Show answer</summary>
+    public static void main(String[] args) {
+        String text = "a";
+        StringBuilder builder = new StringBuilder("a");
+        StringBuilder alias = builder;
+        change(text, builder);
+        alias.append("#");
+        System.out.println(text + " " + builder + " " + (alias == builder));
+    }
+}
+```
 
-B. The half-open range removes characters at indexes one and two.
+- [ ] A. `a! a!# true`
+- [ ] B. `a a!# true`
+- [ ] C. `a new?# false`
+- [ ] D. `a a# true`
+- [ ] E. `a!? new? false`
 
-[Read more](#stringbuilder-mutation-mechanics)
+<details><summary>Show answer</summary>
 
+B. Inside `change`, `text` is the method's own variable; assigning to it does not touch the caller's `text`, and the result of `concat` is thrown away in any case. `builder.append("!")` changes the caller's builder object. The next line makes the method's variable refer to a new builder, so the `?` goes to that new object, which the caller never sees. Back in `main`, `alias` and `builder` are still the same object, and `#` is appended to it. A and E are wrong because a method cannot change which object the caller's variable refers to. C is wrong for the same reason. D is wrong because the first `append` did reach the caller's object.
+
+[Read more](#sharing-and-comparing-builders)
 </details>
 
 <br>
 
-7. What does `builder.indexOf("missing")` return when the text is absent?
+7. What does this code print? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. `0`
-   - [ ] B. `null`
-   - [ ] C. `-1`
-   - [ ] D. It throws immediately
+```java
+public class Q07 {
+    public static void main(String[] args) {
+        StringBuilder a = new StringBuilder("kb");
+        StringBuilder b = new StringBuilder("kb");
+        StringBuilder c = a.append("");
+        String s = "kb";
+        System.out.println((a == b) + " " + a.equals(b) + " " + (a == c) + " " + s.equals(a)
+                + " " + s.equals(a.toString()) + " " + s.contentEquals(a) + " " + (a.compareTo(b) == 0));
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `false true true true true true true`
+- [ ] B. `false false false false true true true`
+- [ ] C. `false false true false true true true`
+- [ ] D. `false false true true true true true`
+- [ ] E. `false false true false true false true`
 
-C. Validate the result before using it as a mutation index.
+<details><summary>Show answer</summary>
 
-[Read more](#stringbuilder-mutation-mechanics)
+C. `a` and `b` are two objects, and `equals` on a builder compares references, so the first two are `false`. `append` returns the builder it was called on, so `c` is `a`. A `String` is never equal to a `StringBuilder`. It is equal to the builder's text as a `String`, and `contentEquals` compares the characters directly. `compareTo` compares the text of two builders. A is wrong about `a.equals(b)`. B is wrong about `a == c`. D is wrong about `s.equals(a)`. E is wrong about `contentEquals`.
 
+[Read more](#sharing-and-comparing-builders)
 </details>
 
 <br>
 
-8. Choose two. Which statements about `StringBuilder` are true?
+8. What is the result? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. Most mutation methods return the same builder
-   - [ ] B. `equals` compares character content
-   - [ ] C. `toString` creates an immutable snapshot
-   - [ ] D. Deleting content always shrinks capacity to length
+```java
+public class Q08 {
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder("12345");
+        sb.deleteCharAt(0);
+        sb.setCharAt(1, 'x');
+        String part = sb.substring(1, 3);
+        sb.setLength(3);
+        System.out.println(sb + " " + part + " " + sb.length() + " " + sb.indexOf("4") + " " + sb.charAt(2));
+        sb.delete(1, 10);
+        System.out.println(sb);
+        sb.insert(2, "!");
+        System.out.println(sb);
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `2x4 x4 3 2 4`, then a `StringIndexOutOfBoundsException`
+- [ ] B. `2x4 x4 3 2 4`, then `2`, then a `StringIndexOutOfBoundsException`
+- [ ] C. `2x4 x4 3 2 4`, then `2`, then `2!`
+- [ ] D. `x4 x4 2 1 4`, then `x`, then a `StringIndexOutOfBoundsException`
+- [ ] E. `2x45 x4 4 2 4`, then `2`, then a `StringIndexOutOfBoundsException`
 
-A and C. Builder equality is identity-based, and capacity need not shrink after deletion.
+<details><summary>Show answer</summary>
 
-[Read more](#snapshots-identity-and-content)
+B. `deleteCharAt(0)` leaves `2345`, `setCharAt(1, 'x')` gives `2x45`, `substring(1, 3)` reads `x4` without changing anything, and `setLength(3)` cuts to `2x4`. `delete(1, 10)` is legal: an end beyond the length is treated as the length, so `2` remains. `insert(2, "!")` is not legal: the builder has length 1, and the offset may be at most 1. A is wrong because `delete` accepts the large end. C is wrong because `insert` does not. D is wrong because `substring` does not shorten the builder. E is wrong because `setLength(3)` does.
 
+[Read more](#the-methods-that-edit)
 </details>
 
 <br>
 
-9. What characters are added when `setLength` extends a builder?
+9. What does this code print? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. Spaces
-   - [ ] B. Newlines
-   - [ ] C. Null characters `\u0000`
-   - [ ] D. The text `"null"`
+```java
+public class Q09 {
+    public static void main(String[] args) {
+        StringBuilder a = new StringBuilder(5);
+        StringBuilder b = new StringBuilder("5");
+        StringBuilder c = new StringBuilder('5');
+        a.append(2 + 3).append('2' + 3).append("2" + 3).append('2').append(3);
+        System.out.println(a + " " + a.length() + " " + b.length() + " " + c.length());
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `5532323 7 1 0`
+- [ ] B. `5532323 7 1 1`
+- [ ] C. `5232323 7 1 0`
+- [ ] D. `55532323 8 1 0`
+- [ ] E. `5532323 12 1 0`
 
-C. Extension appends null characters, which may be invisible in ordinary output.
+<details><summary>Show answer</summary>
 
-[Read more](#stringbuilder-construction-and-capacity)
+A. `new StringBuilder(5)` and `new StringBuilder('5')` are both empty: the argument is a capacity, and `'5'` is the number 53. Only the one built from `"5"` has a character. The appends add `5` (2 + 3), `53` (the `char` `'2'` is 50, plus 3), `23` (a string and a number), `2` and `3`: `5532323`, seven characters. B is wrong because a `char` argument does not become content. C is wrong because `'2' + 3` is arithmetic. D is wrong because the 5 in the constructor is not content. E is wrong because the length counts the characters, not the capacity.
 
+[Read more](#a-stringbuilder-changes-in-place)
 </details>
 
 <br>
 
-10. Why is `(long) left * right` different from `(long) (left * right)` when both variables are int?
+10. What does this code print? (Objective: Handling Date, Time, Text, Numeric and Boolean Values)
 
-   - [ ] A. The first performs long multiplication; the second may overflow as int before casting
-   - [ ] B. The second always throws
-   - [ ] C. Cast placement never changes an operation type
-   - [ ] D. The first performs floating-point multiplication
+```java
+public class Q10 {
+    public static void main(String[] args) {
+        int x = 5;
+        int y = x++ + ++x * 2 - x-- % 3;
+        x += y > 15 ? x-- : --x;
+        boolean z = x > 10 ^ y > 10 | x == y & false;
+        System.out.println(x + " " + y + " " + z);
+    }
+}
+```
 
-<details>
-<summary>Show answer</summary>
+- [ ] A. `12 18 false`
+- [ ] B. `11 18 true`
+- [ ] C. `12 18 true`
+- [ ] D. `5 18 false`
+- [ ] E. `12 23 false`
 
-A. Widening an operand changes binary numeric promotion before multiplication; casting the completed product can be too late.
+<details><summary>Show answer</summary>
 
-[Read more](#promotion-division-and-assignment)
+A. Second line, operands from left to right: `x++` gives 5 (`x` is 6), `++x` gives 7 (`x` is 7), `x--` gives 7 (`x` is 6). Grouped by precedence: 5 + (7 × 2) - (7 % 3) = 5 + 14 - 1 = 18. Third line: the compound assignment notes the 6 in `x`; 18 > 15, so `x--` is chosen and gives 6; 6 + 6 = 12, and the decrement is overwritten. Fourth line: comparisons first, then `&`, then `^`, then `|`: `(true ^ true) | (false & false)` is `false | false`. B and D are wrong because the value noted on the left of `+=` is 6 and the assignment happens last. C is wrong because `^` of two `true` values is `false`. E is wrong because `%` is applied before `-`.
 
+[Read more](#the-precedence-table)
 </details>
-
-## Debugging
-
-For a wrong numeric result, annotate the expression in this order:
-
-1. Add parentheses showing grouping.
-2. Mark left-to-right operand evaluation and side effects.
-3. Write the promoted type beside every arithmetic subexpression.
-4. Record integer division or remainder before assignment conversion.
-5. Check overflow in intermediate operations, especially before widening.
-6. State the intended rounding policy in words.
-
-For a wrong receipt, print or write the complete current text with indexes after every mutation. Search for labels immediately before editing them and handle `indexOf == -1`. Treat start indexes as inclusive and end indexes as exclusive. When extended builder content appears blank, inspect character code points for `\u0000`.
-
-For floating-point surprises, print enough precision, test `Double.isNaN` and `Double.isInfinite`, and avoid exact equality when values arise from approximate calculations. For money, verify the chosen cent or decimal policy rather than adding an arbitrary epsilon.
-
-For unexpected negative totals, inspect ordinary integer wraparound and the `Integer.MIN_VALUE` absolute-value edge. Replace unchecked operations with exact methods where overflow is invalid.
 
 ## Practice Lab
 
-Extend the checkout feature with tax, a minimum order rule, and an optional receipt note.
+Write `ReceiptWriter.java` in a folder of your own: one class with a `main` method and one static method that returns the text of a receipt.
 
-**Expected behavior:** all money remains in cents, percentage rounding is documented, excessive points are clamped, package count uses ceiling division, and the final immutable receipt contains no stale optional line.
+1. Write `static String receipt(String orderId, int unitCents, int quantity, int discountPercent)`.
+2. Calculate the subtotal with a `Math` method that throws when the multiplication overflows.
+3. Limit the discount percentage to the range 0 to 100 with `Math.clamp`. Calculate the discount as a percentage of the subtotal, rounded to the nearest cent with `Math.round`, and convert the result to an `int` with a method that throws if it does not fit.
+4. A package holds 4 units. Calculate the number of packages with a `Math` method that rounds up.
+5. Build the text in one `StringBuilder`: the lines `Order`, `Subtotal`, `Discount`, `Total` and `Packages`, each with its value, separated by line breaks.
+6. When the discount is 0, delete the whole `Discount` line from the builder, using `indexOf` and `delete`. Then insert the line `RECEIPT` at the very beginning.
+7. In `main`, print the receipt for 5 units at 1,999 cents with 15 percent, for 4 units at 250 cents with 0 percent, and for 3,000 units at 1,000,000 cents with 10 percent.
+8. Before you run it with `java ReceiptWriter.java`, write down both complete receipts and say what happens in the third call and why.
 
-**Requirements:**
+Try it before you open the model solution in [`solution/ReceiptWriter.java`](solution/ReceiptWriter.java). The expected result is written in the comment at the top of that file.
 
-1. Write exact output before changing code.
-2. Add one expression containing postfix increment, multiplication, and short-circuit evaluation; trace grouping and runtime order separately.
-3. Add tax with an explicit truncation or rounding policy.
-4. Use exact arithmetic for every intermediate multiplication and addition that can overflow.
-5. Demonstrate the difference between widening before and after multiplication.
-6. Add negative `floorDiv`, `floorMod`, and `ceilDiv` cases and verify their identities.
-7. Build the receipt in one local `StringBuilder` with append, insert, replace, and conditional delete.
-8. Check every search result before using it as an index.
-9. Take a String snapshot, mutate the builder, and prove snapshot independence.
-10. Extend a separate builder with `setLength` and print the integer values of the new characters.
-11. Compile with strict Java 21 lint settings.
-12. Remove generated `.class` files after validation.
+## What Next
 
-**Transfer question:** A percentage discount produces a fractional cent and the order may use currencies with different minor units. Explain why one hard-coded integer formula is insufficient, then define where currency scale and rounding policy should enter the pricing model.
+[Unit 06](../06-decisions-and-switch-expressions/unit-06.md) uses the `boolean` expressions of the last four units to choose between paths with `if` and `switch`.

@@ -144,6 +144,8 @@ public class Verify {
      *     // > first line printed
      *     // > second line printed
      *
+     *     // options: -ea                         (optional: options for the java command)
+     *
      *     // expect: throws java.lang.ArithmeticException
      *     // > a line printed before the exception  (optional, repeatable)
      * </pre>
@@ -186,7 +188,12 @@ public class Verify {
         Path work = Files.createTempDirectory("verify-");
         try {
             Files.copy(file, work.resolve(file.getFileName()));
-            Result result = run(work, "java", List.of(file.getFileName().toString()));
+            List<String> arguments = new ArrayList<>();
+            for (String options : stated(lines, "// options:")) {
+                arguments.addAll(List.of(options.split(" +")));
+            }
+            arguments.add(file.getFileName().toString());
+            Result result = run(work, "java", arguments);
             String printed = result.output();
             if (expect.equals("does not compile")) {
                 if (!printed.contains("error:")) {
