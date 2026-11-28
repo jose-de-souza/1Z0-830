@@ -64,7 +64,7 @@
 
 **A.** "It always prints `10`" is incorrect. The `finally` block always runs after the `try` block completes, and its `if` condition inspects `probe.length`, which is always `0` for `new int[0]`, so the reassignment to `20` always executes.
 
-**B.** "It always prints `20`" is correct. `n = 10;` in the `try` block cannot throw, so `n` is definitely assigned by the time the `finally` block runs. `probe` is `new int[0]`, so `probe.length` is always exactly `0`, and `0 >= 0` is always `true` at runtime, so the `finally` block always reassigns `n` to `20` before `println` runs. [Read more](../18-exception-basics/unit-18.md#finally-and-completion)
+**B.** "It always prints `20`" is correct. `n = 10;` in the `try` block cannot throw, so `n` is definitely assigned by the time the `finally` block runs. `probe` is `new int[0]`, so `probe.length` is always exactly `0`, and `0 >= 0` is always `true` at runtime, so the `finally` block always reassigns `n` to `20` before `println` runs. [Read more](../18-exception-basics/unit-18.md#the-finally-block)
 
 **C.** "It may print `10` or `20`" is incorrect. The condition in `finally` is not data-dependent or racy here; `probe.length` is deterministically `0` on every execution, so the branch that sets `n = 20` is taken every single time, not merely sometimes.
 
@@ -442,7 +442,7 @@
 
 **A.** `TAB` is incorrect. It would require the second-declared resource (`b`) to close before the first (`a`), printing `B` before `A`, but try-with-resources closes resources in exactly the reverse of their declaration order, so `a` closes first.
 
-**B.** `TBA` is correct. The try body runs first and prints `T`. Resources close in reverse declaration order: `b` (the later-declared resource) closes first and prints `B`, then `a` closes and prints `A`. The full output is `T`, `B`, `A`, concatenated as `TBA`. [Read more](../19-try-with-resources/unit-19.md#resource-mechanics)
+**B.** `TBA` is correct. The try body runs first and prints `T`. Resources close in reverse declaration order: `b` (the later-declared resource) closes first and prints `B`, then `a` closes and prints `A`. The full output is `T`, `B`, `A`, concatenated as `TBA`. [Read more](../19-try-with-resources/unit-19.md#closing-order)
 
 **C.** `ABT` is incorrect. It would require both resources to close before the try body executes, but the body always runs to completion (or throws) before any automatic closing begins.
 
@@ -454,11 +454,11 @@
 
 **Correct answer:** A and C
 
-**A.** "`X` is the primary exception" is correct. When the try body completes abruptly with `X`, Java retains `X` as the primary failure while it proceeds to close every initialized resource, regardless of what those closes themselves throw. [Read more](../19-try-with-resources/unit-19.md#primary-and-suppressed-failures)
+**A.** "`X` is the primary exception" is correct. When the try body completes abruptly with `X`, Java retains `X` as the primary failure while it proceeds to close every initialized resource, regardless of what those closes themselves throw. [Read more](../19-try-with-resources/unit-19.md#suppressed-exceptions)
 
 **B.** "`Z` replaces every earlier exception" is incorrect. Later close failures never replace the primary exception; they are attached to it with `addSuppressed()` instead, so `X` remains the exception that propagates while `Y` and `Z` become secondary, recorded failures.
 
-**C.** "`Y` and `Z` are suppressed on `X` in that order" is correct. Resources close in reverse declaration order, so the second resource's `close()` (throwing `Y`) runs before the first resource's `close()` (throwing `Z`); each failure is added to `X`'s suppressed list as it is encountered, giving the order `Y` then `Z`. [Read more](../19-try-with-resources/unit-19.md#primary-and-suppressed-failures)
+**C.** "`Y` and `Z` are suppressed on `X` in that order" is correct. Resources close in reverse declaration order, so the second resource's `close()` (throwing `Y`) runs before the first resource's `close()` (throwing `Z`); each failure is added to `X`'s suppressed list as it is encountered, giving the order `Y` then `Z`. [Read more](../19-try-with-resources/unit-19.md#suppressed-exceptions)
 
 **D.** "Suppressed exceptions are available from `getCause()`" is incorrect. Suppressed failures are retrieved through `getSuppressed()`, which returns an array; `getCause()` reflects a distinct translation relationship between one exception and another, not this attach-while-closing relationship.
 
@@ -470,7 +470,7 @@
 
 **A.** "It prints `1`" is incorrect. It would require the try block's `return 1` to survive untouched, but a `return` executed inside `finally` unconditionally replaces any return already in progress from the try block.
 
-**B.** "It prints `2`" is correct. Java evaluates and tentatively saves the try block's `return 1`, but before that value is actually returned to the caller, `finally` runs; because `finally` itself completes abruptly with its own `return 2`, that new return replaces the pending one, so the method ultimately returns `2`. [Read more](../18-exception-basics/unit-18.md#finally-and-completion)
+**B.** "It prints `2`" is correct. Java evaluates and tentatively saves the try block's `return 1`, but before that value is actually returned to the caller, `finally` runs; because `finally` itself completes abruptly with its own `return 2`, that new return replaces the pending one, so the method ultimately returns `2`. [Read more](../18-exception-basics/unit-18.md#the-finally-block)
 
 **C.** "It does not compile because `finally` cannot return" is incorrect. A `return` statement inside `finally` is legal Java syntax; it is a well-known pitfall precisely because it compiles cleanly while silently discarding an earlier return or exception.
 
