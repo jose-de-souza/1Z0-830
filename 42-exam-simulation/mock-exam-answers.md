@@ -120,7 +120,7 @@
 
 **A.** "It prints ` X `" is incorrect. That would be the result only if the compact constructor's reassignment of `sku` were ignored; the compact constructor explicitly strips the parameter before the canonical fields are set, so the stored value is trimmed, not the original padded text.
 
-**B.** "It prints `X`" is correct. `new Item(" X ")` calls the non-canonical constructor `Item(String sku)`, which delegates with `this(sku, 1)` to the canonical constructor using `count = 1`. The compact constructor body then runs, reassigning the parameter with `sku = sku.strip()`, turning `" X "` into `"X"`; since `count` is `1`, the validation `if (count < 1)` does not throw. Java assigns the (now-stripped) parameters to the record's fields after the compact constructor body finishes, so `sku()` returns `"X"`. [Read more](../17-records-sealed-and-patterns/unit-17.md#record-mechanics)
+**B.** "It prints `X`" is correct. `new Item(" X ")` calls the non-canonical constructor `Item(String sku)`, which delegates with `this(sku, 1)` to the canonical constructor using `count = 1`. The compact constructor body then runs, reassigning the parameter with `sku = sku.strip()`, turning `" X "` into `"X"`; since `count` is `1`, the validation `if (count < 1)` does not throw. Java assigns the (now-stripped) parameters to the record's fields after the compact constructor body finishes, so `sku()` returns `"X"`. [Read more](../17-records-sealed-and-patterns/unit-17.md#constructors-of-a-record)
 
 **C.** The code does compile. A compact constructor is permitted to reassign its component parameters (such as `sku = sku.strip()`); it is only direct field assignment, such as `this.sku = ...`, that is disallowed inside a compact constructor body.
 
@@ -136,7 +136,7 @@
 
 **B.** `if (r instanceof Ok(int n) || n > 0) System.out.println(n);` does not compile. With `||`, the right operand runs only when the left operand is `false`, meaning the pattern did *not* match; the compiler cannot prove `n` is assigned in that case, so `n` is not definitely assigned for `n > 0`, and this usage is rejected.
 
-**C.** `var text = switch (r) { case Ok(int n) -> "" + n; case Problem p -> "bad"; };` compiles. `Result` is `sealed` and permits only `Ok` and `Problem`; this switch expression's case labels cover both permitted subtypes exactly, one with a record pattern that deconstructs `Ok`'s component and one with a simple type pattern for `Problem`, so the switch is exhaustive without needing a `default` label. [Read more](../17-records-sealed-and-patterns/unit-17.md#pattern-switch-mechanics)
+**C.** `var text = switch (r) { case Ok(int n) -> "" + n; case Problem p -> "bad"; };` compiles. `Result` is `sealed` and permits only `Ok` and `Problem`; this switch expression's case labels cover both permitted subtypes exactly, one with a record pattern that deconstructs `Ok`'s component and one with a simple type pattern for `Problem`, so the switch is exhaustive without needing a `default` label. [Read more](../17-records-sealed-and-patterns/unit-17.md#a-switch-over-a-sealed-type-needs-no-default)
 
 **D.** `var text = switch (r) { case Result x -> "any"; case Ok o -> "ok"; };` does not compile. The first case, `case Result x`, is a type pattern for the sealed interface type itself, which matches every possible value of `r`, including every `Ok`; this makes the first case totally dominate the later, more specific `case Ok o`, and a dominated case label is a compile-time error.
 
@@ -696,7 +696,7 @@
 
 **B.** The supplied map is sorted by key is correct. The fourth argument to `toMap` is `TreeMap::new`, which supplies a `TreeMap` as the collecting map, and `TreeMap` maintains its entries in natural key order rather than insertion order. [Read more](../30-advanced-streams-and-parallel-processing/unit-30.md#tomap-and-duplicate-keys)
 
-**C.** The switch prints `A:high` is correct. `totals.firstEntry()` on the sorted `TreeMap` returns the entry for key `"A"` with merged value `400`; the switch's guarded case `Integer value when value > 300` matches because `400 > 300`, producing `entry.getKey() + ":high"`, which is `"A:high"`. [Read more](../17-records-sealed-and-patterns/unit-17.md#pattern-switch-mechanics)
+**C.** The switch prints `A:high` is correct. `totals.firstEntry()` on the sorted `TreeMap` returns the entry for key `"A"` with merged value `400`; the switch's guarded case `Integer value when value > 300` matches because `400 > 300`, producing `entry.getKey() + ":high"`, which is `"A:high"`. [Read more](../17-records-sealed-and-patterns/unit-17.md#pattern-labels-guards-and-order)
 
 **D.** "The switch is non-exhaustive and fails compilation" is incorrect. The switch includes a `default` arm alongside the guarded `Integer` pattern, so every possible `int` value is covered and the switch expression compiles as exhaustive.
 
