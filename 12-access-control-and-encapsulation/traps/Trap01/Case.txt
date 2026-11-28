@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: receive(int) is not public in StockItem; cannot be accessed from outside package

@@ -1,39 +1,51 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [11 Classes and Constructors](../11-classes-and-constructors/unit-11.md) | Next: [13 Inheritance and Polymorphism](../13-inheritance-and-polymorphism/unit-13.md)
 
 # Access Control and Encapsulation
 
+| | |
+| --- | --- |
+| Exam objective | Using Object-Oriented Concepts in Java: apply encapsulation, and create immutable objects. |
+| Prerequisites | [Unit 00](../00-installing-java/unit-00.md) (`-d` and `-cp`), [Unit 10](../10-static-members-and-initialization/unit-10.md) (`final` fields) and [Unit 11](../11-classes-and-constructors/unit-11.md) (constructors, references). |
+| Study time | About 4 hours: 1.5 hours of reading, 1 hour for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Access control determines which code may name or invoke a Java declaration. Encapsulation uses those boundaries to protect object invariants and hide implementation decisions. This unit develops both ideas through inventory operations split between an inventory package and a storefront package.
+After this unit you can look at any use of a class, field, method or constructor and say whether the compiler allows it, from the access modifier on the declaration and from where the using code stands. You know the two special cases that the exam likes: `private` among objects of the same class, and `protected` in a subclass of another package. You can explain what a class gains by keeping its fields private, and you can write a class whose objects cannot change after they are created, without leaving a back door open.
 
 ## First Mental Model
 
-Ask two separate questions. First, may the current code access this type or member? Java answers from the declaration's modifier, package location, subclass relationship, and sometimes the receiver expression. Second, should callers be allowed to perform this operation? Encapsulation answers by exposing only operations that preserve meaningful state.
+Think of a company building. Every room has one of four signs on its door:
 
-An `InventoryItem` does not expose its quantity field. A caller requests `reserve`, and the object either performs a valid transition or rejects it without changing stock.
+- **private**: only the person whose office it is. In Java, "the person" is the class.
+- no sign: everyone on the same floor. In Java, the floor is the package.
+- **protected**: everyone on the same floor, and also the branch offices in other buildings. In Java, the branches are the subclasses.
+- **public**: anyone who walks in from the street.
 
-## Glossary
+The compiler is the doorkeeper. It checks every access when the code is compiled, by looking at where the visitor comes from. Nothing is checked later while the program runs.
 
-| Word | Meaning in this unit |
+Encapsulation is the habit of putting `private` on every field and letting visitors in only through methods. A method can check what it is asked to do. A field cannot.
+
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| access control | Compile-time rules governing where declarations can be used. |
-| access modifier | `public`, `protected`, or `private`; omission gives package-private access. |
-| package-private | Access available only within the same package, declared with no modifier. |
-| encapsulation | Hiding representation and exposing deliberate operations. |
-| invariant | A condition valid object state must preserve. |
-| API | The types and members intentionally available to callers. |
-| implementation detail | A declaration callers should not depend on directly. |
-| receiver | The expression identifying the object before `.` in an instance-member access. |
-| top-level type | A class, interface, enum, or record declared directly in a compilation unit. |
-| nested type | A type declared inside another type. |
+| package | A named group of classes. A file states its package in its first line, `package shop.stock;`, and lies in a folder of the same name. Unit 38 covers packages in full. |
+| import | A line such as `import shop.stock.Product;` that lets a file use a class of another package by its short name. |
+| access modifier | One of the words `private`, `protected` and `public` on a declaration. |
+| package access | The access a member has when it carries no access modifier. Also called package-private or default access. |
+| encapsulation | Keeping the fields of a class private and offering methods that guard them. |
+| getter, setter | By convention, a method `getStock()` that returns a field and a method `setStock(int)` that changes it. A `boolean` getter may start with `is`. |
+| invariant | A statement about an object that must always be true, such as "the stock is never negative". |
+| immutable | Said of an object whose state cannot change after its constructor has finished. |
+| defensive copy | A copy of a changeable object, made so that the class and its callers do not share one. |
 
-## Run This Unit Independently
+## Run This Unit
 
-Open this directory and compile into a clean output directory:
+Open a terminal in this folder. The main example lies in two packages. `commerce.inventory` holds an item, two services and an audit helper; `commerce.storefront` holds the application, which may only use what the first package makes public.
 
 ```sh
 mkdir out
-javac --release 21 -d out commerce/inventory/*.java commerce/storefront/*.java
+javac --release 21 -Xlint:all -Werror -d out commerce/inventory/*.java commerce/storefront/*.java
 java -cp out commerce.storefront.InventoryAccessApplication
 ```
 
@@ -47,318 +59,820 @@ Rejected: insufficient stock for KB-21
 KB-21 available: 2
 ```
 
-`InventoryItem` owns stock, `InventoryRestockService` uses a package-level receiving operation, `InventoryOperations` translates expected rejection into application output, and the storefront application sees only the public boundary.
+A class in a package is started by its full name, `commerce.storefront.InventoryAccessApplication`, from the folder that contains the top package folder; here that is `out`. The [Worked Trace](#worked-trace) follows the five lines.
 
-## Reading the Example
+## The Four Access Levels
 
-Trace package access and state together:
+**Rule: each member of a class has exactly one of four access levels, and each level includes the one before it.**
 
-1. The storefront package imports three `public` inventory types. It cannot import package-private `InventoryAudit`.
-2. `new InventoryItem("KB-21", 5)` validates its starting state. The constructor assigns the private fields from inside their declaring class.
-3. `restockService.restock(keyboard, 3)` crosses the public package boundary. The service is in `commerce.inventory`, so it may invoke package-private `item.receive(3)`.
-4. `receive` validates and changes private `availableQuantity` from inside `InventoryItem`. Package access permits the call; `private` still prevents the service from assigning the field directly.
-5. Reserving six succeeds and reduces stock from eight to two.
-6. Reserving four fails validation before subtraction. `InventoryOperations` catches the exception and asks package-private `InventoryAudit` to format the message.
-7. The final summary proves the failed operation left the invariant unchanged at two.
-
-## Access-Control Mechanics
-
-Java checks member access from the member modifier and the accessibility of its declaring type. A public method inside an inaccessible top-level type does not make that method generally reachable.
-
-`private` grants access within the declaring top-level type's nest, including its nested classes. It does not mean one object only: code inside `InventoryItem` may access private fields of another `InventoryItem` object.
-
-Package-private access is written by omitting a modifier. Every type in the same package can use it, regardless of source file or subdirectory grouping. Packages do not nest for access: `commerce.inventory.internal` is different from `commerce.inventory`.
-
-`protected` grants same-package access plus qualified subclass access outside the package. In another package, subclass code may use an inherited protected instance member through `this`, `super`, or a receiver whose compile-time type is that subclass or its subclass. It may not use an arbitrary superclass reference merely because the accessing code is in a subclass. Unit 13 develops inheritance; this receiver rule is important for exam questions.
-
-`public` is the broadest Java language access, but the declaring type must also be accessible. Modules can further restrict exported packages in modular applications.
-
-A top-level type can be `public` or package-private, not `private` or `protected`. A member type can use all four access levels. At most one public top-level type appears in a source file, and its name must match the file name.
-
-## Encapsulation Mechanics
-
-Encapsulation is not merely adding getters and setters. It places decisions with the object that owns the state. `reserve` expresses a stock transition and prevents negative availability. A public `setAvailableQuantity(int)` would expose storage rather than business intent.
-
-Keep fields private unless a stronger reason exists. Return immutable values or defensive copies when exposing internal mutable objects. Otherwise, a caller can mutate state without passing through validation even though the field itself is private.
-
-Validation should occur before mutation when rejection must leave state unchanged. `reserve` checks both conditions before subtracting. For operations involving several fields, calculate and validate the complete next state before assigning it.
-
-Constructors protect initial invariants; methods protect later transitions. Package-private collaborators can coordinate implementation details without publishing them to unrelated packages. This makes the package a useful encapsulation boundary as well as a naming boundary.
-
-## Compare Access Levels
-
-| Modifier | Same class or nest | Same package | Subclass in another package | Unrelated code in another package |
+| Code that wants access is... | `private` | no modifier | `protected` | `public` |
 | --- | --- | --- | --- | --- |
-| `private` | Yes | No | No | No |
-| package-private | Yes | Yes | No | No |
-| `protected` | Yes | Yes | Yes, with receiver restrictions | No |
-| `public` | Yes | Yes | Yes | Yes, if declaring type is accessible |
+| in the same class | Yes | Yes | Yes | Yes |
+| in another class of the same package | No | Yes | Yes | Yes |
+| in a subclass in another package | No | No | Yes, with a condition | Yes |
+| anywhere else | No | No | No | Yes |
 
-| Inventory declaration | Access level | Design purpose |
-| --- | --- | --- |
-| `InventoryItem.availableQuantity` | `private` | Prevent direct invalid stock changes |
-| `InventoryItem.receive` | package-private | Permit inventory-package restocking only |
-| `InventoryAudit` | package-private type | Hide formatting implementation from storefront code |
-| `InventoryItem.reserve` | `public` | Expose a validated customer-facing transition |
-| `InventoryRestockService.restock` | `public` | Expose deliberate restocking across the package boundary |
+Members are fields, methods, constructors and nested types. `InventoryItem.java` uses three of the levels:
 
-## Boundary and Failure Cases
+```java
+public final class InventoryItem {
+    private final String sku;
+    private int availableQuantity;
+```
 
-Imports do not grant access. They only let source use a simple name for an already accessible type. A wildcard import does not include subpackages and does not bypass package-private visibility.
+```java
+    public void reserve(int quantity) {
+```
 
-Changing a member from public to private breaks callers at compile time. Changing private representation while preserving public behavior can leave callers unaffected. That freedom is a central benefit of encapsulation.
+```java
+    void receive(int quantity) {
+```
 
-Private fields can still leak through returned mutable references. If a class returns its internal `ArrayList`, callers can add or remove elements directly. Use an immutable snapshot, an unmodifiable view with understood semantics, or focused query operations according to the contract.
+The fields are private: only code inside `InventoryItem` can touch them. `reserve` is public. `receive` has no modifier, so it can be called from `commerce.inventory` and from nowhere else. `InventoryRestockService`, in the same package, calls it; the storefront application cannot.
 
-A getter can also leak an invalid abstraction even when its return value is immutable. Publishing raw stock and a general setter forces every caller to coordinate rules. `reserve` and `restock` name valid transitions and keep enforcement in one place.
+The compiler's messages name the level that stopped you:
 
-Cross-package `protected` access is narrower than many learners expect. Suppose `PremiumItem extends InventoryItem` in another package and inherits a protected field. Code inside `PremiumItem` can access that field through `this` or a `PremiumItem` reference, but not through a variable declared merely as `InventoryItem`.
+| Message | Level of the member |
+| --- | --- |
+| `stock has private access in Item` | `private` |
+| `receive(int) is not public in StockItem; cannot be accessed from outside package` | no modifier |
+| `adjust(int) has protected access in StockItem` | `protected` |
 
-Exceptions are part of an API boundary. This example uses `IllegalArgumentException` for invalid commands and translates expected reservation failure in `InventoryOperations`. A production API may use result types or domain exceptions so callers can distinguish causes without parsing text.
+Local variables and parameters have no access level. Writing `private int stock = 5;` inside a method does not compile.
 
-Package-private access makes every class in the package a potential collaborator. Large packages weaken that boundary. Organize packages around cohesive responsibilities rather than using package access as unrestricted application-wide sharing.
+## Access to the Class Itself
 
-## Exam-Level Combinations
+**Rule: a top-level class is either `public` or has package access; before a member can be reached, its class must be reachable.**
 
-Resolve an access question in this order:
+```java
+final class InventoryAudit {
+```
 
-1. Is the declaring top-level type accessible from the current package?
-2. Which modifier appears on the selected member?
-3. Is the accessing code in the same top-level nest or package?
-4. If relying on cross-package `protected`, is the access inside subclass code and is the receiver type permitted?
-5. Only after access succeeds, analyze static versus instance selection and runtime behavior.
+`InventoryAudit` has no `public`. Outside `commerce.inventory` the class does not exist as far as the compiler is concerned, and it makes no difference that its method might be public. A top-level class cannot be `private` or `protected`. A source file may contain at most one public top-level class, and the file must be named after it.
 
-Given a public method in a package-private class, unrelated code in another package cannot invoke it because it cannot access the declaring type. Public member access does not widen type access.
+The same applies to constructors. A public class whose only constructor has package access can be used everywhere but created only inside its package; a `static` method of the class can then hand out the objects.
 
-Given `protected int stock;` in `Item`, a different-package subclass `SpecialItem` may use `this.stock` and `specialItem.stock` where `specialItem` has compile-time type `SpecialItem`. It may not use `item.stock` where `item` has compile-time type `Item`.
+## private Means the Class, Not the Object
 
-Given two instances of one class, a method on the first can access a private field of the second. Privacy belongs to the class declaration, not to each individual object.
+**Rule: code in a class may use the private members of any object of that class, not only of `this`.**
 
-Given `private final List<String> skus`, `final` prevents replacing the field reference after assignment. It does not prevent list mutation or make returning that list safe.
+`PrivatePerClass.java`:
 
-## Practical Design Tradeoffs
+```java
+static class Account {
+    private long cents;
 
-The smallest useful public API is easier to evolve. The storefront can reserve and summarize inventory without depending on field layout, audit formatting, or low-level receiving. Those details can change within the package.
+    boolean holdsMoreThan(Account other) {
+        return cents > other.cents;
+    }
 
-Package-private methods support cohesive collaborators and focused package tests, but they couple all package members to the same representation. If unrelated features need `receive`, introduce an explicit public use case rather than widening low-level mutation.
+    void takeAllFrom(Account other) {
+        cents += other.cents;
+        other.cents = 0;
+    }
+```
 
-Every wrapper method adds little value when it merely mirrors a field. Prefer behavior that enforces rules, combines changes atomically, or speaks the domain language. Queries remain appropriate when callers genuinely need information.
+`other.cents` is the private field of a different object, and the code may read it and even change it, because the code stands in the class `Account`.
 
-Encapsulation cannot replace transaction or concurrency control. Two validated reservations can still race over shared stock. Later units develop synchronization and persistence boundaries; the object API remains the place to express the invariant those mechanisms must protect.
+A nested class counts as part of the class around it. The outer class may use the private members of its nested classes, and they may use its private members.
+
+```sh
+javac --release 21 -Xlint:all -Werror PrivatePerClass.java
+java PrivatePerClass
+```
+
+Expected output:
+
+```text
+false
+1200 0
+```
+
+## protected in Another Package
+
+**Rule: `protected` allows access from the same package, and from a subclass in another package only for objects of that subclass's own type.**
+
+A subclass is a class that `extends` another one; Unit 13 teaches inheritance. For this rule you need only this much: `class Main extends StockItem` makes every `Main` object a `StockItem` with its members.
+
+The case [`traps/Trap03`](traps/Trap03) has a class `StockItem` in the package `shop.stock` with a protected method `adjust`, and a subclass in the package `shop.web`:
+
+```java
+public class Main extends StockItem {
+    void correct(StockItem other) {
+        other.adjust(-1);
+    }
+```
+
+This does not compile: `adjust(int) has protected access in StockItem`. `Main` is a subclass, but `other` is declared as a plain `StockItem`, and the branch office only has the key to its own rooms. Inside `Main`, in another package, these are allowed:
+
+| Expression | Allowed? |
+| --- | --- |
+| `adjust(-1)` and `this.adjust(-1)` | Yes: the object is a `Main`. |
+| `otherMain.adjust(-1)`, where `otherMain` is declared as `Main` | Yes. |
+| `plain.adjust(-1)`, where `plain` is declared as `StockItem` | No. |
+
+In the same package none of this matters, because `protected` includes package access.
+
+## Encapsulation
+
+**Rule: a class that keeps its fields private and changes them only in its own methods can guarantee its invariants.**
+
+`InventoryItem` promises that the available quantity is never negative. It can keep that promise because there are exactly three places where the field changes, all in the class, and each one checks first:
+
+```java
+public void reserve(int quantity) {
+    if (quantity <= 0) {
+        throw new IllegalArgumentException("reservation quantity must be positive");
+    }
+    if (quantity > availableQuantity) {
+        throw new IllegalArgumentException("insufficient stock for " + sku);
+    }
+    availableQuantity -= quantity;
+}
+```
+
+With a public field, any line anywhere could write `item.availableQuantity = -5;`, and the promise would be worth nothing.
+
+Encapsulation does not mean a getter and a setter for every field. `InventoryItem` has no setter at all: it offers the operations of its trade, `reserve` and `receive`. A setter that assigns without checking is only a public field with more typing.
+
+## Immutable Objects
+
+**Rule: an object is immutable when all its fields are private and final, no method changes them, and nothing changeable is shared with the outside.**
+
+`ImmutableOrder.java` shows the part that is easy to get wrong. Both classes below have a private final field and no setter:
+
+```java
+static final class LeakyOrder {
+    private final int[] quantities;
+
+    LeakyOrder(int[] quantities) {
+        this.quantities = quantities;
+    }
+
+    int[] quantities() {
+        return quantities;
+    }
+}
+```
+
+`final` fixes the reference, not the array. The constructor keeps the caller's array, and the getter hands the same array out, so there are two ways to change the "immutable" order from outside.
+
+```java
+SafeOrder(String sku, int[] quantities) {
+    this.sku = sku;
+    this.quantities = quantities.clone();
+}
+```
+
+```java
+int[] quantities() {
+    return quantities.clone();
+}
+```
+
+`SafeOrder` copies on the way in and on the way out. A `String` needs no copy, because strings are immutable themselves.
+
+The checklist:
+
+1. Make the class `final`, so that no subclass can add a way to change it.
+2. Make every field `private` and `final`.
+3. Write no method that changes a field.
+4. Copy every changeable object that comes in through the constructor.
+5. Copy every changeable object before a method hands it out.
+
+An immutable object is "changed" by creating a new one:
+
+```java
+SafeOrder withSku(String newSku) {
+    return new SafeOrder(newSku, quantities);
+}
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror ImmutableOrder.java
+java ImmutableOrder
+```
+
+Expected output:
+
+```text
+leaky: 99 77
+safe: 1 2
+KB-21 KB-22 false
+```
+
+Records, in Unit 17, write points 1 to 3 for you. Points 4 and 5 remain your job there too.
 
 ## Exam Traps
 
-- No keyword means package-private access; `package` is not a modifier.
-- Packages with common prefixes are still distinct packages.
-- A member cannot be used when its declaring type is inaccessible.
-- Top-level types can be public or package-private, not private or protected.
-- Private members are accessible throughout the declaring top-level type's nest.
-- One instance's method may access private fields of another instance of the same class.
-- Cross-package protected instance access depends on subclass context and receiver type.
-- Imports do not grant access or include subpackages.
-- A private final collection can still leak mutation through a returned reference.
-- Encapsulation exposes valid operations, not automatically one setter per field.
+Traps 1 to 3 need two packages, so each is a folder with several files instead of one file. To try one, open a terminal in its folder, for example `traps/Trap01`, and run:
+
+```text
+javac -d out shop/stock/*.java shop/web/*.java
+java -cp out shop.web.Main
+```
+
+The file `Case.txt` in each folder says what must happen. The other traps are single files, run as usual with `java traps/Trap04.java`. The corrected version is next to each, with `Fixed` in its name.
+
+**Trap 1: a method without a modifier, called from another package.**
+
+`StockItem` in `shop.stock` declares `void receive(int quantity)`. In `shop.web`:
+
+```java
+keyboard.receive(3);
+```
+
+```text
+error: receive(int) is not public in StockItem; cannot be accessed from outside package
+```
+
+Fix: go through a public class of that package, `new Restock().deliver(keyboard, 3);`.
+
+**Trap 2: a class without a modifier, used from another package.**
+
+```java
+import shop.stock.Audit;
+```
+
+```text
+error: Audit is not public in shop.stock; cannot be accessed from outside package
+```
+
+Fix: make the class and its method public, or leave it alone.
+
+**Trap 3: a protected member through a reference of the superclass type.**
+
+```java
+void correct(StockItem other) {
+    other.adjust(-1);
+}
+```
+
+```text
+error: adjust(int) has protected access in StockItem
+```
+
+Fix: declare the parameter as `Main`, the subclass.
+
+**Trap 4: a private field of another class.**
+
+```java
+class Item {
+    private int stock;
+}
+```
+
+`item.stock = -5;` from another class:
+
+```text
+error: stock has private access in Item
+```
+
+Fix: a method in `Item` that does the change and checks it.
+
+**Trap 5: a public field has no guard.**
+
+```java
+static class Item {
+    public int stock;
+}
+```
+
+`item.stock = -5;` compiles and prints `-5`. Fix: a private field and a method that rejects the value.
+
+**Trap 6: a getter that hands out the original.**
+
+```java
+int[] quantities() {
+    return quantities;
+}
+```
+
+`order.quantities()[0] = 99;` changes the order. Fix: `return quantities.clone();`.
+
+**Trap 7: a private top-level class.**
+
+```java
+private class Helper {
+```
+
+```text
+error: modifier private not allowed here
+```
+
+Fix: no modifier.
+
+**Trap 8: an access modifier on a local variable.**
+
+```java
+public static void main(String[] args) {
+    private int stock = 5;
+```
+
+```text
+error: illegal start of expression
+```
+
+Fix: `int stock = 5;`.
+
+## Worked Trace
+
+`InventoryAccessApplication.java` is in the package `commerce.storefront`:
+
+```java
+var keyboard = new InventoryItem("KB-21", 5);
+var restockService = new InventoryRestockService();
+var operations = new InventoryOperations();
+
+restockService.restock(keyboard, 3);
+System.out.println(keyboard.summary());
+System.out.println(operations.tryReserve(keyboard, 6));
+System.out.println(keyboard.summary());
+System.out.println(operations.tryReserve(keyboard, 4));
+System.out.println(keyboard.summary());
+```
+
+| Step | Call | Who may make it | Available afterwards |
+| ---: | --- | --- | ---: |
+| 1 | `new InventoryItem("KB-21", 5)` | Anyone: the class and the constructor are public. | 5 |
+| 2 | `restockService.restock(keyboard, 3)` | Anyone. Inside, the service calls `item.receive(3)`, which only its own package may do. | 8 |
+| 3 | `operations.tryReserve(keyboard, 6)` | Anyone. Inside, `item.reserve(6)` passes both checks. | 2 |
+| 4 | `operations.tryReserve(keyboard, 4)` | Anyone. `reserve` finds 4 > 2 and throws; `tryReserve` catches the exception and asks `InventoryAudit`, a class with package access, for the text. | 2 |
+
+The application never sees `receive` or `InventoryAudit`. If it tried to use either, it would not compile. From its point of view, an item can be created, restocked through a service, reserved from, and asked for a summary, and there is no way to give it a negative quantity.
+
+That is what the unit's two ideas buy together. Access control is the mechanism; encapsulation is the design that uses it; and the result is a class whose promise holds however the rest of the program is written.
 
 ## Quiz
 
-1. How is package-private access declared?
+Questions 1, 2, 3 and 9 are folders with several files in [`quiz/`](quiz); run them like the first three traps. The other questions are single files.
 
-   - [ ] A. With `package`
-   - [ ] B. With `default`
-   - [ ] C. By omitting an access modifier
-   - [ ] D. With `internal`
+1. `StockItem` is in the package `shop.stock`, and `Main` is in `shop.web`. Choose three. Which lines of `Main` do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-<details>
-<summary>Show answer</summary>
+```java
+package shop.stock;
 
-C. A declaration with no access modifier has package-private access.
+public class StockItem {
+    public int a = 1;
+    protected int b = 2;
+    int c = 3;
+    private int d = 4;
+}
+```
 
-[Read more](#access-control-mechanics)
+```java
+package shop.web;
 
+import shop.stock.StockItem;
+
+public class Main {
+    public static void main(String[] args) {
+        StockItem item = new StockItem();
+        int total = item.a;
+        total += item.b;
+        total += item.c;
+        total += item.d;
+        System.out.println(total);
+    }
+}
+```
+
+- [ ] A. `int total = item.a;`
+- [ ] B. `total += item.b;`
+- [ ] C. `total += item.c;`
+- [ ] D. `total += item.d;`
+
+<details><summary>Show answer</summary>
+
+B, C and D. `Main` is in another package and is not a subclass of `StockItem`. Of the four levels, only `public` reaches it. `b` is protected, which would need the same package or a subclass. `c` has package access. `d` is private. A compiles because `a` is public.
+
+[Read more](#the-four-access-levels)
 </details>
 
 <br>
 
-2. Which modifiers are legal on a top-level class? Choose two.
+2. The same `StockItem`, and now `Main` extends it. Choose two. Which lines do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `public`
-   - [ ] B. `protected`
-   - [ ] C. `private`
-   - [ ] D. No access modifier
+```java
+package shop.web;
 
-<details>
-<summary>Show answer</summary>
+import shop.stock.StockItem;
 
-A and D. A top-level class can be public or package-private.
+public class Main extends StockItem {
+    int sum() {
+        int total = a;
+        total += b;
+        total += c;
+        total += d;
+        return total;
+    }
 
-[Read more](#access-control-mechanics)
+    public static void main(String[] args) {
+        System.out.println(new Main().sum());
+    }
+}
+```
 
+- [ ] A. `int total = a;`
+- [ ] B. `total += b;`
+- [ ] C. `total += c;`
+- [ ] D. `total += d;`
+
+<details><summary>Show answer</summary>
+
+C and D. Being a subclass adds exactly one thing: access to protected members. `c` has package access, and the subclass is in another package. `d` is private to `StockItem`, and a subclass is a different class. A compiles because `a` is public. B compiles because `b` is protected and is used on the subclass's own object.
+
+[Read more](#the-four-access-levels)
 </details>
 
 <br>
 
-3. Why can `InventoryRestockService` invoke `InventoryItem.receive`?
+3. The same `StockItem` once more. Which line of `test` does not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Both are final.
-   - [ ] B. Both are in `commerce.inventory`.
-   - [ ] C. The service imports the item.
-   - [ ] D. Every service can access package-private methods.
+```java
+package shop.web;
 
-<details>
-<summary>Show answer</summary>
+import shop.stock.StockItem;
 
-B. Package-private members are accessible to types in the same package.
+public class Main extends StockItem {
+    int test(StockItem plain, Main web) {
+        int first = b;
+        int second = this.b;
+        int third = web.b;
+        int fourth = plain.b;
+        return first + second + third + fourth;
+    }
 
-[Read more](#access-control-mechanics)
+    public static void main(String[] args) {
+        System.out.println(new Main().test(new StockItem(), new Main()));
+    }
+}
+```
 
+- [ ] A. `int first = b;`
+- [ ] B. `int second = this.b;`
+- [ ] C. `int third = web.b;`
+- [ ] D. `int fourth = plain.b;`
+- [ ] E. None. The code prints `8`.
+
+<details><summary>Show answer</summary>
+
+D. In a subclass outside the package, a protected member may be used only through a reference whose type is that subclass. `plain` is declared as `StockItem`. A and B use the object itself, which is a `Main`. C uses a variable declared as `Main`. E would be right if `Main` were in the package `shop.stock`.
+
+[Read more](#protected-in-another-package)
 </details>
 
 <br>
 
-4. A public method is declared in a package-private top-level class. Can unrelated code in another package invoke it directly?
+4. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Yes, because the method is public.
-   - [ ] B. Yes, with a wildcard import.
-   - [ ] C. No, because the declaring type is inaccessible.
-   - [ ] D. No, unless the method is final.
+```java
+public class Q04 {
+    static class Account {
+        private int cents;
 
-<details>
-<summary>Show answer</summary>
+        Account(int cents) {
+            this.cents = cents;
+        }
 
-C. Member accessibility cannot overcome an inaccessible declaring type.
+        boolean richerThan(Account other) {
+            return cents > other.cents;
+        }
 
-[Read more](#exam-level-combinations)
+        void take(Account other) {
+            cents += other.cents;
+            other.cents = 0;
+        }
 
+        int cents() {
+            return cents;
+        }
+    }
+
+    public static void main(String[] args) {
+        Account a = new Account(5);
+        Account b = new Account(7);
+        System.out.print(a.richerThan(b) + " ");
+        a.take(b);
+        System.out.println(a.cents() + " " + b.cents());
+    }
+}
+```
+
+- [ ] A. `false 12 0`
+- [ ] B. `false 12 7`
+- [ ] C. `true 12 0`
+- [ ] D. It does not compile, because `other.cents` is private to another object.
+- [ ] E. It does not compile, because a private field cannot be changed after the constructor.
+
+<details><summary>Show answer</summary>
+
+A. `private` is checked against the class in which the code stands. Code in `Account` may read and change the `cents` of any `Account`. 5 is not greater than 7; then `a` takes the 7 and sets the other field to 0. B is wrong because the assignment to `other.cents` works. C is wrong about 5 > 7. D is wrong about what `private` means. E confuses `private` with `final`.
+
+[Read more](#private-means-the-class-not-the-object)
 </details>
 
 <br>
 
-5. Choose two. Which can be benefits of encapsulation?
+5. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Centralized invariant enforcement
-   - [ ] B. Guaranteed thread safety
-   - [ ] C. Freedom to change private representation
-   - [ ] D. Automatic database transactions
+```java
+public class Q05 {
+    static final class Order {
+        private final int[] sizes;
+        private final StringBuilder note;
 
-<details>
-<summary>Show answer</summary>
+        Order(int[] sizes, StringBuilder note) {
+            this.sizes = sizes.clone();
+            this.note = note;
+        }
 
-A and C. Encapsulation centralizes valid operations and hides representation; it does not automatically provide concurrency or transaction control.
+        int[] sizes() {
+            return sizes;
+        }
 
-[Read more](#encapsulation-mechanics)
+        String note() {
+            return note.toString();
+        }
+    }
 
+    public static void main(String[] args) {
+        int[] sizes = {1, 2};
+        StringBuilder note = new StringBuilder("a");
+        Order order = new Order(sizes, note);
+        sizes[0] = 9;
+        note.append("b");
+        order.sizes()[1] = 7;
+        String text = order.note();
+        text = text + "c";
+        System.out.println(order.sizes()[0] + "" + order.sizes()[1] + " " + order.note());
+    }
+}
+```
+
+- [ ] A. `12 a`
+- [ ] B. `17 ab`
+- [ ] C. `97 ab`
+- [ ] D. `17 abc`
+- [ ] E. `12 ab`
+
+<details><summary>Show answer</summary>
+
+B. The class has two leaks and two protections. The array is copied on the way in, so `sizes[0] = 9` does not reach it; but the getter hands out the original, so `order.sizes()[1] = 7` does. The builder is not copied on the way in, so `append("b")` reaches it; but the getter returns a `String`, and changing the local variable `text` changes nothing in the order. A would be the output of a properly immutable class. C is wrong because of the copy in the constructor. D is wrong because `text` is a separate string. E forgets the leaking getter.
+
+[Read more](#immutable-objects)
 </details>
 
 <br>
 
-6. A class has `private int quantity`. Which code can directly read that field?
+6. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Only the particular object containing it
-   - [ ] B. Code throughout the declaring top-level type's nest
-   - [ ] C. Every class in the same package
-   - [ ] D. Every subclass
+```java
+public class Q06 {
+    static class Stock {
+        private int units;
 
-<details>
-<summary>Show answer</summary>
+        void setUnits(int units) {
+            if (units >= 0) {
+                this.units = units;
+            }
+        }
 
-B. Private access belongs to the declaring top-level nest, not an individual object or package.
+        int getUnits() {
+            return units;
+        }
 
-[Read more](#access-control-mechanics)
+        boolean isEmpty() {
+            return units == 0;
+        }
+    }
 
+    public static void main(String[] args) {
+        Stock stock = new Stock();
+        stock.setUnits(5);
+        stock.setUnits(-3);
+        int copy = stock.getUnits();
+        copy = 0;
+        System.out.println(stock.getUnits() + " " + stock.isEmpty() + " " + copy);
+    }
+}
+```
+
+- [ ] A. `-3 false 0`
+- [ ] B. `0 true 0`
+- [ ] C. `5 false 0`
+- [ ] D. `5 false 5`
+- [ ] E. `0 true 5`
+
+<details><summary>Show answer</summary>
+
+C. The setter ignores a negative value, so the field stays 5. The getter returns a copy of the number; setting the local variable `copy` to 0 does not touch the field. A is wrong because the setter guards the field. B and E are wrong because nothing sets the field to 0. D is wrong because `copy` itself was changed.
+
+[Read more](#encapsulation)
 </details>
 
 <br>
 
-7. In a different-package subclass, which receiver can normally access an inherited protected instance field?
+7. Choose two. Which class declarations do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Any expression typed as the superclass
-   - [ ] B. Only a null literal
-   - [ ] C. `this` or an expression typed as that subclass or its subclass
-   - [ ] D. Any object in the JVM
+```java
+public class Q07 {
+    public static void main(String[] args) {
+        System.out.println("started");
+    }
+}
 
-<details>
-<summary>Show answer</summary>
+class A {
+}
 
-C. Cross-package protected access has a receiver restriction in addition to requiring subclass code.
+final class B {
+}
 
-[Read more](#access-control-mechanics)
+private class C {
+}
 
+protected class D {
+}
+
+abstract class E {
+}
+```
+
+- [ ] A. `class A`
+- [ ] B. `final class B`
+- [ ] C. `private class C`
+- [ ] D. `protected class D`
+- [ ] E. `abstract class E`
+
+<details><summary>Show answer</summary>
+
+C and D. A top-level class can be public or have package access, nothing else. `private` and `protected` are for members. A, B and E compile: `final` and `abstract` are not access modifiers, and several classes without `public` may share one file.
+
+[Read more](#access-to-the-class-itself)
 </details>
 
 <br>
 
-8. What does `import commerce.inventory.*;` import?
+8. What is the result? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Accessible types directly in that package
-   - [ ] B. Package-private types from that package
-   - [ ] C. Types in every subpackage
-   - [ ] D. Private members of imported classes
+```java
+public class Q08 {
+    private int secret = 1;
 
-<details>
-<summary>Show answer</summary>
+    static class Inner {
+        private int hidden = 2;
 
-A. Wildcards cover accessible types in one package, not subpackages or inaccessible declarations.
+        int read(Q08 outer) {
+            return outer.secret + hidden;
+        }
+    }
 
-[Read more](#boundary-and-failure-cases)
+    int read(Inner inner) {
+        return secret + inner.hidden * 10;
+    }
 
+    public static void main(String[] args) {
+        System.out.println(new Inner().read(new Q08()) + " " + new Q08().read(new Inner()));
+    }
+}
+```
+
+- [ ] A. `3 21`
+- [ ] B. `3 30`
+- [ ] C. It does not compile, because `Inner` reads the private field `secret`.
+- [ ] D. It does not compile, because `Q08` reads the private field `hidden`.
+- [ ] E. It does not compile, for both reasons.
+
+<details><summary>Show answer</summary>
+
+A. A nested class and the class around it may use each other's private members. The first call gives 1 + 2, the second 1 + 2 × 10. B applies the multiplication to the sum. C, D and E are wrong because private access reaches as far as the outermost class in the file.
+
+[Read more](#private-means-the-class-not-the-object)
 </details>
 
 <br>
 
-9. Why can returning a private mutable list weaken encapsulation?
+9. `Shelf` and `Audit` are in `shop.stock`, and `Main` is in `shop.web`. Choose two. Which lines of `Main` do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. The field automatically becomes public.
-   - [ ] B. The caller can mutate the object without the owner's validation.
-   - [ ] C. Private fields cannot hold lists.
-   - [ ] D. The JVM copies the list on return.
+```java
+package shop.stock;
 
-<details>
-<summary>Show answer</summary>
+public class Shelf {
+    private final int size;
 
-B. Private access protects the field name, not a mutable object leaked through its reference.
+    Shelf(int size) {
+        this.size = size;
+    }
 
-[Read more](#boundary-and-failure-cases)
+    public static Shelf of(int size) {
+        return new Shelf(size);
+    }
 
+    public int size() {
+        return size;
+    }
+}
+```
+
+```java
+package shop.stock;
+
+class Audit {
+    static void note(String text) {
+        System.out.println("audit: " + text);
+    }
+}
+```
+
+```java
+package shop.web;
+
+import shop.stock.Shelf;
+
+public class Main {
+    public static void main(String[] args) {
+        Shelf first = Shelf.of(3);
+        Shelf second = new Shelf(3);
+        shop.stock.Audit.note("created");
+        int size = first.size();
+        System.out.println(size);
+    }
+}
+```
+
+- [ ] A. `Shelf first = Shelf.of(3);`
+- [ ] B. `Shelf second = new Shelf(3);`
+- [ ] C. `shop.stock.Audit.note("created");`
+- [ ] D. `int size = first.size();`
+
+<details><summary>Show answer</summary>
+
+B and C. The constructor of `Shelf` has package access, so only code in `shop.stock` may write `new Shelf(3)`; the public static method `of` is the way in for everyone else. `Audit` is a class with package access, and writing its full name does not make it visible. A compiles: the class and the method are public. D compiles: `size()` is public; the private field behind it is not touched from outside.
+
+[Read more](#access-to-the-class-itself)
 </details>
 
 <br>
 
-10. Why does `reserve` validate before subtracting stock?
+10. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. To make the method static
-   - [ ] B. To preserve existing valid state when the command is rejected
-   - [ ] C. To widen package access
-   - [ ] D. To avoid constructing the item
+```java
+public class Q10 {
+    static final class Route {
+        private final int[] stops;
 
-<details>
-<summary>Show answer</summary>
+        Route(int[] stops) {
+            this.stops = stops;
+        }
 
-B. Rejection occurs before mutation, so insufficient stock leaves quantity unchanged.
+        int[] stops() {
+            return stops.clone();
+        }
 
-[Read more](#encapsulation-mechanics)
+        int first() {
+            return stops[0];
+        }
+    }
 
+    public static void main(String[] args) {
+        int[] data = {1, 2};
+        Route route = new Route(data);
+        route.stops()[0] = 5;
+        data[0] = 8;
+        System.out.println(route.first() + " " + route.stops()[0] + " " + data[0]);
+    }
+}
+```
+
+- [ ] A. `1 1 8`
+- [ ] B. `5 5 8`
+- [ ] C. `8 8 8`
+- [ ] D. `1 5 8`
+- [ ] E. `8 5 8`
+
+<details><summary>Show answer</summary>
+
+C. The getter returns a copy, so `route.stops()[0] = 5` changes an array that is thrown away at once. The constructor, however, kept the caller's array, so `data[0] = 8` changes the route itself. A would be the output with a copy in the constructor as well. B and D are wrong because the 5 went into a copy. E is wrong because each call of `stops()` copies the current state, which starts with 8.
+
+[Read more](#immutable-objects)
 </details>
-
-## Debugging
-
-For a compiler access error, record the declaring top-level type, member modifier, caller package, subclass relationship, and receiver's compile-time type. Check type accessibility before member accessibility. Do not assume an import grants permission.
-
-For invalid state, locate every path that can mutate the representation. Look for public setters, returned mutable references, package-wide mutation, reflection, and operations that assign before all validation completes. Write the invariant beside each mutating operation and test rejection leaves state unchanged.
-
-For unexpected protected behavior, draw the superclass and subclass packages separately. In cross-package subclass code, label the receiver expression's compile-time type; access through a superclass-typed receiver is the common failure.
 
 ## Practice Lab
 
-**Challenge:** Add a shipment boundary in a third package without exposing inventory representation.
+Build a small program in two packages, in a folder of your own. Create the folders `shop/stock` and `shop/web` in it.
 
-1. Add `commerce.shipping.ShipmentRequest` as a public class that contains a SKU and quantity with constructor validation.
-2. Add a public method to `InventoryOperations` that accepts the request and reserves stock through `InventoryItem` behavior.
-3. Keep `InventoryItem.receive`, `InventoryAudit`, and quantity storage inaccessible to the shipping package.
-4. Attempt imports or calls to each inaccessible declaration, record the compiler messages, then remove those failed lines.
-5. Add one package-private shipping formatter used by a public shipping service.
-6. Return an immutable shipping confirmation value rather than a mutable internal collection.
-7. Demonstrate one successful shipment and one rejected shipment whose failure leaves stock unchanged.
+1. In `shop/stock/Product.java`, write a public final class `Product` in the package `shop.stock` with a private final `sku` and a private `units`.
+2. Give it a public constructor that throws an `IllegalArgumentException` for a `null` or blank SKU and for negative units, and the public methods `sku()` and `units()`.
+3. Add `public boolean reserve(int quantity)`: it returns `false` and changes nothing when the quantity is not positive or more than there is; otherwise it takes the units and returns `true`.
+4. Add `void receive(int quantity)` with package access.
+5. In the same package, write a class `Log` with package access and a static method `line(String text)` that prints `log: ` and the text.
+6. In the same package, write a public final class `Deliveries` with `public void deliver(Product product, int quantity)`. It rejects a quantity that is not positive, calls `receive`, and logs the SKU, a space, `+` and the quantity.
+7. In `shop/web/Main.java`, in the package `shop.web`, create the product `KB-21` with 5 units and deliver 3. Print the units. Then print the result of `reserve(6)` with the units, and of `reserve(4)` with the units.
+8. Write down the four lines you expect, then compile and run from your folder with `javac -d out shop/stock/*.java shop/web/*.java` and `java -cp out shop.web.Main`.
+9. In `Main`, call `keyboard.receive(1)` and then `Log.line("x")` with an import. Read both messages, and remove the lines.
 
-**Deliverable:** The existing packaged inventory feature plus the shipping package, with public workflow types and package-private implementation collaborators.
+Try it before you open the model solution in [`solution/StockAccess`](solution/StockAccess). The expected output is in its `Case.txt`.
 
-**Requirements:** Keep fields private, expose domain operations rather than general setters, compile into a clean `out` directory, and explain every cross-package access using the access matrix before running.
+## What Next
+
+[Unit 13](../13-inheritance-and-polymorphism/unit-13.md) explains `extends`, which this unit needed for `protected`: what a subclass inherits, what it may replace, and which method runs.

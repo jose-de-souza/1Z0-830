@@ -1,0 +1,3 @@
+// expect: output
+// main: shop.web.Main
+// > 4 8

@@ -1,39 +1,46 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [13 Inheritance and Polymorphism](../13-inheritance-and-polymorphism/unit-13.md) | Next: [15 Object Lifecycle, Nested Types, and Enums](../15-object-lifecycle-nested-types-and-enums/unit-15.md)
 
 # Abstract Classes and Interfaces
 
+| | |
+| --- | --- |
+| Exam objective | Using Object-Oriented Concepts in Java: implement inheritance, including abstract types; create and use interfaces, and utilize private, static and default interface methods. |
+| Prerequisites | [Unit 12](../12-access-control-and-encapsulation/unit-12.md) (access levels) and [Unit 13](../13-inheritance-and-polymorphism/unit-13.md) (overriding, reference type and object type). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Abstract classes share state and partial implementation among related classes. Interfaces define capabilities that related or unrelated classes can fulfill. This unit develops abstract members, interface members, implementation obligations, multiple interface inheritance, default methods, private helpers, static methods, and conflict resolution through payment processing.
+After this unit you can read and write an abstract class, and you can tell which of its subclasses compile. You know every kind of member an interface can have, the modifiers each one carries without your writing them, and which are inherited by a class that implements the interface. You can decide which method runs when a default method competes with another default method or with a method from a superclass. And you can choose between an abstract class and an interface for a design, and say why.
 
 ## First Mental Model
 
-An abstract class is an intentionally incomplete class. It may own fields, constructors, and concrete behavior, but direct construction is forbidden. A concrete subclass completes every inherited abstract obligation.
+An abstract class is a form with some boxes already filled in and some marked "to be completed". Nobody can file the form as it is. A subclass completes the open boxes, and then objects of the subclass can be created. The filled-in boxes are shared by all the subclasses.
 
-An interface is a type contract. A class extends one class but can implement multiple interfaces, so one `CardPayment` object can be a `PaymentTransaction`, a `Payable`, and an `Auditable` at the same time. Each reference type exposes a different view of the same object.
+An interface is a job description. It lists what someone holding the job must be able to do, and says nothing about who they are or what they keep in their pockets. A class takes the job by writing `implements` and providing the listed methods. One class can hold several jobs at once, while it can only ever have one superclass.
 
-## Glossary
+Both give you a type for variables. A variable of an abstract class type or of an interface type is the remote control of Unit 13: it can point at any object whose class extends the one or implements the other.
 
-| Word | Meaning in this unit |
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| abstract class | A class declared `abstract` that cannot be directly instantiated. |
-| abstract method | An instance method declaration without a body that concrete subclasses must implement. |
-| concrete class | A non-abstract class that supplies all inherited abstract behavior. |
-| interface | A reference type defining a capability contract and permitted shared behavior. |
-| implementation | A class's fulfillment of an interface contract. |
-| default method | An interface instance method with a body, declared with `default`. |
-| interface static method | A method belonging to the interface itself and not inherited by implementers. |
-| private interface method | Shared implementation usable only inside its interface. |
-| functional interface | An interface with exactly one abstract method after inherited methods are considered. |
-| conflict resolution | A class override choosing behavior when inherited defaults are incompatible. |
-| contract | The callable behavior promised by a type. |
+| abstract method | A method declared without a body. A subclass must provide the body. |
+| abstract class | A class declared with `abstract`. No object of it can be created directly. |
+| concrete class | A class that is not abstract. It has a body for every method. |
+| interface | A type that declares what a class must be able to do. |
+| implement | To provide the methods of an interface, in a class that says `implements`. |
+| default method | A method in an interface that has a body, marked `default`. Implementing classes inherit it. |
+| static interface method | A static method in an interface. It belongs to the interface and is called through its name. |
+| private interface method | A helper method inside an interface, visible only to the other methods of that interface. |
+| constant | A field of an interface. It is always `public static final`. |
+| superinterface | An interface that a class implements, or that another interface extends. |
 
-## Run This Unit Independently
+## Run This Unit
 
-Open this directory and run only its example:
+Open a terminal in this folder. The main example takes payments: `Payable` and `Auditable` are interfaces, `PaymentTransaction` is an abstract class that implements both, `CardPayment` and `GiftCardPayment` complete it, and `PaymentAbstractionApplication` uses them through all three types.
 
 ```sh
-javac Payable.java Auditable.java PaymentTransaction.java CardPayment.java GiftCardPayment.java PaymentAbstractionApplication.java
+javac --release 21 -Xlint:all -Werror Payable.java Auditable.java PaymentTransaction.java CardPayment.java GiftCardPayment.java PaymentAbstractionApplication.java
 java PaymentAbstractionApplication
 ```
 
@@ -46,338 +53,942 @@ PAY-130 paid 15999 cents
 PAYMENT:pay-130
 ```
 
-`PaymentTransaction` owns shared payment state, `Payable` and `Auditable` define independent capabilities, and the two concrete payment classes complete the required payment-method behavior.
+The [Worked Trace](#worked-trace) follows the four lines.
 
-## Reading the Example
+## Abstract Classes
 
-Trace obligations and dispatch in order:
+**Rule: an abstract class cannot be instantiated; it may declare abstract methods, and the first concrete class below it must implement all of them.**
 
-1. `PaymentTransaction` is abstract, so the application cannot construct it directly. It can declare variables of that type.
-2. Constructing `CardPayment` first invokes the protected abstract-class constructor. That constructor validates the reference and calls `Payable.requirePositiveAmount` through the interface name.
-3. `PaymentTransaction` implements the abstract interface methods `reference()` and `amountCents()` and supplies `auditCategory()`. Their `final` modifier prevents concrete payment classes from changing shared identity and amount behavior.
-4. `paymentMethod()` remains abstract. `CardPayment` completes it with masked-card behavior, while `GiftCardPayment` completes it with gift-card behavior.
-5. Calling inherited `summary()` dynamically invokes each concrete `paymentMethod()`.
-6. Assigning the card to `Payable` exposes payment behavior, including inherited default `receiptLine()`. That default calls private interface helpers to normalize the reference and format cents.
-7. Assigning the same card to `Auditable` exposes default `auditEntry()`, which calls methods implemented by the abstract class.
-8. No cast is needed for these widening assignments. Unit 16 develops narrowing casts and `instanceof` patterns.
+`AbstractClasses.java`:
 
-## Abstract-Class Mechanics
+```java
+abstract static class Fee {
+    private final String label;
 
-An abstract class uses the `abstract` modifier. It can declare constructors, fields, initializer blocks, concrete methods, static methods, final methods, and abstract methods. It may have no abstract methods at all when direct construction should still be prohibited.
+    Fee(String label) {
+        this.label = label;
+    }
 
-An abstract method has no body and ends with a semicolon. It cannot be `private`, `static`, or `final`, because a concrete subtype must be able to override it. An abstract method may be `public`, `protected`, or package-private when access permits implementation.
+    abstract long cents();
 
-A concrete subclass must implement every accessible inherited abstract method or inherit a concrete implementation. Otherwise, that subclass must also be declared abstract. Signatures, covariant returns, access, and checked-exception rules follow normal overriding rules.
+    String describe() {
+        return label + ": " + cents() + " cents";
+    }
+}
+```
 
-Abstract classes have constructors even though they cannot be directly instantiated. A subclass constructor invokes one to initialize the superclass portion of the subclass object. `PaymentTransaction` uses a protected constructor because construction belongs to subclasses.
+`cents()` ends with a semicolon instead of a body. `describe()` is an ordinary method that calls it. The call works by the rule of Unit 13: at run time the object is always of a concrete subclass, and that subclass has the body.
 
-An abstract class can implement an interface without completing all its methods. It may leave obligations abstract for concrete subclasses. In this example, the base class completes most interface behavior and deliberately leaves `paymentMethod()` for specialized classes.
+```java
+static class FlatFee extends Fee {
+    FlatFee() {
+        super("flat");
+    }
 
-## Interface Mechanics
+    @Override
+    long cents() {
+        return 499;
+    }
+}
+```
 
-An interface declaration can extend one or more interfaces. A class uses `implements` for one or more interfaces while extending at most one class. Interfaces do not extend classes and are not instantiated directly.
+An abstract class is a class in every other respect:
 
-An interface field is implicitly `public static final` and must have an initializer. It belongs to the interface, not each implementing object. Interface constants can create the same inlining concerns as other compile-time constants.
+- It has constructors. They cannot be used with `new`, but every subclass constructor calls one with `super(...)`.
+- It may have fields, concrete methods, static members and initialisers.
+- It may have no abstract method at all; `abstract` on the class is then only a ban on creating objects.
+- A subclass that does not implement every abstract method must be declared `abstract` itself, and passes the duty on.
+- A variable may have the abstract type: `Fee flat = new FlatFee();`.
 
-An interface method without a body is implicitly `public abstract`; writing those modifiers is optional. An implementing method must therefore be public. `protected` or package-private implementation would reduce access and fail compilation.
+An abstract method exists to be overridden, so it cannot carry a modifier that forbids overriding:
 
-A default method is implicitly public and provides inherited instance behavior. It cannot be `static`, `final`, or `abstract`. Implementing classes inherit it unless a class method or more specific interface method wins, or a conflict requires an override.
+| Combination | Why it is illegal |
+| --- | --- |
+| `abstract final` | A final method cannot be overridden. The same goes for an `abstract final` class. |
+| `abstract private` | A private method is invisible to subclasses. |
+| `abstract static` | A static method is not overridden. |
 
-A static interface method belongs to the interface and must be called with the interface name, as in `Payable.requirePositiveAmount(...)`. It is not inherited by implementing classes or subinterfaces.
+An abstract method may only be declared in an abstract class or in an interface.
 
-Private interface methods can be instance or static and must have bodies. They let default and static methods share implementation without publishing helpers. They are not inherited and cannot be called by implementing classes. `normalizedReference()` is private instance behavior; `formatCents()` is private static behavior.
+```sh
+javac --release 21 -Xlint:all -Werror AbstractClasses.java
+java AbstractClasses
+```
 
-## Conflict and Inheritance Rules
+Expected output:
 
-When class and interface behavior meet, a concrete class method wins over an interface default. A default from a more specific subinterface wins over an inherited default from its parent interface.
+```text
+flat: 499 cents
+by weight: 600 cents
+```
 
-If two unrelated interfaces provide override-equivalent defaults, the implementing class must override the method. It may invoke a chosen default with `InterfaceName.super.method()`. That syntax names a direct superinterface and is permitted only from instance context.
+## Interfaces and Their Members
 
-Two interfaces can declare the same abstract method compatibly; one implementation can satisfy both. Incompatible return types can make the combined implementation impossible. Static methods with the same name do not conflict because they are not inherited.
+**Rule: an interface may contain constants, abstract methods, default methods, static methods and private methods, and nothing else: no instance fields and no constructors.**
 
-An interface can redeclare an `Object` public instance method such as `toString()` abstractly, but it cannot provide a default method override-equivalent to a public `Object` method. Class behavior remains dominant.
+`InterfaceMembers.java`:
 
-An interface with exactly one abstract method is functional even when it has many default, static, or private methods. Methods matching public `Object` methods do not count toward the single abstract-method total. Lambda expressions are developed in Unit 26.
+```java
+interface Shippable {
+    int MAX_PARCELS = 10;
 
-## Compare Abstraction Tools
+    int parcels();
 
-| Capability | Abstract class | Interface |
+    default String label() {
+        return parcels() + " of at most " + MAX_PARCELS + ", " + size();
+    }
+
+    static boolean valid(int parcels) {
+        return parcels > 0 && parcels <= MAX_PARCELS;
+    }
+
+    private String size() {
+        return parcels() > 5 ? "large" : "small";
+    }
+}
+```
+
+Most of the modifiers are added by the compiler. What the interface above really declares:
+
+| As written | As the compiler reads it | Since |
 | --- | --- | --- |
-| Direct construction | No | No |
-| Instance fields | Yes | No; fields are constants |
+| `int MAX_PARCELS = 10;` | `public static final int MAX_PARCELS = 10;` | |
+| `int parcels();` | `public abstract int parcels();` | |
+| `default String label() { ... }` | `public default String label() { ... }` | Java 8 |
+| `static boolean valid(...) { ... }` | `public static boolean valid(...) { ... }` | Java 8 |
+| `private String size() { ... }` | as written; `private static` is also allowed | Java 9 |
+
+Two consequences are tested again and again. A field of an interface is a constant: it must be given a value, and it cannot be assigned again. And every method of an interface that is not private is public, so `protected` and package access do not exist there, and neither does `final`.
+
+A method without a body and without `default` is abstract. A method with a body must say `default`, `static` or `private`.
+
+## Implementing an Interface
+
+**Rule: a class implements any number of interfaces; a concrete class must provide every abstract method of all of them, and each such method must be public.**
+
+```java
+static class Order implements TrackedShippable {
+    @Override
+    public int parcels() {
+        return 7;
+    }
+
+    @Override
+    public String trackingCode() {
+        return "TRK-1";
+    }
+}
+```
+
+The word `public` is not optional here. The interface method is public, and an implementing method may not have less access; leaving it out gives the "weaker access" error of Unit 13.
+
+An interface extends other interfaces with `extends`, and unlike a class it may extend several:
+
+```java
+interface TrackedShippable extends Shippable, Tracked {
+}
+```
+
+| Declaration | Allowed |
+| --- | --- |
+| `class A extends B` | One superclass. |
+| `class A implements X, Y` | Any number of interfaces. |
+| `class A extends B implements X, Y` | Both, in this order. |
+| `interface X extends Y, Z` | Any number of superinterfaces. |
+| `interface X implements Y` | Never. An interface does not implement. |
+| `class A extends X`, where `X` is an interface | Never. |
+
+**Rule: an implementing class inherits the constants and the default methods of an interface, but not its static methods.**
+
+```java
+System.out.println(Shippable.valid(order.parcels()) + " " + Shippable.valid(11) + " " + Shippable.MAX_PARCELS);
+```
+
+A static method of an interface is called through the interface's name and in no other way. `Order.valid(3)` and `order.valid(3)` do not compile. A static method of a class, by contrast, is inherited by its subclasses.
+
+```sh
+javac --release 21 -Xlint:all -Werror InterfaceMembers.java
+java InterfaceMembers
+```
+
+Expected output:
+
+```text
+7 of at most 10, large
+TRK-1
+true false 10
+```
+
+## When Two Methods Compete
+
+**Rule: a method from a class always wins over a default method; among default methods the most specific interface wins; and if neither settles it, the class must override the method itself.**
+
+`DefaultConflicts.java` has two interfaces that each give a default `label()`:
+
+```java
+static class Parcel implements Tracked, Insured {
+    @Override
+    public String label() {
+        return Tracked.super.label() + " and " + Insured.super.label();
+    }
+}
+```
+
+Without the override, `Parcel` does not compile: the compiler will not choose between two unrelated defaults. Inside the override, `Tracked.super.label()` calls the default of one particular interface. That form is only allowed for an interface that the class names directly in its own `implements` clause.
+
+The other case surprises more people:
+
+```java
+static class Crate {
+    public String label() {
+        return "crate";
+    }
+}
+
+static class TrackedCrate extends Crate implements Tracked {
+}
+```
+
+`TrackedCrate` inherits a `label()` from its superclass and a default `label()` from the interface. No conflict is reported: the class method wins, silently.
+
+The three rules, in the order in which the compiler applies them:
+
+1. A method that the class declares or inherits from a superclass beats any default method.
+2. Otherwise, if one interface extends the other, the default of the more specific interface, the one that extends, wins.
+3. Otherwise the class must override the method, or it does not compile.
+
+```sh
+javac --release 21 -Xlint:all -Werror DefaultConflicts.java
+java DefaultConflicts
+```
+
+Expected output:
+
+```text
+tracked and insured
+crate
+```
+
+## Abstract Class or Interface
+
+**Rule: choose an abstract class to share state and code among closely related classes; choose an interface to describe an ability that unrelated classes can have.**
+
+| | Abstract class | Interface |
+| --- | --- | --- |
+| Instance fields | Yes | No, only constants |
 | Constructors | Yes | No |
-| Abstract instance methods | Yes | Yes, implicitly public |
-| Concrete instance methods | Yes | Default and private methods |
-| Static methods | Yes | Yes, not inherited |
-| Number a class can use directly | Extend one | Implement many |
+| Methods with a body | Yes, with any access | `default`, `static` and `private` ones |
+| Access of abstract methods | Any except private | Always public |
+| How many per class | One superclass | Any number |
+| Can be instantiated | No | No |
 
-| Interface method form | Implicit access | Inherited by class? | Requires body? |
-| --- | --- | --- | --- |
-| `long amountCents();` | `public abstract` | Contract is inherited | No |
-| `default String receiptLine() { ... }` | `public` | Yes | Yes |
-| `static long requirePositiveAmount(...)` | `public` unless private | No | Yes |
-| `private String normalizedReference() { ... }` | `private` | No | Yes |
-
-## Boundary and Failure Cases
-
-`new PaymentTransaction(...)` fails because abstract classes cannot be directly instantiated. A reference, parameter, array, or static member may still use an abstract class or interface type.
-
-If `CardPayment.paymentMethod()` is removed, the class must become abstract or compilation fails. Declaring the method with the wrong parameter list creates an overload rather than satisfying the obligation; `@Override` catches that error.
-
-An interface abstract method is public even when no modifier is written. Implementing it with default access is a common compiler error. The inherited contract cannot be weakened.
-
-Interface fields are constants, not per-object mutable state. Storing payment balance or status in an interface field would create shared static state and cannot support instance-specific updates.
-
-Adding a new abstract interface method breaks existing concrete implementers. Adding a default can evolve behavior compatibly, but a default may create a conflict for classes already implementing another interface with the same signature.
-
-Defaults should express behavior valid for every implementer. `receiptLine()` relies only on the `Payable` contract. If formatting needed fields unique to `PaymentTransaction`, it would not belong in the general interface.
-
-An abstract constructor calling an overridable method can dispatch into concrete subclass code before subclass fields initialize. The same construction warning from Unit 13 applies; constructors should establish base state without invoking abstract hooks.
-
-## Exam-Level Combinations
-
-Analyze an abstraction declaration in five passes:
-
-1. Classify it as a class, abstract class, or interface and list allowed member forms.
-2. Expand implicit interface modifiers: fields are public static final; bodyless methods are public abstract.
-3. Collect every abstract obligation inherited by the candidate concrete class.
-4. Apply override compatibility and default-resolution precedence.
-5. If defaults remain ambiguous, require an explicit class override.
-
-Given `interface A { default String label() { return "A"; } }` and unrelated `B` with the same default, `class C implements A, B` fails until `C` overrides `label()`. Its body can return `A.super.label()`.
-
-Given `interface Parent` with a default and `interface Child extends Parent` overriding that default, a class implementing both inherits `Child`'s more specific behavior without conflict.
-
-Given an abstract superclass method and an interface default with the same signature, the abstract class declaration takes precedence over the default. A concrete subclass must implement the method; the interface default does not rescue it.
-
-Given two interfaces declaring `Number value()` and `Integer value()`, a class can implement one `Integer value()` because the return is covariant for both contracts. Unrelated return types cannot be reconciled.
-
-## Practical Design Tradeoffs
-
-Use an abstract class when related implementations share identity, state, construction rules, and protected implementation. `PaymentTransaction` centralizes immutable payment data and validation.
-
-Use an interface when consumers need a capability independent of one hierarchy. A future invoice or refund could be `Payable` or `Auditable` without extending `PaymentTransaction`.
-
-Default methods help evolve behavior derived entirely from the contract. Keep them small and avoid hidden mutable state. Complex workflows usually belong in services where dependencies and failures are explicit.
-
-An abstract base class creates stronger coupling than an interface because subclasses inherit construction and implementation decisions. Favor the smallest protected surface and final base operations where variation would violate invariants.
-
-Multiple small interfaces can make roles precise, but excessive capability fragmentation burdens callers and implementers. Split interfaces around real consumer needs, not one method per file as a mechanical rule.
+The main example uses both in their proper roles. `Payable` and `Auditable` are abilities; an invoice or a refund could have them without being a payment. `PaymentTransaction` is an abstract class because all payments share two fields, the checks on them, and the method `summary()`.
 
 ## Exam Traps
 
-- An abstract class may have constructors, fields, concrete methods, or no abstract methods.
-- An abstract method cannot be private, static, or final.
-- A concrete class must complete every inherited abstract obligation.
-- Interface fields are implicitly public static final and require initializers.
-- Bodyless interface methods are implicitly public abstract.
-- Default methods are public instance methods and are inherited.
-- Static and private interface methods have bodies and are not inherited.
-- A concrete class method wins over an interface default.
-- Unrelated override-equivalent defaults require a class override.
-- A class extends one class but can implement multiple interfaces.
+Each trap is a file in [`traps/`](traps) that you can run with `java traps/Trap01.java`. The corrected version is next to it, as `Trap01Fixed.java`.
+
+**Trap 1: `new` on an abstract class.**
+
+```java
+Fee fee = new Fee();
+```
+
+```text
+error: Fee is abstract; cannot be instantiated
+```
+
+Fix: create an object of a concrete subclass; the variable may keep the type `Fee`.
+
+**Trap 2: a concrete subclass that leaves an abstract method open.**
+
+```java
+static class Courier extends Fee {
+    long kilometres = 10;
+}
+```
+
+```text
+error: Courier is not abstract and does not override abstract method cents() in Fee
+```
+
+Fix: implement `cents()`, or declare `Courier` abstract.
+
+**Trap 3: implementing an interface method without `public`.**
+
+```java
+static class Invoice implements Payable {
+    long cents() {
+        return 1_500;
+    }
+}
+```
+
+```text
+error: cents() in Invoice cannot implement cents() in Payable
+  attempting to assign weaker access privileges; was public
+```
+
+Fix: `public long cents()`.
+
+**Trap 4: two unrelated defaults.**
+
+```java
+static class Parcel implements Tracked, Insured {
+}
+```
+
+```text
+error: types Tracked and Insured are incompatible;
+  class Parcel inherits unrelated defaults for label() from types Tracked and Insured
+```
+
+Fix: override `label()` in `Parcel`.
+
+**Trap 5: a static interface method through the implementing class.**
+
+```java
+static class Shelf implements Limits {
+}
+```
+
+```java
+Shelf.max()
+```
+
+```text
+error: cannot find symbol
+  symbol:   method max()
+  location: class Shelf
+```
+
+Fix: `Limits.max()`.
+
+**Trap 6: assigning to an interface field.**
+
+```java
+interface Limits {
+    int MAX = 10;
+}
+```
+
+```java
+Limits.MAX = 20;
+```
+
+```text
+error: cannot assign a value to static final variable MAX
+```
+
+Fix: there is none; it is a constant.
+
+**Trap 7: `abstract` together with `final`.**
+
+```java
+abstract final long cents();
+```
+
+```text
+error: illegal combination of modifiers: abstract and final
+```
+
+Fix: one or the other.
+
+**Trap 8: a body without `default`.**
+
+```java
+interface Payable {
+    long cents() {
+        return 0;
+    }
+}
+```
+
+```text
+error: interface abstract methods cannot have body
+```
+
+Fix: `default long cents()`.
+
+**Trap 9: a superclass method beats a default method.**
+
+```java
+static class TrackedCrate extends Crate implements Tracked {
+}
+```
+
+```java
+Tracked tracked = new TrackedCrate();
+System.out.println(tracked.label());
+```
+
+Prints `crate`, although the variable has the interface type and the interface has a default. Fix, if the default is wanted: override `label()` and call `Tracked.super.label()`.
+
+## Worked Trace
+
+`PaymentAbstractionApplication.java`:
+
+```java
+PaymentTransaction card = new CardPayment("pay-130", 15_999, "**** 4242");
+PaymentTransaction giftCard = new GiftCardPayment("pay-131", 3_500, "GIFT-7A");
+
+System.out.println(card.summary());
+System.out.println(giftCard.summary());
+
+Payable payable = card;
+Auditable auditable = card;
+System.out.println(payable.receiptLine());
+System.out.println(auditable.auditEntry());
+```
+
+The abstract class and one of the two interfaces:
+
+```java
+public abstract class PaymentTransaction implements Payable, Auditable {
+```
+
+```java
+    public abstract String paymentMethod();
+
+    public final String summary() {
+        return reference + " | " + paymentMethod() + " | " + amountCents + " cents";
+    }
+```
+
+```java
+default String receiptLine() {
+    return normalizedReference() + " paid " + formatCents(amountCents());
+}
+```
+
+| Step | What runs | Result |
+| ---: | --- | --- |
+| 1 | `new CardPayment(...)` calls `super(reference, amountCents)`. | The constructor of the abstract class checks the reference and calls the static interface method `Payable.requirePositiveAmount`, by the interface's name. |
+| 2 | `card.summary()` | A final method of the abstract class. Its call of `paymentMethod()` runs the `CardPayment` version: `card **** 4242`. |
+| 3 | `giftCard.summary()` | The same code with the `GiftCardPayment` version. |
+| 4 | `Payable payable = card;` | Allowed without a cast: a `PaymentTransaction` is a `Payable`. |
+| 5 | `payable.receiptLine()` | No class overrides it, so the default method runs. It calls the private interface method `normalizedReference()`, which calls `reference()`, implemented in the abstract class, and turns `pay-130` into `PAY-130`. |
+| 6 | `auditable.auditEntry()` | The default method of `Auditable` joins `auditCategory()` and `reference()`, both implemented in the abstract class. |
+
+One object, `card`, is used through three variables of three types. Each variable offers a different set of methods: `summary()` through `PaymentTransaction`, `receiptLine()` through `Payable`, `auditEntry()` through `Auditable`. Both interfaces declare `reference()`; the class implements it once, and that one method serves both.
 
 ## Quiz
 
-1. Which statement about an abstract class is true?
+Every question has a file in [`quiz/`](quiz). Decide on your answer first, then run the file, for example `java quiz/Q01.java`.
 
-   - [ ] A. It cannot declare constructors.
-   - [ ] B. It must declare an abstract method.
-   - [ ] C. It cannot be directly instantiated.
-   - [ ] D. It can contain only protected members.
+1. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-<details>
-<summary>Show answer</summary>
+```java
+public class Q01 {
+    abstract static class Payment {
+        final String reference;
 
-C. An abstract class cannot be directly constructed, even when it has no abstract methods.
+        Payment(String reference) {
+            this.reference = reference;
+            System.out.print("P ");
+        }
 
-[Read more](#abstract-class-mechanics)
+        abstract String method();
 
+        String summary() {
+            return reference + ":" + method();
+        }
+    }
+
+    static class Card extends Payment {
+        Card() {
+            super("c1");
+            System.out.print("C ");
+        }
+
+        @Override
+        String method() {
+            return "card";
+        }
+    }
+
+    public static void main(String[] args) {
+        Payment payment = new Card();
+        System.out.println(payment.summary());
+    }
+}
+```
+
+- [ ] A. `C P c1:card`
+- [ ] B. `P C c1:card`
+- [ ] C. `C c1:card`
+- [ ] D. It does not compile, because an abstract class cannot have a constructor.
+- [ ] E. It does not compile, because `summary()` calls a method without a body.
+
+<details><summary>Show answer</summary>
+
+B. The constructor of the abstract class runs first, through `super("c1")`, then the rest of the `Card` constructor. `summary()` calls `method()` on an object that is a `Card`, which has the body. A has the constructors in the wrong order. C forgets that the superclass constructor runs. D is wrong because abstract classes have constructors for their subclasses to call. E is wrong because at run time there is always a concrete object.
+
+[Read more](#abstract-classes)
 </details>
 
 <br>
 
-2. Choose two. An abstract class may declare:
+2. Choose three. Which declarations in the interface do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Instance fields
-   - [ ] B. Constructors
-   - [ ] C. Direct instances created with `new`
-   - [ ] D. Private abstract methods
+```java
+public class Q02 {
+    interface Shippable {
+        int MAX = 10;
+        private int count = 0;
+        void ship();
+        default void pack() { }
+        static void info() { }
+        private void helper() { }
+        protected void audit();
+        final void lock();
+    }
 
-<details>
-<summary>Show answer</summary>
+    public static void main(String[] args) {
+        System.out.println(Shippable.MAX);
+    }
+}
+```
 
-A and B. Abstract classes can own state and initialize the superclass portion of subclass objects.
+- [ ] A. `private int count = 0;`
+- [ ] B. `default void pack() { }`
+- [ ] C. `static void info() { }`
+- [ ] D. `private void helper() { }`
+- [ ] E. `protected void audit();`
+- [ ] F. `final void lock();`
 
-[Read more](#abstract-class-mechanics)
+<details><summary>Show answer</summary>
 
+A, E and F. A field of an interface is always public, static and final; it cannot be private. A method of an interface is public unless it is private; `protected` does not exist there. `final` is not allowed on an interface method, since its methods are there to be implemented or overridden. B, C and D are the three kinds of method with a body that an interface may have.
+
+[Read more](#interfaces-and-their-members)
 </details>
 
 <br>
 
-3. What modifiers are implicit on `long amountCents();` inside an interface?
+3. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `private static`
-   - [ ] B. `protected final`
-   - [ ] C. `public abstract`
-   - [ ] D. package-private abstract
+```java
+public class Q03 {
+    interface Tracked {
+        default String label() {
+            return "tracked";
+        }
+    }
 
-<details>
-<summary>Show answer</summary>
+    interface Insured {
+        default String label() {
+            return "insured";
+        }
+    }
 
-C. A bodyless interface instance method is public and abstract unless another permitted form is written.
+    static class Parcel implements Tracked, Insured {
+        public String label() {
+            return Tracked.super.label() + "+" + Insured.super.label();
+        }
+    }
 
-[Read more](#interface-mechanics)
+    static class Base {
+        public String label() {
+            return "base";
+        }
+    }
 
+    static class Crate extends Base implements Tracked {
+    }
+
+    public static void main(String[] args) {
+        Tracked tracked = new Crate();
+        System.out.println(new Parcel().label() + " " + new Crate().label() + " " + tracked.label());
+    }
+}
+```
+
+- [ ] A. `tracked+insured base base`
+- [ ] B. `tracked+insured base tracked`
+- [ ] C. `tracked+insured tracked tracked`
+- [ ] D. It does not compile, because `Parcel` inherits two defaults.
+- [ ] E. It does not compile, because `Crate` inherits `label()` twice.
+
+<details><summary>Show answer</summary>
+
+A. `Parcel` overrides `label()` and calls both defaults by name. In `Crate`, the method inherited from the superclass beats the default. The type of the variable makes no difference: the object is a `Crate`, and its `label()` is the one from `Base`. B lets the variable's type choose. C lets the default win over the class. D is wrong because `Parcel` resolves the conflict by overriding. E is wrong because a class method and a default method do not conflict.
+
+[Read more](#when-two-methods-compete)
 </details>
 
 <br>
 
-4. How must an interface static method normally be invoked from another type?
+4. Choose two. Which classes do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Through any implementing object
-   - [ ] B. Through an implementing class name
-   - [ ] C. Through the interface name
-   - [ ] D. Through `super`
+```java
+public class Q04 {
+    abstract static class Fee {
+        abstract long cents();
 
-<details>
-<summary>Show answer</summary>
+        long doubled() {
+            return cents() * 2;
+        }
+    }
 
-C. Static interface methods belong to the interface and are not inherited by implementers.
+    static class Flat extends Fee {
+        long cents() {
+            return 5;
+        }
+    }
 
-[Read more](#interface-mechanics)
+    static class Broken extends Fee {
+    }
 
+    abstract static class Partial extends Fee {
+    }
+
+    static class Deep extends Partial {
+        long cents() {
+            return 1;
+        }
+    }
+
+    static class Wrong extends Fee {
+        long cents(int extra) {
+            return 1;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(new Flat().doubled() + new Deep().doubled());
+    }
+}
+```
+
+- [ ] A. `Flat`
+- [ ] B. `Broken`
+- [ ] C. `Partial`
+- [ ] D. `Deep`
+- [ ] E. `Wrong`
+
+<details><summary>Show answer</summary>
+
+B and E. `Broken` is concrete and has no `cents()`. `Wrong` declares `cents(int)`, which has a different parameter list: it is an overload, and the abstract `cents()` is still open. `Flat` implements the method. `Partial` may leave it open because it is abstract itself. `Deep` is the first concrete class below `Partial` and implements it.
+
+[Read more](#abstract-classes)
 </details>
 
 <br>
 
-5. Which interface member can a default method call but an implementing class cannot inherit?
+5. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. A private interface helper
-   - [ ] B. An abstract method
-   - [ ] C. Another default method
-   - [ ] D. A public constant
+```java
+public class Q05 {
+    interface Limits {
+        int MAX = 3;
 
-<details>
-<summary>Show answer</summary>
+        static int twice() {
+            return MAX * 2;
+        }
 
-A. Private interface methods share internal implementation without joining the public contract.
+        default int max() {
+            return MAX;
+        }
+    }
 
-[Read more](#interface-mechanics)
+    static class Shelf implements Limits {
+        int MAX = 5;
 
+        @Override
+        public int max() {
+            return MAX + Limits.MAX;
+        }
+    }
+
+    public static void main(String[] args) {
+        Shelf shelf = new Shelf();
+        Limits limits = shelf;
+        System.out.println(Limits.MAX + " " + shelf.MAX + " " + limits.MAX + " " + limits.max() + " " + Limits.twice());
+    }
+}
+```
+
+- [ ] A. `3 5 5 8 6`
+- [ ] B. `3 5 3 8 6`
+- [ ] C. `3 5 3 3 6`
+- [ ] D. `3 3 3 6 6`
+- [ ] E. `3 5 3 8 10`
+
+<details><summary>Show answer</summary>
+
+B. `Shelf` declares its own field `MAX`, which hides the constant of the interface. Fields follow the type of the variable: `shelf.MAX` is 5, `limits.MAX` is the constant 3. The method follows the object: `limits.max()` runs the `Shelf` version, 5 + 3. `twice()` is code of the interface and uses the interface's constant: 6. A reads a field by the object's class. C runs the default although it was overridden. D ignores the field of `Shelf`. E lets the static method see the field of `Shelf`.
+
+[Read more](#implementing-an-interface)
 </details>
 
 <br>
 
-6. Two unrelated interfaces provide the same default method signature. What must a class implementing both normally do?
+6. Choose three. Which lines of `main` do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. Inherit both in call order.
-   - [ ] B. Override the method to resolve the conflict.
-   - [ ] C. Become final.
-   - [ ] D. Convert both methods to static automatically.
+```java
+public class Q06 {
+    interface Limits {
+        int MAX = 3;
 
-<details>
-<summary>Show answer</summary>
+        static int twice() {
+            return MAX * 2;
+        }
 
-B. Neither unrelated default is more specific, so the class must choose behavior explicitly.
+        default int max() {
+            return MAX;
+        }
+    }
 
-[Read more](#conflict-and-inheritance-rules)
+    static class Shelf implements Limits {
+    }
 
+    public static void main(String[] args) {
+        Shelf shelf = new Shelf();
+        int a = Limits.twice();
+        int b = Shelf.twice();
+        int c = shelf.twice();
+        int d = shelf.max();
+        int e = Shelf.MAX;
+        Limits.MAX = 4;
+        System.out.println(a + b + c + d + e);
+    }
+}
+```
+
+- [ ] A. `int a = Limits.twice();`
+- [ ] B. `int b = Shelf.twice();`
+- [ ] C. `int c = shelf.twice();`
+- [ ] D. `int d = shelf.max();`
+- [ ] E. `int e = Shelf.MAX;`
+- [ ] F. `Limits.MAX = 4;`
+
+<details><summary>Show answer</summary>
+
+B, C and F. A static method of an interface is not inherited by the implementing class, so it can be reached neither through the class name nor through an object. An interface field is final. A compiles: the interface's own name is the one way to call its static method. D compiles: default methods are inherited. E compiles: constants are inherited too.
+
+[Read more](#implementing-an-interface)
 </details>
 
 <br>
 
-7. A superclass supplies a concrete method and an interface supplies an override-equivalent default. Which wins?
+7. What does this code print? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. The interface default
-   - [ ] B. The concrete class method
-   - [ ] C. Whichever source file compiles first
-   - [ ] D. Compilation always fails
+```java
+public class Q07 {
+    interface Greeter {
+        String name();
 
-<details>
-<summary>Show answer</summary>
+        default String greet() {
+            return "Hello " + name() + suffix();
+        }
 
-B. Concrete class hierarchy behavior takes precedence over an interface default.
+        private String suffix() {
+            return name().length() > 3 ? "!" : ".";
+        }
+    }
 
-[Read more](#conflict-and-inheritance-rules)
+    static class Bot implements Greeter {
+        public String name() {
+            return "Bot";
+        }
+    }
 
+    static class Loud implements Greeter {
+        public String name() {
+            return "Loud";
+        }
+
+        public String greet() {
+            return Greeter.super.greet().toUpperCase();
+        }
+    }
+
+    public static void main(String[] args) {
+        Greeter[] greeters = {new Bot(), new Loud()};
+        for (Greeter greeter : greeters) {
+            System.out.print(greeter.greet() + " ");
+        }
+        System.out.println();
+    }
+}
+```
+
+- [ ] A. `Hello Bot. Hello Loud!`
+- [ ] B. `Hello Bot. HELLO LOUD!`
+- [ ] C. `Hello Bot! HELLO LOUD!`
+- [ ] D. `HELLO BOT. HELLO LOUD!`
+- [ ] E. It does not compile, because `Loud` cannot call the private method `suffix()`.
+
+<details><summary>Show answer</summary>
+
+B. `Bot` inherits the default: its name has three letters, which is not more than three, so the suffix is a full stop. `Loud` overrides `greet()`, calls the default through `Greeter.super.greet()`, which gives `Hello Loud!`, and converts it to upper case. A forgets the override. C is wrong about `3 > 3`. D applies the override of `Loud` to `Bot`. E is wrong because `Loud` does not call `suffix()`; the default method of the interface does, and that is allowed.
+
+[Read more](#interfaces-and-their-members)
 </details>
 
 <br>
 
-8. An interface field `int LIMIT = 10;` implicitly has which modifiers?
+8. What is the result? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. `private final`
-   - [ ] B. `public static final`
-   - [ ] C. `protected static`
-   - [ ] D. `public volatile`
+```java
+public class Q08 {
+    interface A {
+        default String who() {
+            return "A";
+        }
+    }
 
-<details>
-<summary>Show answer</summary>
+    interface B extends A {
+        default String who() {
+            return "B" + A.super.who();
+        }
+    }
 
-B. Interface fields are public static final constants and must be initialized.
+    interface C extends A {
+    }
 
-[Read more](#interface-mechanics)
+    static class X implements B, C {
+    }
 
+    static class Y implements C {
+        public String who() {
+            return "Y" + C.super.who();
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(new X().who() + " " + new Y().who());
+    }
+}
+```
+
+- [ ] A. `BA YA`
+- [ ] B. `A YA`
+- [ ] C. `BA Y`
+- [ ] D. It does not compile, because `X` inherits `who()` from both `B` and `C`.
+- [ ] E. It does not compile, because `C` has no `who()` for `C.super.who()` to call.
+
+<details><summary>Show answer</summary>
+
+A. `X` receives `who()` along two paths, but both lead back to the same method of `A`, and `B` overrides it. `B` is more specific than `A`, so its default wins without a conflict. `Y` calls `C.super.who()`; `C` inherits the default of `A`, so that is `A`. B ignores the override in `B`. C forgets the call. D is wrong because the defaults are not unrelated. E is wrong because `C` has the inherited default.
+
+[Read more](#when-two-methods-compete)
 </details>
 
 <br>
 
-9. What happens if a concrete class fails to implement one inherited abstract method?
+9. Choose three. Which method declarations do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. The method returns a default value.
-   - [ ] B. The JVM creates the method at runtime.
-   - [ ] C. Compilation fails unless the class is abstract.
-   - [ ] D. The interface default constructor handles it.
+```java
+public class Q09 {
+    abstract static class Task {
+        abstract void a();
 
-<details>
-<summary>Show answer</summary>
+        abstract final void b();
 
-C. Only an abstract class may leave an abstract obligation incomplete.
+        private abstract void c();
 
-[Read more](#abstract-class-mechanics)
+        abstract static void d();
 
+        protected abstract void e();
+
+        final void f() {
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("tasks");
+    }
+}
+```
+
+- [ ] A. `abstract void a();`
+- [ ] B. `abstract final void b();`
+- [ ] C. `private abstract void c();`
+- [ ] D. `abstract static void d();`
+- [ ] E. `protected abstract void e();`
+- [ ] F. `final void f() { }`
+
+<details><summary>Show answer</summary>
+
+B, C and D. An abstract method must be overridden by a subclass. `final` forbids overriding, `private` hides the method from subclasses, and a static method is not overridden at all. A and E are ordinary abstract methods with package and protected access. F is a concrete method that subclasses may not override, which is legal in an abstract class.
+
+[Read more](#abstract-classes)
 </details>
 
 <br>
 
-10. Which design best fits a capability needed by unrelated classes?
+10. Choose three. Which lines of `main` do not compile? (Objective: Using Object-Oriented Concepts in Java)
 
-   - [ ] A. One shared concrete superclass solely for that capability
-   - [ ] B. An interface expressing the consumer-facing contract
-   - [ ] C. A public mutable static field
-   - [ ] D. A private constructor in every class
+```java
+public class Q10 {
+    interface Payable {
+        long cents();
+    }
 
-<details>
-<summary>Show answer</summary>
+    interface Auditable {
+        String reference();
+    }
 
-B. Interfaces allow unrelated class hierarchies to promise the same capability.
+    static class Invoice implements Payable, Auditable {
+        public long cents() {
+            return 100;
+        }
 
-[Read more](#practical-design-tradeoffs)
+        public String reference() {
+            return "INV-1";
+        }
 
+        String note() {
+            return "net 30";
+        }
+    }
+
+    public static void main(String[] args) {
+        Invoice invoice = new Invoice();
+        Payable payable = invoice;
+        Auditable auditable = invoice;
+        long a = payable.cents();
+        String b = payable.reference();
+        Auditable c = payable;
+        String d = auditable.note();
+        Object e = payable;
+        System.out.println(a + b + c + d + e);
+    }
+}
+```
+
+- [ ] A. `long a = payable.cents();`
+- [ ] B. `String b = payable.reference();`
+- [ ] C. `Auditable c = payable;`
+- [ ] D. `String d = auditable.note();`
+- [ ] E. `Object e = payable;`
+
+<details><summary>Show answer</summary>
+
+B, C and D. A variable of type `Payable` offers only what `Payable` declares; `reference()` belongs to the other interface. `Payable` and `Auditable` are unrelated types, so one cannot be assigned to the other without a cast, even though this object happens to be both. `note()` is a method of `Invoice` and is not offered by a variable of type `Auditable`. A compiles: `cents()` is declared in `Payable`. E compiles: every object is an `Object`.
+
+[Read more](#implementing-an-interface)
 </details>
-
-## Debugging
-
-For an incomplete concrete class, list abstract methods from its superclass and every interface. Expand implicit public access, compare parameter and return types exactly, and use `@Override` to detect accidental overloads. Check that implementation access is not narrower.
-
-For a default-method conflict, identify concrete superclass methods first, then the most specific interface, then unrelated defaults. Add one explicit override when precedence does not choose a winner, and call `InterfaceName.super.method()` only when a direct superinterface default is needed.
-
-For an inaccessible helper, classify it as inherited instance behavior, interface static behavior, or private interface implementation. Invoke static methods through the interface name and keep private helpers inside default or static interface code.
 
 ## Practice Lab
 
-**Challenge:** Add refund processing as an independent capability without duplicating payment state.
+Write `PaymentDesk.java` in a folder of your own: one class with a `main` method, and inside it one interface and three classes, all nested and static.
 
-1. Add `Refundable.java` with an abstract `refundableCents()` method and a default method formatting a refund policy line.
-2. Use a private interface helper in that default and a static method validating refund amounts.
-3. Make `CardPayment` implement `Refundable` while `GiftCardPayment` remains only payable and auditable.
-4. Add `BankTransferPayment.java` as another concrete `PaymentTransaction` subtype.
-5. Add two unrelated interfaces with the same default status method, implement both on the bank transfer, and resolve the conflict explicitly.
-6. Call one chosen default with `InterfaceName.super.method()` inside the override.
-7. Process all payments through `Payable` references and refundable payments through `Refundable` references without downcasts.
-8. Explain why refund capability belongs in an interface while reference and amount state remain in the abstract class.
+1. The interface `Payable` declares `long cents()` and `String reference()`.
+2. Give it a default method `receipt()` that returns the reference in upper case, ` paid `, the cents and ` cents`. Put the conversion to upper case into a private method of the interface.
+3. Give it a static method `requirePositive(long cents)` that throws an `IllegalArgumentException` for an amount of 0 or less and returns the amount otherwise.
+4. The abstract class `Payment` implements `Payable`. It keeps the reference and the amount in private final fields, checks the amount in its constructor with the static method, and implements `reference()` and `cents()` as final methods.
+5. `Payment` declares an abstract method `String method()` and a final method `summary()` that returns the reference, the method and the amount, separated by ` | `.
+6. `CardPayment` extends `Payment`, adds a masked card number, and returns `card ` and the number as its method.
+7. `CashPayment` extends `Payment`, returns `cash` as its method, and overrides `receipt()` to add `, no change given` to the inherited text.
+8. In `main`, put a card payment `pay-1` of 15,999 cents with the card `**** 4242` and a cash payment `pay-2` of 500 cents into an array of `Payment`. For each, print the summary and, through a variable of type `Payable`, the receipt.
+9. Write down the four lines you expect before you run it with `java PaymentDesk.java`.
+10. In `CashPayment`, try `Payable.super.receipt()` instead of `super.receipt()` and read the compiler's message. Explain it with the rule about directly named interfaces.
 
-**Deliverable:** The existing payment feature plus refund and bank-transfer types, demonstrating abstract completion, multiple capabilities, private helpers, static validation, and default conflict resolution.
+Try it before you open the model solution in [`solution/PaymentDesk.java`](solution/PaymentDesk.java). The expected output is written in the comment at the top of that file.
 
-**Requirements:** Solve the exercise through abstract members, interface contracts, overriding, and dynamic dispatch without casting or `instanceof`. Write expected output first, compile all Unit 14 files after each change, and identify whether each invoked method comes from a class, abstract base, or interface.
+## What Next
+
+[Unit 15](../15-object-lifecycle-nested-types-and-enums/unit-15.md) covers what is still missing about objects: the methods every class inherits from `Object`, classes inside classes, and enums.

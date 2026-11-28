@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: adjust(int) has protected access in StockItem
