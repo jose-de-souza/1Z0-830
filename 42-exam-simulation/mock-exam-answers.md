@@ -300,13 +300,13 @@
 
 **Correct answer:** A and D
 
-**A.** `String::compareTo` is correct. `String.compareTo(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference targeting `BiFunction<String, String, Integer>`, the first functional parameter supplies the receiver and the second supplies `compareTo`'s argument, so it behaves like `(s1, s2) -> s1.compareTo(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#receiver-adds-a-parameter)
+**A.** `String::compareTo` is correct. `String.compareTo(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference targeting `BiFunction<String, String, Integer>`, the first functional parameter supplies the receiver and the second supplies `compareTo`'s argument, so it behaves like `(s1, s2) -> s1.compareTo(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#unbound-instance-references)
 
 **B.** `String::length` is incorrect. `length()` takes no parameters, so an unbound reference to it only consumes the first functional parameter as the receiver and has no method parameter to receive the second functional parameter; its arity does not match the two-parameter shape `BiFunction` requires.
 
 **C.** `Integer::parseInt` is incorrect. `parseInt(String)` takes only one parameter, and `parseInt(String, int)` expects an `int` radix as its second parameter, not a `String`; neither overload accepts two `String` arguments the way `BiFunction<String, String, Integer>` supplies them.
 
-**D.** `String::indexOf` is correct. `indexOf(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference, the first functional parameter supplies the receiver and the second supplies `indexOf`'s argument, behaving like `(s1, s2) -> s1.indexOf(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#receiver-adds-a-parameter)
+**D.** `String::indexOf` is correct. `indexOf(String)` is an instance method taking one `String` parameter and returning `int`. As an unbound instance reference, the first functional parameter supplies the receiver and the second supplies `indexOf`'s argument, behaving like `(s1, s2) -> s1.indexOf(s2)`, whose `int` result boxes to `Integer`. [Read more](../27-method-references/unit-27.md#unbound-instance-references)
 
 **E.** `StringBuilder::new` is incorrect. As a constructor reference, no functional parameter is consumed as a receiver; all functional parameters would need to match a single `StringBuilder` constructor's parameters directly. No `StringBuilder` constructor accepts two `String` arguments, and its constructed type is `StringBuilder`, not `Integer`, so it cannot implement this `BiFunction` on either count.
 
