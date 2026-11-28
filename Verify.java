@@ -1,0 +1,372 @@
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.PathMatcher;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * Checks that the course does what its lessons say.
+ *
+ * <p>Run it from the repository root with nothing but a JDK (21 or later):
+ *
+ * <pre>
+ *     java Verify.java            every unit and every link
+ *     java Verify.java 02 18      only the units whose folder starts with 02 or 18
+ * </pre>
+ *
+ * <p>It performs two checks:
+ *
+ * <ol>
+ *   <li>In every unit lesson it finds each block of {@code javac} and {@code java} commands that
+ *       is followed by an "Expected output" block, runs the commands in a temporary copy of the
+ *       unit folder, and compares what the program prints with what the lesson says.
+ *   <li>It follows every relative link in every Markdown file and checks that the file and the
+ *       heading it points to exist.
+ * </ol>
+ *
+ * <p>Nothing is skipped silently: a unit without a block it can run is listed as NOT CHECKED. The
+ * exit code is 0 only when nothing failed.
+ */
+public class Verify {
+
+    private static final Pattern FENCE = Pattern.compile("```(\\w*)\\n(.*?)\\n```", Pattern.DOTALL);
+    private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
+    private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*?)\\s*#*\\s*$");
+
+    private static final List<String> failures = new ArrayList<>();
+    private static final List<String> notChecked = new ArrayList<>();
+    private static int passed;
+
+    public static void main(String[] args) throws IOException {
+        Path root = Path.of("").toAbsolutePath();
+        if (!Files.exists(root.resolve("Verify.java"))) {
+            System.err.println("Run this command from the repository root: java Verify.java");
+            System.exit(2);
+        }
+        List<Path> units;
+        try (Stream<Path> children = Files.list(root)) {
+            units = children.filter(Files::isDirectory)
+                    .filter(directory -> directory.getFileName().toString().matches("\\d\\d-.+"))
+                    .filter(directory -> selected(directory, args))
+                    .sorted()
+                    .toList();
+        }
+        for (Path unit : units) {
+            checkUnit(unit);
+        }
+        if (args.length == 0) {
+            checkLinks(root);
+        }
+
+        System.out.println();
+        if (!notChecked.isEmpty()) {
+            System.out.println("NOT CHECKED");
+            notChecked.forEach(line -> System.out.println("  " + line));
+        }
+        if (!failures.isEmpty()) {
+            System.out.println("FAILED");
+            failures.forEach(line -> System.out.println("  " + line));
+        }
+        System.out.printf("%d passed, %d failed, %d not checked%n", passed, failures.size(), notChecked.size());
+        System.exit(failures.isEmpty() ? 0 : 1);
+    }
+
+    private static boolean selected(Path unit, String[] prefixes) {
+        if (prefixes.length == 0) {
+            return true;
+        }
+        String name = unit.getFileName().toString();
+        return Stream.of(prefixes).anyMatch(name::startsWith);
+    }
+
+    // ---------------------------------------------------------------- documented commands
+
+    /** One block of commands and the output the lesson promises for it. */
+    private record Documented(List<String> commands, String expectedOutput) {
+    }
+
+    private static void checkUnit(Path unit) throws IOException {
+        String name = unit.getFileName().toString();
+        Path lesson = unit.resolve("unit-" + name.substring(0, 2) + ".md");
+        if (!Files.exists(lesson)) {
+            notChecked.add(name + ": no lesson file " + lesson.getFileName());
+            return;
+        }
+        List<Documented> blocks = documentedBlocks(read(lesson));
+        if (blocks.isEmpty()) {
+            notChecked.add(name + ": no javac/java command block followed by an expected output");
+            System.out.println("not checked  " + name);
+            return;
+        }
+        int number = 0;
+        for (Documented block : blocks) {
+            number++;
+            String label = name + (blocks.size() > 1 ? " (block " + number + ")" : "");
+            String problem = runAndCompare(unit, block);
+            if (problem == null) {
+                passed++;
+                System.out.println("ok           " + label);
+            } else {
+                failures.add(label + ": " + problem);
+                System.out.println("FAILED       " + label);
+            }
+        }
+    }
+
+    /** Finds command blocks whose next fenced block is introduced by the words "Expected output". */
+    private static List<Documented> documentedBlocks(String lesson) {
+        List<Documented> blocks = new ArrayList<>();
+        Matcher fence = FENCE.matcher(lesson);
+        List<int[]> spans = new ArrayList<>();
+        List<String> bodies = new ArrayList<>();
+        while (fence.find()) {
+            spans.add(new int[] {fence.start(), fence.end()});
+            bodies.add(fence.group(2));
+        }
+        // A lesson may compile in one block and run in the next: preparation carries over.
+        List<String> preparation = new ArrayList<>();
+        for (int i = 0; i + 1 < bodies.size(); i++) {
+            List<String> lines = bodies.get(i).lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+            boolean commands = !lines.isEmpty() && lines.stream().allMatch(line -> line.matches("(javac|java|mkdir) .+"));
+            if (!commands) {
+                continue;
+            }
+            String between = lesson.substring(spans.get(i)[1], spans.get(i + 1)[0]);
+            boolean runs = lines.stream().anyMatch(line -> line.startsWith("java "));
+            if (runs && between.toLowerCase().contains("expected output")) {
+                List<String> all = new ArrayList<>(preparation);
+                all.addAll(lines);
+                blocks.add(new Documented(all, bodies.get(i + 1)));
+                preparation.clear();
+            } else {
+                lines.stream().filter(line -> !line.startsWith("java ")).forEach(preparation::add);
+            }
+        }
+        return blocks;
+    }
+
+    /** Returns null when the output matches the lesson, otherwise a description of the problem. */
+    private static String runAndCompare(Path unit, Documented block) throws IOException {
+        Path work = Files.createTempDirectory("verify-");
+        try {
+            copyTree(unit, work);
+            StringBuilder output = new StringBuilder();
+            List<String> launches = new ArrayList<>();
+            for (String command : block.commands()) {
+                List<String> words = new ArrayList<>(List.of(command.split("\\s+")));
+                String tool = words.remove(0);
+                if (tool.equals("mkdir")) {
+                    for (String directory : words) {
+                        Files.createDirectories(work.resolve(directory));
+                    }
+                    continue;
+                }
+                Result result = run(work, tool, expand(work, words));
+                if (tool.equals("javac") && result.exitCode() != 0) {
+                    return "`" + command + "` failed:\n" + indent(result.output());
+                }
+                if (tool.equals("java")) {
+                    output.append(result.output());
+                    launches.add(normalise(result.output()));
+                }
+            }
+            String expected = normalise(block.expectedOutput());
+            String actual = normalise(output.toString());
+            // Several launches either print the block together or, as in "both launches", each print it.
+            boolean matches = expected.equals(actual) || launches.stream().allMatch(expected::equals);
+            return matches ? null : "output differs from the lesson\n" + difference(expected, actual);
+        } finally {
+            deleteTree(work);
+        }
+    }
+
+    private record Result(int exitCode, String output) {
+    }
+
+    /** Runs javac or java from the JDK that runs this program; no shell and no PATH involved. */
+    private static Result run(Path directory, String tool, List<String> arguments) throws IOException {
+        String executable = Path.of(System.getProperty("java.home"), "bin", tool).toString();
+        List<String> command = new ArrayList<>(List.of(executable));
+        if (tool.equals("java")) {
+            command.add("-Dfile.encoding=UTF-8");
+            command.add("-Dstdout.encoding=UTF-8");
+            command.add("-Dstderr.encoding=UTF-8");
+        } else {
+            command.add("-encoding");
+            command.add("UTF-8");
+        }
+        command.addAll(arguments);
+        Path log = Files.createTempFile("verify-", ".log");
+        try {
+            Process process = new ProcessBuilder(command).directory(directory.toFile())
+                    .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+            if (!process.waitFor(2, TimeUnit.MINUTES)) {
+                process.destroyForcibly();
+                return new Result(-1, "timed out after two minutes");
+            }
+            return new Result(process.exitValue(), Files.readString(log, StandardCharsets.UTF_8));
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return new Result(-1, "interrupted");
+        } finally {
+            Files.deleteIfExists(log);
+        }
+    }
+
+    /** Expands patterns such as *.java, which a shell would expand, and class-path separators. */
+    private static List<String> expand(Path directory, List<String> words) throws IOException {
+        List<String> expanded = new ArrayList<>();
+        String previous = "";
+        for (String word : words) {
+            if (previous.matches("-cp|-classpath|--class-path|-p|--module-path")) {
+                expanded.add(word.replace(":", System.getProperty("path.separator")));
+            } else if (word.contains("*")) {
+                Path pattern = Path.of(word);
+                Path folder = pattern.getParent() == null ? directory : directory.resolve(pattern.getParent());
+                PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + pattern.getFileName());
+                try (Stream<Path> files = Files.list(folder)) {
+                    files.filter(file -> matcher.matches(file.getFileName())).sorted()
+                            .forEach(file -> expanded.add(directory.relativize(file).toString()));
+                }
+            } else {
+                expanded.add(word);
+            }
+            previous = word;
+        }
+        return expanded;
+    }
+
+    // ---------------------------------------------------------------- links
+
+    private static void checkLinks(Path root) throws IOException {
+        List<Path> pages;
+        try (Stream<Path> files = Files.walk(root)) {
+            pages = files.filter(file -> file.toString().endsWith(".md"))
+                    .filter(file -> !root.relativize(file).toString().startsWith("."))
+                    .filter(file -> !Set.of("AGENTS.md", "CLAUDE.md").contains(file.getFileName().toString()))
+                    .sorted()
+                    .toList();
+        }
+        Map<Path, Set<String>> anchorsByPage = new HashMap<>();
+        int links = 0;
+        int broken = 0;
+        for (Path page : pages) {
+            Matcher link = LINK.matcher(FENCE.matcher(read(page)).replaceAll(""));
+            while (link.find()) {
+                String target = link.group(1);
+                if (target.matches("[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
+                    continue; // an address on the web, not a file of this repository
+                }
+                links++;
+                String[] parts = target.split("#", 2);
+                Path destination = parts[0].isEmpty() ? page : page.getParent().resolve(parts[0]).normalize();
+                String problem = null;
+                if (!Files.exists(destination)) {
+                    problem = "no such file";
+                } else if (parts.length == 2 && destination.toString().endsWith(".md")) {
+                    Set<String> anchors = anchorsByPage.computeIfAbsent(destination, Verify::anchors);
+                    if (!anchors.contains(parts[1])) {
+                        problem = "no such heading";
+                    }
+                }
+                if (problem != null) {
+                    broken++;
+                    failures.add("link in " + root.relativize(page) + " -> " + target + " (" + problem + ")");
+                }
+            }
+        }
+        if (broken == 0) {
+            passed++;
+        }
+        System.out.println((broken == 0 ? "ok           " : "FAILED       ") + links + " links in " + pages.size() + " Markdown files");
+    }
+
+    /** The anchors GitHub generates for the headings of a page. */
+    private static Set<String> anchors(Path page) {
+        Set<String> anchors = new HashSet<>();
+        Map<String, Integer> seen = new HashMap<>();
+        boolean insideFence = false;
+        for (String line : read(page).split("\n")) {
+            if (line.stripLeading().startsWith("```")) {
+                insideFence = !insideFence;
+                continue;
+            }
+            Matcher heading = HEADING.matcher(line);
+            if (insideFence || !heading.matches()) {
+                continue;
+            }
+            String anchor = heading.group(1).strip().toLowerCase()
+                    .replaceAll("[^\\p{L}\\p{N}_\\- ]", "").replace(' ', '-');
+            int repeats = seen.merge(anchor, 1, Integer::sum) - 1;
+            anchors.add(repeats == 0 ? anchor : anchor + "-" + repeats);
+        }
+        return anchors;
+    }
+
+    // ---------------------------------------------------------------- small helpers
+
+    private static String read(Path file) {
+        try {
+            return Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n");
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    /** Line endings and trailing blanks never count as a difference. */
+    private static String normalise(String text) {
+        return text.replace("\r\n", "\n").lines().map(String::stripTrailing)
+                .reduce((first, second) -> first + "\n" + second).orElse("").strip();
+    }
+
+    private static String difference(String expected, String actual) {
+        String[] wanted = expected.split("\n", -1);
+        String[] printed = actual.split("\n", -1);
+        for (int i = 0; i < Math.max(wanted.length, printed.length); i++) {
+            String want = i < wanted.length ? wanted[i] : "<no more lines>";
+            String got = i < printed.length ? printed[i] : "<no more lines>";
+            if (!want.equals(got)) {
+                return "      line " + (i + 1) + "\n      lesson:  " + want + "\n      program: " + got;
+            }
+        }
+        return "";
+    }
+
+    private static String indent(String text) {
+        return text.lines().limit(12).map(line -> "      " + line).reduce((a, b) -> a + "\n" + b).orElse("");
+    }
+
+    private static void copyTree(Path from, Path to) throws IOException {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path source : files.toList()) {
+                Path target = to.resolve(from.relativize(source).toString());
+                if (Files.isDirectory(source)) {
+                    Files.createDirectories(target);
+                } else {
+                    Files.copy(source, target);
+                }
+            }
+        }
+    }
+
+    private static void deleteTree(Path directory) {
+        try (Stream<Path> files = Files.walk(directory)) {
+            files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
+        } catch (IOException ignored) {
+            // a temporary directory that cannot be removed does not change the result
+        }
+    }
+}
