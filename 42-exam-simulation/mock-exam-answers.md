@@ -442,7 +442,7 @@
 
 **A.** `TAB` is incorrect. It would require the second-declared resource (`b`) to close before the first (`a`), printing `B` before `A`, but try-with-resources closes resources in exactly the reverse of their declaration order, so `a` closes first.
 
-**B.** `TBA` is correct. The try body runs first and prints `T`. Resources close in reverse declaration order: `b` (the later-declared resource) closes first and prints `B`, then `a` closes and prints `A`. The full output is `T`, `B`, `A`, concatenated as `TBA`. [Read more](../19-try-with-resources/unit-19.md#resource-mechanics)
+**B.** `TBA` is correct. The try body runs first and prints `T`. Resources close in reverse declaration order: `b` (the later-declared resource) closes first and prints `B`, then `a` closes and prints `A`. The full output is `T`, `B`, `A`, concatenated as `TBA`. [Read more](../19-try-with-resources/unit-19.md#closing-order)
 
 **C.** `ABT` is incorrect. It would require both resources to close before the try body executes, but the body always runs to completion (or throws) before any automatic closing begins.
 
@@ -454,11 +454,11 @@
 
 **Correct answer:** A and C
 
-**A.** "`X` is the primary exception" is correct. When the try body completes abruptly with `X`, Java retains `X` as the primary failure while it proceeds to close every initialized resource, regardless of what those closes themselves throw. [Read more](../19-try-with-resources/unit-19.md#primary-and-suppressed-failures)
+**A.** "`X` is the primary exception" is correct. When the try body completes abruptly with `X`, Java retains `X` as the primary failure while it proceeds to close every initialized resource, regardless of what those closes themselves throw. [Read more](../19-try-with-resources/unit-19.md#suppressed-exceptions)
 
 **B.** "`Z` replaces every earlier exception" is incorrect. Later close failures never replace the primary exception; they are attached to it with `addSuppressed()` instead, so `X` remains the exception that propagates while `Y` and `Z` become secondary, recorded failures.
 
-**C.** "`Y` and `Z` are suppressed on `X` in that order" is correct. Resources close in reverse declaration order, so the second resource's `close()` (throwing `Y`) runs before the first resource's `close()` (throwing `Z`); each failure is added to `X`'s suppressed list as it is encountered, giving the order `Y` then `Z`. [Read more](../19-try-with-resources/unit-19.md#primary-and-suppressed-failures)
+**C.** "`Y` and `Z` are suppressed on `X` in that order" is correct. Resources close in reverse declaration order, so the second resource's `close()` (throwing `Y`) runs before the first resource's `close()` (throwing `Z`); each failure is added to `X`'s suppressed list as it is encountered, giving the order `Y` then `Z`. [Read more](../19-try-with-resources/unit-19.md#suppressed-exceptions)
 
 **D.** "Suppressed exceptions are available from `getCause()`" is incorrect. Suppressed failures are retrieved through `getSuppressed()`, which returns an array; `getCause()` reflects a distinct translation relationship between one exception and another, not this attach-while-closing relationship.
 
