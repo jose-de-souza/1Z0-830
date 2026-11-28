@@ -55,7 +55,7 @@ Trace values across the files:
 3. `normalizedCatalog.split("\\R")` interprets `\\R` as a regular expression for a line-break sequence and returns three rows.
 4. Each call to `CatalogRowParser.parse` uses `split(",", -1)`. The negative limit preserves trailing empty fields, which matters for delimited data even though these sample rows are complete.
 5. `strip()` removes padding around each field. `replace("_", " ")` returns a readable description, and `Integer.valueOf(...)` parses threshold text into an `Integer` object.
-6. The parser constructs a `CatalogProduct`. The record syntax generates accessors such as `sku()` and is developed fully in Unit 15.
+6. The parser constructs a `CatalogProduct`. The record syntax generates accessors such as `sku()` and is developed fully in Unit 17.
 7. `format` calls `String.join` to combine four product values with ` | `. The application prints both products and subtracts one header from the row count.
 
 For the first data row, `fields[1]` initially contains `" Mechanical Keyboard "`; after `strip`, `name` refers to `"Mechanical Keyboard"`. The original row remains unchanged.
@@ -100,7 +100,7 @@ Indexes satisfy `0 <= index < length()`. Substring ranges satisfy `0 <= start <=
 
 `split` accepts a regular expression. `"a.b".split(".")` does not mean split on a literal period because `.` is a regex metacharacter. Use `split("\\.")`. The one-argument form drops trailing empty results; `"sku,name,".split(",", -1)` preserves the missing final field.
 
-The current parser trusts exactly four comma-separated fields and valid threshold text. A short row can cause `ArrayIndexOutOfBoundsException`; nonnumeric threshold text causes `NumberFormatException`; a null row causes `NullPointerException`. Validation and exception translation become explicit storefront features in Units 05 and 16.
+The current parser trusts exactly four comma-separated fields and valid threshold text. A short row can cause `ArrayIndexOutOfBoundsException`; nonnumeric threshold text causes `NumberFormatException`; a null row causes `NullPointerException`. Validation and exception translation become explicit storefront features in Units 6 and 18.
 
 Text blocks normalize incidental indentation but do not parse formats such as CSV or JSON. This unit's rows deliberately contain no quoted commas. Production CSV requires a format-aware parser because splitting on every comma cannot handle escaping and quoted fields correctly.
 
@@ -371,6 +371,6 @@ Classify these cases before repairing them: a three-field row fails during array
 **Requirements:**
 - Keep parsing in `CatalogRowParser`, formatting in `CatalogTextFormatter`, data in `CatalogProduct`, and orchestration in `CatalogImportApplication`.
 - Make the requested behavior observable through output, a returned value, or a deliberate compiler/runtime result.
-- Compile all Unit 03 source files after each change and keep the feature independently runnable.
+- Compile all Unit 3 source files after each change and keep the feature independently runnable.
 
 **Verify:** Re-run the unit from its own directory and explain the result in terms of this unit's core rule.

@@ -62,7 +62,7 @@ Trace the feature in order:
 7. `subtotal - discount + shipping` groups left to right, producing `23_398`.
 8. `percentageSaved` derives the same subtotal and valid discount from the order line. `discount * 100 / subtotal` produces `14`, not `15`, because the earlier discount rounded down to whole cents. For trusted nonnegative order values, the validated discount is bounded by the subtotal, so the explicit cast from `long` to `int` is justified after division.
 
-The record syntax generates `OrderLine` accessors and is developed in Unit 15. Here, focus on expression types and values moving through the calculator.
+The record syntax generates `OrderLine` accessors and is developed in Unit 17. Here, focus on expression types and values moving through the calculator.
 
 ## Numeric Rules
 
@@ -371,4 +371,4 @@ For option flags, print binary values with `Integer.toBinaryString`. Verify that
 
 **Deliverable:** The existing checkout feature plus `TaxCalculator.java`, with expected subtotal, discount, tax, shipping, and total output.
 
-**Requirements:** Keep monetary values as `long` cents. State the rounding policy, justify every cast, test zero and maximum accepted inputs, write expected output first, and compile all Unit 04 files after each change.
+**Requirements:** Keep monetary values as `long` cents. State the rounding policy, justify every cast, test zero and maximum accepted inputs, write expected output first, and compile all Unit 4 files after each change.

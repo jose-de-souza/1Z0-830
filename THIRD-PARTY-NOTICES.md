@@ -2,7 +2,7 @@
 
 ## H2 Database Engine
 
-`43-jdbc-and-transactions/h2-2.4.240.jar` is the unmodified H2 Database Engine,
+`43-ecommerce/h2-2.4.240.jar` is the unmodified H2 Database Engine,
 version 2.4.240, redistributed in binary form so that unit 43 runs without a
 download.
 
