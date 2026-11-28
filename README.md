@@ -18,18 +18,18 @@ Every resource has a specific job:
 - **Runnable code examples** turn language rules into visible behavior. You compile and run real Java 21 instead of merely reading fragments.
 - **Clear code explanations** walk through important statements, decisions, object relationships, and execution flow so that you understand why the program behaves as it does.
 - **Exam traps** expose easily confused rules, compiler errors, runtime failures, and misleading assumptions that appear in professional-certification questions.
-- **Quizzes** make you retrieve and apply what you learned instead of mistaking recognition for mastery. Unit 01 is a practical first tour; the later teaching units add formal quizzes.
+- **Quizzes** make you retrieve and apply what you learned instead of mistaking recognition for mastery. Unit 1 is a practical first tour; the later teaching units add formal quizzes.
 - **Debugging guides** teach you to diagnose compiler messages, incorrect output, exceptions, and faulty reasoning systematically.
 - **Coding challenges and practice labs** require you to change or extend the programs independently. This is where borrowed understanding becomes your own skill.
 - **Independent run instructions** show the exact terminal commands needed to compile, execute, test, and inspect each unit without an IDE hiding the process.
 - **Diagrams and worked examples** make object relationships, module boundaries, stream pipelines, concurrency, persistence, and application architecture easier to see and trace.
 - **Objective coverage** maps the official `1Z0-830` topics to the units that teach them, giving you a precise revision route.
 
-And then there is the mock exam. [Unit 42](42-exam-conventions-and-objective-drills/unit-42.md) is a full 50-question, 120-minute Java SE 21 Professional exam simulation, complete with strict sitting instructions and a separate answer guide. This is not a decorative final quiz. It is your dress rehearsal: a demanding opportunity to practice time management, expose weak objectives, distinguish knowledge from guessing, and experience sustained exam pressure before the real appointment. Take it seriously, complete it in one uninterrupted sitting, and study every answer explanation afterward, including the questions you answered correctly by chance.
+And then there is the mock exam. [Unit 42](42-exam-simulation/unit-42.md) is a full 50-question, 120-minute Java SE 21 Professional exam simulation, complete with strict sitting instructions and a separate answer guide. This is not a decorative final quiz. It is your dress rehearsal: a demanding opportunity to practice time management, expose weak objectives, distinguish knowledge from guessing, and experience sustained exam pressure before the real appointment. Take it seriously, complete it in one uninterrupted sitting, and study every answer explanation afterward, including the questions you answered correctly by chance.
 
 ## The Ecommerce Journey
 
-Throughout the course, Ecommerce-flavored examples give isolated Java features a recognizable business context. Concepts that begin as values, classes, collections, exceptions, streams, modules, concurrency, annotations, and persistence decisions eventually meet in [Unit 43](43-jdbc-and-transactions/unit-43.md).
+Throughout the course, Ecommerce-flavored examples give isolated Java features a recognizable business context. Concepts that begin as values, classes, collections, exceptions, streams, modules, concurrency, annotations, and persistence decisions eventually meet in [Unit 43](43-ecommerce/unit-43.md).
 
 Unit 43 is the payoff: a complete, database-backed, full-stack Ecommerce application with a dashboard, catalog, customer registry, checkout workflow, sales interface, and order history. It includes a Java backend, HTTP and JSON APIs, H2, JDBC transactions, relational mapping, SQL exercises, integration tests, and a multi-page HTML, CSS, and JavaScript frontend. You do not merely discuss architecture. You build it, run it, inspect it, and follow data from a browser interaction through business rules and transactions into a relational database.
 
@@ -106,97 +106,97 @@ Carefully analyze line-by-line calculations in worked examples and scrutinize ch
 # Index
 
 0. [Installing Oracle JDK 21](00-installing-java/unit-00.md)
-1. [A Tour of the Java Language](01-java-source-and-main/unit-01.md)
+1. [A Tour of the Java Language](01-a-tour-of-the-java-language/unit-01.md)
 2. [Values and Primitive Types](02-values-and-primitive-types/unit-02.md)
 3. [Strings, Text Blocks, and Wrappers](03-strings-text-blocks-and-wrappers/unit-03.md)
 4. [Operators, Casting, and Promotion](04-operators-casting-and-promotion/unit-04.md)
-5. [Decisions and Switch Expressions](05-decisions-and-switch-expressions/unit-05.md)
-6. [Loops, Labels, and Assertions](06-loops-labels-and-assertions/unit-06.md)
-7. [Scope and `var`](07-scope-and-var/unit-07.md)
-8. [Methods and Parameter Passing](08-methods-and-parameter-passing/unit-08.md)
-9. [Static Members and Initialization](09-static-members-and-initialization/unit-09.md)
-10. [Classes and Constructors](10-classes-and-constructors/unit-10.md)
-11. [Access Control and Encapsulation](11-access-control-and-encapsulation/unit-11.md)
-12. [Inheritance and Polymorphism](12-inheritance-and-polymorphism/unit-12.md)
-13. [Abstract Classes and Interfaces](13-abstract-classes-and-interfaces/unit-13.md)
-14. [Casting and `instanceof`](14-casting-and-instanceof/unit-14.md)
-15. [Records, Sealed Types, and Patterns](15-records-sealed-and-patterns/unit-15.md)
-16. [Exception Basics](16-exception-basics/unit-16.md)
-17. [Try-With-Resources](17-try-with-resources/unit-17.md)
-18. [Arrays](18-arrays/unit-18.md)
-19. [Lists and ArrayList](19-lists-and-arraylist/unit-19.md)
-20. [Collections Overview](20-collections-overview/unit-20.md)
-21. [Sets, Queues, and Ordering](21-sets-queues-and-ordering/unit-21.md)
-22. [Maps and Generics](22-maps-and-generics/unit-22.md)
-23. [Lambdas and Functional Interfaces](23-functional-interfaces-and-lambdas/unit-23.md)
-24. [Method References](24-method-references/unit-24.md)
-25. [Stream Pipelines](25-stream-pipelines/unit-25.md)
-26. [Collectors and Optional](26-collectors-and-optional/unit-26.md)
-27. [Dates, Times, Instants, and Zones](27-date-time/unit-27.md)
-28. [Formatting, Locales, and Resource Bundles](28-formatting-locales-and-resources/unit-28.md)
-29. [Paths, Files, Attributes, and Traversal](29-paths-and-files/unit-29.md)
-30. [Byte and Character I/O](30-byte-and-character-io/unit-30.md)
-31. [Object Serialization](31-serialization/unit-31.md)
-32. [Modules and Packages](32-modules-and-packages/unit-32.md)
-33. [Executors and Synchronization](33-executors-and-synchronization/unit-33.md)
-34. [Threads and Virtual Threads](34-threads-and-virtual-threads/unit-34.md)
-35. [Math, StringBuilder, and Expression Precedence](35-math-stringbuilder-and-precedence/unit-35.md)
-36. [Object Lifecycle, Nested Types, Enums, and Object Contracts](36-object-lifecycle-nested-types-and-enums/unit-36.md)
-37. [Deques and Wildcard Generics](37-deques-and-wildcard-generics/unit-37.md)
-38. [Advanced Streams and Parallel Processing](38-advanced-streams-and-parallel-processing/unit-38.md)
-39. [Annotations and Java Logging](39-annotations-and-logging/unit-39.md)
-40. [JPMS Services and Runtime Reflection](40-jpms-services-and-reflection/unit-40.md)
-41. [JARs, Dependency Analysis, and Runtime Images](41-jars-and-runtime-images/unit-41.md)
-42. [Java SE 21 Professional Exam Simulation](42-exam-conventions-and-objective-drills/unit-42.md)
-43. [Ecommerce](43-jdbc-and-transactions/unit-43.md)
+5. [Math, StringBuilder, and Expression Precedence](05-math-stringbuilder-and-precedence/unit-05.md)
+6. [Decisions and Switch Expressions](06-decisions-and-switch-expressions/unit-06.md)
+7. [Loops, Labels, and Assertions](07-loops-labels-and-assertions/unit-07.md)
+8. [Scope and `var`](08-scope-and-var/unit-08.md)
+9. [Methods and Parameter Passing](09-methods-and-parameter-passing/unit-09.md)
+10. [Static Members and Initialization](10-static-members-and-initialization/unit-10.md)
+11. [Classes and Constructors](11-classes-and-constructors/unit-11.md)
+12. [Access Control and Encapsulation](12-access-control-and-encapsulation/unit-12.md)
+13. [Inheritance and Polymorphism](13-inheritance-and-polymorphism/unit-13.md)
+14. [Abstract Classes and Interfaces](14-abstract-classes-and-interfaces/unit-14.md)
+15. [Object Lifecycle, Nested Types, Enums, and Object Contracts](15-object-lifecycle-nested-types-and-enums/unit-15.md)
+16. [Casting and `instanceof`](16-casting-and-instanceof/unit-16.md)
+17. [Records, Sealed Types, and Patterns](17-records-sealed-and-patterns/unit-17.md)
+18. [Exception Basics](18-exception-basics/unit-18.md)
+19. [Try-With-Resources](19-try-with-resources/unit-19.md)
+20. [Arrays](20-arrays/unit-20.md)
+21. [Lists and ArrayList](21-lists-and-arraylist/unit-21.md)
+22. [Collections Overview](22-collections-overview/unit-22.md)
+23. [Sets, Queues, and Ordering](23-sets-queues-and-ordering/unit-23.md)
+24. [Maps and Generics](24-maps-and-generics/unit-24.md)
+25. [Deques and Wildcard Generics](25-deques-and-wildcard-generics/unit-25.md)
+26. [Lambdas and Functional Interfaces](26-functional-interfaces-and-lambdas/unit-26.md)
+27. [Method References](27-method-references/unit-27.md)
+28. [Stream Pipelines](28-stream-pipelines/unit-28.md)
+29. [Collectors and Optional](29-collectors-and-optional/unit-29.md)
+30. [Advanced Streams and Parallel Processing](30-advanced-streams-and-parallel-processing/unit-30.md)
+31. [Dates, Times, Instants, and Zones](31-date-time/unit-31.md)
+32. [Formatting, Locales, and Resource Bundles](32-formatting-locales-and-resources/unit-32.md)
+33. [Paths, Files, Attributes, and Traversal](33-paths-and-files/unit-33.md)
+34. [Byte and Character I/O](34-byte-and-character-io/unit-34.md)
+35. [Object Serialization](35-serialization/unit-35.md)
+36. [Threads and Virtual Threads](36-threads-and-virtual-threads/unit-36.md)
+37. [Executors and Synchronization](37-executors-and-synchronization/unit-37.md)
+38. [Modules and Packages](38-modules-and-packages/unit-38.md)
+39. [JPMS Services and Runtime Reflection](39-jpms-services-and-reflection/unit-39.md)
+40. [JARs, Dependency Analysis, and Runtime Images](40-jars-and-runtime-images/unit-40.md)
+41. [Annotations and Java Logging](41-annotations-and-logging/unit-41.md)
+42. [Java SE 21 Professional Exam Simulation](42-exam-simulation/unit-42.md)
+43. [Ecommerce](43-ecommerce/unit-43.md)
 
 ## 1Z0-830 Exam Objective Coverage
 
 | Official Objective | Unit |
 | --- | --- |
-| Primitives, literals, wrappers, conversions, casting | [02](02-values-and-primitive-types/unit-02.md), [03](03-strings-text-blocks-and-wrappers/unit-03.md), [04](04-operators-casting-and-promotion/unit-04.md), [35](35-math-stringbuilder-and-precedence/unit-35.md) |
-| Arithmetic, bitwise, shift, ternary and Boolean expressions; precedence; Math API | [04](04-operators-casting-and-promotion/unit-04.md), [35](35-math-stringbuilder-and-precedence/unit-35.md) |
-| String queries/transforms, StringBuilder mutation/capacity, text blocks | [03](03-strings-text-blocks-and-wrappers/unit-03.md), [35](35-math-stringbuilder-and-precedence/unit-35.md) |
-| Date, time, duration, period, instant, zones, DST | [27](27-date-time/unit-27.md) |
-| if/else, switch statements and expressions | [05](05-decisions-and-switch-expressions/unit-05.md) |
-| Loops, break, continue, labels | [06](06-loops-labels-and-assertions/unit-06.md) |
-| Object creation, references, reassignment, reachability, GC | [10](10-classes-and-constructors/unit-10.md), [36](36-object-lifecycle-nested-types-and-enums/unit-36.md) |
-| Nested class objects | [36](36-object-lifecycle-nested-types-and-enums/unit-36.md) |
-| Classes, records, fields, methods, constructors, initializers | [09](09-static-members-and-initialization/unit-09.md), [10](10-classes-and-constructors/unit-10.md), [15](15-records-sealed-and-patterns/unit-15.md) |
-| Overloading and varargs | [08](08-methods-and-parameter-passing/unit-08.md), [37](37-deques-and-wildcard-generics/unit-37.md) |
-| Scope, encapsulation, immutable objects, var | [07](07-scope-and-var/unit-07.md), [10](10-classes-and-constructors/unit-10.md), [11](11-access-control-and-encapsulation/unit-11.md) |
-| Inheritance, abstract/sealed types, records, polymorphism | [12](12-inheritance-and-polymorphism/unit-12.md), [13](13-abstract-classes-and-interfaces/unit-13.md), [14](14-casting-and-instanceof/unit-14.md), [15](15-records-sealed-and-patterns/unit-15.md) |
-| Object/reference types, casts, instanceof, guarded/nested patterns and null cases | [12](12-inheritance-and-polymorphism/unit-12.md), [14](14-casting-and-instanceof/unit-14.md), [15](15-records-sealed-and-patterns/unit-15.md) |
-| Object method overrides and contracts | [36](36-object-lifecycle-nested-types-and-enums/unit-36.md) |
-| Interfaces, functional interfaces, private/static/default methods | [13](13-abstract-classes-and-interfaces/unit-13.md), [23](23-functional-interfaces-and-lambdas/unit-23.md) |
-| Enums with fields, methods, constructors | [36](36-object-lifecycle-nested-types-and-enums/unit-36.md) |
-| try/catch/finally, multi-catch, custom exceptions | [16](16-exception-basics/unit-16.md) |
-| Try-with-resources, reverse closure and suppressed exceptions | [17](17-try-with-resources/unit-17.md) |
-| Arrays algorithms; List, Set, Map, Queue, Deque and sequenced operations | [18](18-arrays/unit-18.md), [19](19-lists-and-arraylist/unit-19.md), [20](20-collections-overview/unit-20.md), [21](21-sets-queues-and-ordering/unit-21.md), [22](22-maps-and-generics/unit-22.md), [37](37-deques-and-wildcard-generics/unit-37.md) |
-| Natural ordering, comparator composition and null ordering | [20](20-collections-overview/unit-20.md), [21](21-sets-queues-and-ordering/unit-21.md) |
-| Generics and wildcards | [22](22-maps-and-generics/unit-22.md), [37](37-deques-and-wildcard-generics/unit-37.md) |
-| Lambdas, Bi/operator/primitive functional interfaces and method references | [23](23-functional-interfaces-and-lambdas/unit-23.md), [24](24-method-references/unit-24.md) |
-| Object and primitive streams; create/filter/map/sort/process | [25](25-stream-pipelines/unit-25.md), [38](38-advanced-streams-and-parallel-processing/unit-38.md) |
-| Stream generation, prefix operations, concatenation, flattening and reduction | [25](25-stream-pipelines/unit-25.md), [38](38-advanced-streams-and-parallel-processing/unit-38.md) |
-| Primitive optionals, statistics and Spliterator behavior | [38](38-advanced-streams-and-parallel-processing/unit-38.md) |
-| Grouping, partitioning, downstream/nested collectors and toMap collisions | [26](26-collectors-and-optional/unit-26.md), [38](38-advanced-streams-and-parallel-processing/unit-38.md) |
-| Sequential and parallel streams | [34](34-threads-and-virtual-threads/unit-34.md), [38](38-advanced-streams-and-parallel-processing/unit-38.md) |
-| Modules, exports/opens, dependencies, reflection | [32](32-modules-and-packages/unit-32.md), [40](40-jpms-services-and-reflection/unit-40.md) |
-| JPMS services, providers and consumers | [40](40-jpms-services-and-reflection/unit-40.md) |
-| Modular/non-modular JARs, automatic/unnamed modules | [40](40-jpms-services-and-reflection/unit-40.md), [41](41-jars-and-runtime-images/unit-41.md) |
-| Runtime images and migration tooling | [41](41-jars-and-runtime-images/unit-41.md) |
-| Platform and virtual threads, Runnable and Callable | [33](33-executors-and-synchronization/unit-33.md), [34](34-threads-and-virtual-threads/unit-34.md) |
-| Executors, scheduling, Future timeout/cancellation and coordination APIs | [33](33-executors-and-synchronization/unit-33.md), [34](34-threads-and-virtual-threads/unit-34.md) |
-| Thread safety, locks, interruption, atomics and concurrent collections | [33](33-executors-and-synchronization/unit-33.md), [34](34-threads-and-virtual-threads/unit-34.md) |
-| Concurrent collection processing and parallel streams | [34](34-threads-and-virtual-threads/unit-34.md), [38](38-advanced-streams-and-parallel-processing/unit-38.md) |
-| Console, Scanner, byte/character bridges and writer behavior | [30](30-byte-and-character-io/unit-30.md) |
-| Serialization graphs, transient/static state, compatibility and failures | [31](31-serialization/unit-31.md) |
-| Path construction, options, stream/visitor traversal, CRUD and attributes | [29](29-paths-and-files/unit-29.md) |
-| Locales and resource bundles | [28](28-formatting-locales-and-resources/unit-28.md) |
-| Messages, dates, times, numbers, currency, percentages | [27](27-date-time/unit-27.md), [28](28-formatting-locales-and-resources/unit-28.md) |
-| Java Logging API | [39](39-annotations-and-logging/unit-39.md) |
-| Override, FunctionalInterface, Deprecated, SuppressWarnings, SafeVarargs | [23](23-functional-interfaces-and-lambdas/unit-23.md), [37](37-deques-and-wildcard-generics/unit-37.md), [39](39-annotations-and-logging/unit-39.md) |
-| Official code-fragment assumptions | [42](42-exam-conventions-and-objective-drills/unit-42.md) |
+| Primitives, literals, wrappers, conversions, casting | [02](02-values-and-primitive-types/unit-02.md), [03](03-strings-text-blocks-and-wrappers/unit-03.md), [04](04-operators-casting-and-promotion/unit-04.md), [05](05-math-stringbuilder-and-precedence/unit-05.md) |
+| Arithmetic, bitwise, shift, ternary and Boolean expressions; precedence; Math API | [04](04-operators-casting-and-promotion/unit-04.md), [05](05-math-stringbuilder-and-precedence/unit-05.md) |
+| String queries/transforms, StringBuilder mutation/capacity, text blocks | [03](03-strings-text-blocks-and-wrappers/unit-03.md), [05](05-math-stringbuilder-and-precedence/unit-05.md) |
+| Date, time, duration, period, instant, zones, DST | [31](31-date-time/unit-31.md) |
+| if/else, switch statements and expressions | [06](06-decisions-and-switch-expressions/unit-06.md) |
+| Loops, break, continue, labels | [07](07-loops-labels-and-assertions/unit-07.md) |
+| Object creation, references, reassignment, reachability, GC | [11](11-classes-and-constructors/unit-11.md), [15](15-object-lifecycle-nested-types-and-enums/unit-15.md) |
+| Nested class objects | [15](15-object-lifecycle-nested-types-and-enums/unit-15.md) |
+| Classes, records, fields, methods, constructors, initializers | [10](10-static-members-and-initialization/unit-10.md), [11](11-classes-and-constructors/unit-11.md), [17](17-records-sealed-and-patterns/unit-17.md) |
+| Overloading and varargs | [09](09-methods-and-parameter-passing/unit-09.md), [25](25-deques-and-wildcard-generics/unit-25.md) |
+| Scope, encapsulation, immutable objects, var | [08](08-scope-and-var/unit-08.md), [11](11-classes-and-constructors/unit-11.md), [12](12-access-control-and-encapsulation/unit-12.md) |
+| Inheritance, abstract/sealed types, records, polymorphism | [13](13-inheritance-and-polymorphism/unit-13.md), [14](14-abstract-classes-and-interfaces/unit-14.md), [16](16-casting-and-instanceof/unit-16.md), [17](17-records-sealed-and-patterns/unit-17.md) |
+| Object/reference types, casts, instanceof, guarded/nested patterns and null cases | [13](13-inheritance-and-polymorphism/unit-13.md), [16](16-casting-and-instanceof/unit-16.md), [17](17-records-sealed-and-patterns/unit-17.md) |
+| Object method overrides and contracts | [15](15-object-lifecycle-nested-types-and-enums/unit-15.md) |
+| Interfaces, functional interfaces, private/static/default methods | [14](14-abstract-classes-and-interfaces/unit-14.md), [26](26-functional-interfaces-and-lambdas/unit-26.md) |
+| Enums with fields, methods, constructors | [15](15-object-lifecycle-nested-types-and-enums/unit-15.md) |
+| try/catch/finally, multi-catch, custom exceptions | [18](18-exception-basics/unit-18.md) |
+| Try-with-resources, reverse closure and suppressed exceptions | [19](19-try-with-resources/unit-19.md) |
+| Arrays algorithms; List, Set, Map, Queue, Deque and sequenced operations | [20](20-arrays/unit-20.md), [21](21-lists-and-arraylist/unit-21.md), [22](22-collections-overview/unit-22.md), [23](23-sets-queues-and-ordering/unit-23.md), [24](24-maps-and-generics/unit-24.md), [25](25-deques-and-wildcard-generics/unit-25.md) |
+| Natural ordering, comparator composition and null ordering | [22](22-collections-overview/unit-22.md), [23](23-sets-queues-and-ordering/unit-23.md) |
+| Generics and wildcards | [24](24-maps-and-generics/unit-24.md), [25](25-deques-and-wildcard-generics/unit-25.md) |
+| Lambdas, Bi/operator/primitive functional interfaces and method references | [26](26-functional-interfaces-and-lambdas/unit-26.md), [27](27-method-references/unit-27.md) |
+| Object and primitive streams; create/filter/map/sort/process | [28](28-stream-pipelines/unit-28.md), [30](30-advanced-streams-and-parallel-processing/unit-30.md) |
+| Stream generation, prefix operations, concatenation, flattening and reduction | [28](28-stream-pipelines/unit-28.md), [30](30-advanced-streams-and-parallel-processing/unit-30.md) |
+| Primitive optionals, statistics and Spliterator behavior | [30](30-advanced-streams-and-parallel-processing/unit-30.md) |
+| Grouping, partitioning, downstream/nested collectors and toMap collisions | [29](29-collectors-and-optional/unit-29.md), [30](30-advanced-streams-and-parallel-processing/unit-30.md) |
+| Sequential and parallel streams | [36](36-threads-and-virtual-threads/unit-36.md), [30](30-advanced-streams-and-parallel-processing/unit-30.md) |
+| Modules, exports/opens, dependencies, reflection | [38](38-modules-and-packages/unit-38.md), [39](39-jpms-services-and-reflection/unit-39.md) |
+| JPMS services, providers and consumers | [39](39-jpms-services-and-reflection/unit-39.md) |
+| Modular/non-modular JARs, automatic/unnamed modules | [39](39-jpms-services-and-reflection/unit-39.md), [40](40-jars-and-runtime-images/unit-40.md) |
+| Runtime images and migration tooling | [40](40-jars-and-runtime-images/unit-40.md) |
+| Platform and virtual threads, Runnable and Callable | [37](37-executors-and-synchronization/unit-37.md), [36](36-threads-and-virtual-threads/unit-36.md) |
+| Executors, scheduling, Future timeout/cancellation and coordination APIs | [37](37-executors-and-synchronization/unit-37.md), [36](36-threads-and-virtual-threads/unit-36.md) |
+| Thread safety, locks, interruption, atomics and concurrent collections | [37](37-executors-and-synchronization/unit-37.md), [36](36-threads-and-virtual-threads/unit-36.md) |
+| Concurrent collection processing and parallel streams | [36](36-threads-and-virtual-threads/unit-36.md), [30](30-advanced-streams-and-parallel-processing/unit-30.md) |
+| Console, Scanner, byte/character bridges and writer behavior | [34](34-byte-and-character-io/unit-34.md) |
+| Serialization graphs, transient/static state, compatibility and failures | [35](35-serialization/unit-35.md) |
+| Path construction, options, stream/visitor traversal, CRUD and attributes | [33](33-paths-and-files/unit-33.md) |
+| Locales and resource bundles | [32](32-formatting-locales-and-resources/unit-32.md) |
+| Messages, dates, times, numbers, currency, percentages | [31](31-date-time/unit-31.md), [32](32-formatting-locales-and-resources/unit-32.md) |
+| Java Logging API | [41](41-annotations-and-logging/unit-41.md) |
+| Override, FunctionalInterface, Deprecated, SuppressWarnings, SafeVarargs | [26](26-functional-interfaces-and-lambdas/unit-26.md), [25](25-deques-and-wildcard-generics/unit-25.md), [41](41-annotations-and-logging/unit-41.md) |
+| Official code-fragment assumptions | [42](42-exam-simulation/unit-42.md) |
 
 # Checking the Course
 
@@ -215,3 +215,51 @@ The source code is licensed under the Apache License 2.0: see [LICENSE](LICENSE)
 # Disclaimer
 
 This is an independent study course. It is not affiliated with, sponsored by or endorsed by Oracle. Oracle and Java are registered trademarks of Oracle and/or its affiliates. Every question in this course is original practice material written for it; none is a real exam question.
+
+# Units That Moved
+
+The units were reordered once so that nothing is used before it is taught. If you kept a link or a bookmark, this is where each unit went.
+
+| Was | Now |
+| --- | --- |
+| `01-java-source-and-main` | `01-a-tour-of-the-java-language` |
+| `05-decisions-and-switch-expressions` | `06-decisions-and-switch-expressions` |
+| `06-loops-labels-and-assertions` | `07-loops-labels-and-assertions` |
+| `07-scope-and-var` | `08-scope-and-var` |
+| `08-methods-and-parameter-passing` | `09-methods-and-parameter-passing` |
+| `09-static-members-and-initialization` | `10-static-members-and-initialization` |
+| `10-classes-and-constructors` | `11-classes-and-constructors` |
+| `11-access-control-and-encapsulation` | `12-access-control-and-encapsulation` |
+| `12-inheritance-and-polymorphism` | `13-inheritance-and-polymorphism` |
+| `13-abstract-classes-and-interfaces` | `14-abstract-classes-and-interfaces` |
+| `14-casting-and-instanceof` | `16-casting-and-instanceof` |
+| `15-records-sealed-and-patterns` | `17-records-sealed-and-patterns` |
+| `16-exception-basics` | `18-exception-basics` |
+| `17-try-with-resources` | `19-try-with-resources` |
+| `18-arrays` | `20-arrays` |
+| `19-lists-and-arraylist` | `21-lists-and-arraylist` |
+| `20-collections-overview` | `22-collections-overview` |
+| `21-sets-queues-and-ordering` | `23-sets-queues-and-ordering` |
+| `22-maps-and-generics` | `24-maps-and-generics` |
+| `23-functional-interfaces-and-lambdas` | `26-functional-interfaces-and-lambdas` |
+| `24-method-references` | `27-method-references` |
+| `25-stream-pipelines` | `28-stream-pipelines` |
+| `26-collectors-and-optional` | `29-collectors-and-optional` |
+| `27-date-time` | `31-date-time` |
+| `28-formatting-locales-and-resources` | `32-formatting-locales-and-resources` |
+| `29-paths-and-files` | `33-paths-and-files` |
+| `30-byte-and-character-io` | `34-byte-and-character-io` |
+| `31-serialization` | `35-serialization` |
+| `32-modules-and-packages` | `38-modules-and-packages` |
+| `33-executors-and-synchronization` | `37-executors-and-synchronization` |
+| `34-threads-and-virtual-threads` | `36-threads-and-virtual-threads` |
+| `35-math-stringbuilder-and-precedence` | `05-math-stringbuilder-and-precedence` |
+| `36-object-lifecycle-nested-types-and-enums` | `15-object-lifecycle-nested-types-and-enums` |
+| `37-deques-and-wildcard-generics` | `25-deques-and-wildcard-generics` |
+| `38-advanced-streams-and-parallel-processing` | `30-advanced-streams-and-parallel-processing` |
+| `39-annotations-and-logging` | `41-annotations-and-logging` |
+| `40-jpms-services-and-reflection` | `39-jpms-services-and-reflection` |
+| `41-jars-and-runtime-images` | `40-jars-and-runtime-images` |
+| `42-exam-conventions-and-objective-drills` | `42-exam-simulation` |
+| `43-jdbc-and-transactions` | `43-ecommerce` |
+| `mock-exam-ansers.md` | `mock-exam-answers.md` |

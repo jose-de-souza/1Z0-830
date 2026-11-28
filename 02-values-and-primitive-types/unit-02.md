@@ -74,7 +74,7 @@ Trace the program across the files in this order:
 5. `shipmentWeightInKilograms` multiplies `double` value `0.85` by `int` value `2`. Promotion produces the `double` result `1.7`.
 6. The application prints the three derived values. Underscores improve source readability but do not appear in numeric output.
 
-The `record` declaration is a compact way to define the product data carrier. Java generates its constructor and accessors such as `name()` and `stockQuantity()`. Records are developed fully in Unit 15; here, concentrate on the types and values inside it.
+The `record` declaration is a compact way to define the product data carrier. Java generates its constructor and accessors such as `name()` and `stockQuantity()`. Records are developed fully in Unit 17; here, concentrate on the types and values inside it.
 
 ## Primitive Values, References, and Variables
 
@@ -153,7 +153,7 @@ An `int` is a natural stock quantity while its range is sufficient. Use a wider 
 
 `InventoryCalculator` separates derived rules from stored product facts. The pure calculations do not mutate `Product`, which makes inputs and outputs easier to test. `StorefrontApplication` remains responsible for constructing the example and displaying results.
 
-This first slice uses trusted literals. `Product` does not yet reject a negative price, stock quantity, or weight, and the calculator assumes a non-null product. Unit 05 adds decisions that can validate values, while Unit 16 adds exceptions for reporting invalid input. Until then, treat nonnegative values and a non-null product as explicit preconditions.
+This first slice uses trusted literals. `Product` does not yet reject a negative price, stock quantity, or weight, and the calculator assumes a non-null product. Unit 6 adds decisions that can validate values, while Unit 18 adds exceptions for reporting invalid input. Until then, treat nonnegative values and a non-null product as explicit preconditions.
 
 ## Exam Traps
 
