@@ -146,6 +146,7 @@ public class Verify {
      *     // > second line printed
      *
      *     // options: -ea                         (optional: options for the java command)
+     *     // files: Labels.properties             (optional: files of the unit folder the program reads)
      *
      *     // expect: throws java.lang.ArithmeticException
      *     // > a line printed before the exception  (optional, repeatable)
@@ -190,6 +191,11 @@ public class Verify {
         Path work = Files.createTempDirectory("verify-");
         try {
             Files.copy(file, work.resolve(file.getFileName()));
+            for (String names : stated(lines, "// files:")) {
+                for (String name : names.split(" +")) {
+                    Files.copy(file.getParent().getParent().resolve(name), work.resolve(name));
+                }
+            }
             List<String> arguments = new ArrayList<>();
             for (String options : stated(lines, "// options:")) {
                 arguments.addAll(List.of(options.split(" +")));
