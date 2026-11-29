@@ -1,0 +1,9 @@
+// objective: Packaging and Deploying Java Code
+// key: E
+// expect: output
+// $ javac -d out/lib lib/stock/Counter.java
+// $ mkdir mods
+// $ jar --create --file mods/stock-tools-1.4.jar --manifest lib.mf -C out/lib .
+// $ javac --module-path mods -d out/app --module-source-path src -m report.app
+// $ java --module-path mods:out/app --module report.app/report.app.Main
+// > acme.stock true false

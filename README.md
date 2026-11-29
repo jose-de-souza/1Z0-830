@@ -25,7 +25,7 @@ Every resource has a specific job:
 - **Diagrams and worked examples** make object relationships, module boundaries, stream pipelines, concurrency, persistence, and application architecture easier to see and trace.
 - **Objective coverage** maps the official `1Z0-830` topics to the units that teach them, giving you a precise revision route.
 
-And then there is the mock exam. [Unit 42](42-exam-simulation/unit-42.md) is a full 50-question, 120-minute Java SE 21 Professional exam simulation, complete with strict sitting instructions and a separate answer guide. This is not a decorative final quiz. It is your dress rehearsal: a demanding opportunity to practice time management, expose weak objectives, distinguish knowledge from guessing, and experience sustained exam pressure before the real appointment. Take it seriously, complete it in one uninterrupted sitting, and study every answer explanation afterward, including the questions you answered correctly by chance.
+And then there are the mock exams. [Unit 42](42-exam-simulation/unit-42.md) has three of them, each with 50 questions for 120 minutes, built to one blueprint, with the rules for sitting them and a page of answers that explains every option. Every key is run by the verifier. Sit each one in a single uninterrupted session, and afterwards read the explanations of the questions you missed and of those you only guessed.
 
 ## The Ecommerce Journey
 
