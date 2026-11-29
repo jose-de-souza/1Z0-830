@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | Exam objective | Packaging and Deploying Java Code: define services, providers, and consumers; expose module content, including that by reflection. The exam asks about the directives and about `ServiceLoader`. The reflection API itself is not an exam topic; the two sections on it are marked. |
-| Prerequisites | [Unit 38](../38-modules-and-packages/unit-38.md) (`requires`, `exports`, `opens`, `uses`, `provides`), [Unit 14](../14-abstract-classes-and-interfaces/unit-14.md) (interfaces) and [Unit 28](../28-optional-and-stream-pipelines/unit-28.md) (`Optional`, streams). |
+| Prerequisites | [Unit 38](../38-modules-and-packages/unit-38.md) (`requires`, `exports`, `opens`, `uses`, `provides`), [Unit 14](../14-abstract-classes-and-interfaces/unit-14.md) (interfaces), [Unit 28](../28-stream-pipelines/unit-28.md) (streams) and [Unit 29](../29-collectors-and-optional/unit-29.md) (`Optional`). |
 | Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
 
 ## Goal
