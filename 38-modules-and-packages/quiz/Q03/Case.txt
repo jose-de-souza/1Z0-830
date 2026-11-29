@@ -1,0 +1,4 @@
+// expect: does not compile
+// message: package shop.stock is not visible
+// message: module shop.app does not read it
+// message: 1 error

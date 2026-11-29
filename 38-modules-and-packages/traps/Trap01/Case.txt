@@ -1,0 +1,3 @@
+// expect: does not compile
+// message: package shop.stock.api is not visible
+// message: module shop.web does not read it

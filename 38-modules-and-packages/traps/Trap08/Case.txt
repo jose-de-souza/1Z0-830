@@ -1,0 +1,3 @@
+// expect: throws java.lang.reflect.InaccessibleObjectException
+// main: shop.tool/shop.tool.Main
+// > found the field secret

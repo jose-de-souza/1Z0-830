@@ -1,0 +1,3 @@
+// expect: does not compile
+// message: package shop.model is not visible
+// message: module shop.checkout does not read it

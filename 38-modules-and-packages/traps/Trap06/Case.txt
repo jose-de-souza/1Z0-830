@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: module shop.web reads package shop.util from both shop.a and shop.b

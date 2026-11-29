@@ -285,7 +285,10 @@ public class Verify {
      *     // > first line printed
      * </pre>
      *
-     * All Java files of the folder are compiled together with {@code javac -d out}.
+     * All Java files of the folder are compiled together with {@code javac -d out}. If one of them
+     * is a {@code module-info.java}, the folder is taken as a set of modules, one subfolder per
+     * module: it is compiled with {@code --module-source-path}, and the {@code // main:} line names
+     * module and class, as in {@code shop.app/shop.app.Main}.
      */
     private static String statedCaseProblem(Path folder) throws IOException {
         List<String> lines = read(folder.resolve(CASE_FILE)).lines().toList();
@@ -301,7 +304,12 @@ public class Verify {
                 sources = files.filter(file -> file.toString().endsWith(".java"))
                         .map(file -> work.relativize(file).toString().replace('\\', '/')).sorted().toList();
             }
+            // A case with a module-info.java is a set of modules, one folder per module.
+            boolean modular = sources.stream().anyMatch(source -> source.endsWith("module-info.java"));
             List<String> compile = new ArrayList<>(List.of("--release", "21", "-d", "out"));
+            if (modular) {
+                compile.addAll(List.of("--module-source-path", "."));
+            }
             compile.addAll(sources);
             Result compiled = run(work, "javac", compile);
             if (compiled.exitCode() != 0 || expect.equals("does not compile")) {
@@ -316,7 +324,7 @@ public class Verify {
             for (String options : stated(lines, "// options:")) {
                 arguments.addAll(List.of(options.split(" +")));
             }
-            arguments.addAll(List.of("-cp", "out", main));
+            arguments.addAll(modular ? List.of("--module-path", "out", "--module", main) : List.of("-cp", "out", main));
             return judge(expect, lines, run(work, "java", arguments).output());
         } finally {
             deleteTree(work);

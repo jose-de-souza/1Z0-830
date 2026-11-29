@@ -1,0 +1,3 @@
+// expect: output
+// main: shop.stock/shop.stock.api.Stock
+// > 5

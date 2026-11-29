@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: package is empty or does not exist: shop.stock.reports

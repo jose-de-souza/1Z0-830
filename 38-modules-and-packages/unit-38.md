@@ -1,44 +1,54 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [37 Executors and Synchronization](../37-executors-and-synchronization/unit-37.md) | Next: [39 JPMS Services and Runtime Reflection](../39-jpms-services-and-reflection/unit-39.md)
 
 # Modules and Packages
 
+| | |
+| --- | --- |
+| Exam objective | Packaging and Deploying Java Code: define modules and expose module content, including that by reflection, and declare module dependencies; define services, providers, and consumers; compile Java code. Services in depth follow in Unit 39, JAR files and migration in Unit 40. |
+| Prerequisites | [Unit 12](../12-access-control-and-encapsulation/unit-12.md) (packages, `public` and package access) and [Unit 14](../14-abstract-classes-and-interfaces/unit-14.md) (interfaces). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Use packages to organize types and named modules to make dependencies, public APIs, reflection, and service providers explicit.
+After this unit you can read a `module-info.java` file and say what each line allows and forbids. For any class in one module and any use of it in another, you can say whether the code compiles and why. You can tell `exports` from `opens`, and say which of them the compiler cares about and which matters only to reflection when the program runs. You can follow a `requires transitive` chain. You can compile several modules and start a class in one of them from the command line. And you can say what `uses` and `provides` declare.
 
-## Vocabulary and Purpose
+## First Mental Model
 
-A **package** is a namespace for related top-level types. It prevents every application from placing names such as `Product`, `Order`, and `Customer` in one global namespace. A package also forms an access boundary: a top-level type or member with no access modifier is package-private.
+Unit 12 gave a class two choices: `public`, visible to all the world, or not public, visible in its own package. For a large program that is too coarse. A library has packages that are its interface and packages that are its inner workings, and the classes of the inner workings must be `public` so that the library's own packages can use each other. Then every other program can use them too.
 
-An **import** lets source code use an accessible type by its simple name. It does not copy code, add a dependency, or bypass access control. A **static import** does the same for accessible static members.
+A module adds a wall around a group of packages. The module's descriptor, a file named `module-info.java`, states two things:
 
-A **module** is a named set of packages and resources with a descriptor named `module-info.java`. The Java Platform Module System (JPMS) uses descriptors to answer four separate questions:
+- **What the module needs:** which other modules it reads. `requires`.
+- **What the module offers:** which of its packages others may use. `exports`.
 
-1. Which other modules must this module read?
-2. Which packages are part of this module's public API?
-3. Which packages permit deep reflection?
-4. Which services does this module consume or provide?
+Everything not exported stays inside, however `public` its classes are. So for code in one module to use a class in another, three things must all hold: the using module `requires` the other; the other `exports` the package of the class; and the class is `public`, as before.
 
-This unit has two named modules:
+The compiler checks this, and so does the JVM when the program starts and runs. A missing module is found at start-up, before `main` begins.
 
-| Module | Responsibility |
+The JDK itself is divided into modules. `java.base` holds `java.lang`, `java.util`, `java.io` and the like, and every module reads it without saying so.
+
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| `store.catalog` | Owns products, the catalog facade, and a product-labeling service provider. |
-| `store.application` | Runs the storefront and consumes the catalog API and labeling service. |
+| module | A named set of packages with a descriptor. |
+| module descriptor | The file `module-info.java` in the root folder of a module; compiled to `module-info.class`. |
+| to read | Module A reads module B if A `requires` B, directly or through a transitive requirement. |
+| to export | To make the public types of a package usable by other modules. |
+| to open | To make all types and members of a package reachable by reflection at run time. |
+| qualified | Said of an `exports` or `opens` with `to`: for the named modules only. |
+| implied readability | What `requires transitive` gives: whoever reads this module also reads that one. |
+| module path | The list of places where the tools look for modules; the option `--module-path` or `-p`. |
+| service | An interface or abstract class for which modules can supply implementations without being named. |
+| provider, consumer | The module that `provides` an implementation; the module that `uses` the service. |
+| `java.base` | The module of the core packages; required implicitly by every module. |
 
-The catalog exports API and service-contract packages. Its repository and provider implementation remain in a concealed package. This distinction is the central mental model: `public` controls access inside the Java language, while `exports` controls whether another named module can reach a public type's package.
+## Run This Unit
 
-## Run This Unit Independently
-
-Open this directory. Compile both modules into an exploded-module directory:
+Open a terminal in this folder. The main example has two modules under `src`: `store.catalog` exports an API package and a service package and keeps a third package to itself, and `store.application` uses it.
 
 ```sh
 javac --release 21 -Xlint:all -Werror -d out --module-source-path src -m store.catalog,store.application
-```
-
-Run the application by naming its module and main class:
-
-```sh
 java --module-path out --module store.application/ecommerce.application.StoreModuleApplication
 ```
 
@@ -51,33 +61,436 @@ Products: [KB-21 - Keyboard, HD-5 - Drive]
 Provider package exported: false
 ```
 
-Inspect the resolved descriptors:
+The [Worked Trace](#worked-trace) follows the four lines. The smaller examples of this unit are under `rules`, one folder for each, with one subfolder per module.
 
-```sh
-java --module-path out --describe-module store.catalog
-java --module-path out --describe-module store.application
-```
+## Module Descriptor Mechanics
 
-Remove `out` before recompiling from a clean state.
+**Rule: a module is declared in a file `module-info.java` in the module's root folder; `requires` names a module this one reads, and `exports` names a package of this one that others may use.**
 
-## Minimal Runnable Example
-
-The source tree follows the module-source-path convention. Each immediate directory under `src` is a module:
+The example `rules/basics` has two modules. On disk:
 
 ```text
-src/
-|-- store.catalog/
-|   |-- module-info.java
-|   `-- ecommerce/catalog/
-|       |-- api/
-|       |-- internal/
-|       `-- spi/
-`-- store.application/
-    |-- module-info.java
-    `-- ecommerce/application/
+rules/basics/
+├── shop.stock/
+│   ├── module-info.java
+│   └── shop/stock/
+│       ├── api/Stock.java
+│       └── internal/Counter.java
+└── shop.web/
+    ├── module-info.java
+    └── shop/web/Main.java
 ```
 
-The catalog descriptor declares its public packages and service provider:
+The folder of a module has the module's name. Inside it, packages are folders as always.
+
+```java
+module shop.stock {
+    exports shop.stock.api;
+}
+```
+
+```java
+module shop.web {
+    requires shop.stock;
+}
+```
+
+What to know about the file:
+
+- Its name is fixed, `module-info.java`, and it stands at the root of the module, next to the top-level package folder, not inside a package.
+- `module`, `requires`, `exports` and the other words are keywords only in this file. Elsewhere they are ordinary identifiers.
+- A module name looks like a package name, with dots. By convention it is the name of the module's main package. `requires` takes a module name; `exports` takes a package name. The two are easily mixed up when they look alike.
+- A package belongs to one module. Two modules that a third one reads may not contain the same package.
+- An empty descriptor, `module shop.web { }`, is legal: a module that needs only `java.base` and offers nothing.
+- A descriptor may list `requires java.base;`. It is redundant.
+
+`shop.web` uses the exported class:
+
+```java
+System.out.println(Stock.available("KB-21"));
+```
+
+`Stock` itself calls `Counter`, a public class in the package `shop.stock.internal`. Inside the module that is ordinary Java. From `shop.web`, `Counter` cannot be named: its package is not exported.
+
+A program can ask about its modules through `Class.getModule()`:
+
+```java
+System.out.println(web.isNamed() + " " + web.canRead(stock) + " " + stock.canRead(web) + " "
+        + web.canRead(String.class.getModule()));
+System.out.println(stock.isExported("shop.stock.api") + " " + stock.isExported("shop.stock.internal") + " "
+        + stock.getPackages().contains("shop.stock.internal"));
+```
+
+Reading goes one way: `shop.web` reads `shop.stock` and not the reverse. Two modules may not require each other, directly or through others; a cycle is a compile error.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/basics --module-source-path rules/basics -m shop.web
+java --module-path out/basics --module shop.web/shop.web.Main
+```
+
+Expected output:
+
+```text
+10
+shop.web shop.stock java.base
+true true false true
+true false true
+```
+
+## Compiling and Running Modules
+
+**Rule: `javac` is told where the module sources are with `--module-source-path` and which modules to compile with `-m`; `java` is told where the compiled modules are with `--module-path` and what to start with `--module`, as `module/class`.**
+
+The commands of the section above, piece by piece:
+
+| Part | Meaning |
+| --- | --- |
+| `-d out/basics` | where the compiled modules go; one folder per module is created there |
+| `--module-source-path rules/basics` | the folder whose subfolders are the modules |
+| `-m shop.web`, or `--module shop.web` | the module to compile; the modules it requires are compiled along with it, as far as it uses them |
+| `--module-path out/basics`, or `-p out/basics` | where `java` finds compiled modules: folders or JAR files |
+| `--module shop.web/shop.web.Main`, or `-m ...` | the module, a slash, and the full name of the class with `main` |
+
+The options have short and long forms, and the exam uses both:
+
+| Long | Short | Tool |
+| --- | --- | --- |
+| `--module-path` | `-p` | `javac`, `java`, `jar`, `jdeps`, `jlink` |
+| `--module` | `-m` | `javac`, `java` |
+| `--describe-module` | `-d` | `java`, `jar` |
+| `--class-path` | `-cp`, `-classpath` | `javac`, `java` |
+
+`-d` means different things for the two tools: for `javac` it is the output directory, for `java` it describes a module.
+
+`java` can also tell what it knows without starting a program:
+
+```sh
+java --module-path out/basics --describe-module shop.stock
+```
+
+```text
+shop.stock file:///.../out/basics/shop.stock/
+exports shop.stock.api
+requires java.base mandated
+contains shop.stock.internal
+```
+
+`mandated` marks the requirement that nobody wrote. `contains` lists the packages that are not exported. `java --list-modules` prints the modules of the JDK, and with a module path those on it as well.
+
+Code that is compiled and run with `-cp` alone, as in every unit before this one, is not in a named module. It belongs to the unnamed module, which Unit 40 explains.
+
+## Exports, Opens, and Services
+
+**Rule: `exports` gives other modules access to the public types of a package at compile time and at run time; `opens` gives access at run time only, through reflection, and then to private members too.**
+
+Reflection is code that inspects classes while the program runs and reaches fields and methods by name; frameworks do it to fill objects with data. Unit 39 treats it. Here it serves to show the difference between the two directives. The example `rules/opens` has a module with three packages:
+
+```java
+module shop.data {
+    exports shop.data.exported;
+    opens shop.data.opened;
+}
+```
+
+Another module tries to read one field in each package by reflection:
+
+| Package | Declared | A public field | A private field |
+| --- | --- | --- | --- |
+| `shop.data.exported` | `exports` | readable | `InaccessibleObjectException` |
+| `shop.data.opened` | `opens` | readable | readable |
+| `shop.data.closed` | nothing | `IllegalAccessException` | not reachable |
+
+| | `exports p` | `opens p` | both | neither |
+| --- | --- | --- | --- | --- |
+| `import p.Type;` in another module compiles | yes | no | yes | no |
+| reflection on public members at run time | yes | yes | yes | no |
+| reflection on private members at run time | no | yes | yes | no |
+
+An opened package cannot be imported by other modules: the compiler looks at `exports` only. A package that must serve both ordinary code and a framework is listed twice.
+
+Both directives have a qualified form, and a whole module can be opened:
+
+| Form | Meaning |
+| --- | --- |
+| `exports p to a, b;` | only the modules `a` and `b` may use the package |
+| `opens p to a;` | only the module `a` may reflect on it |
+| `open module m { ... }` | every package of the module is open; such a module contains no `opens` directives |
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/opens --module-source-path rules/opens -m shop.data,shop.tool
+java --module-path out/opens --module shop.tool/shop.tool.Main
+```
+
+Expected output:
+
+```text
+exported, public field:  exported and public
+exported, private field: InaccessibleObjectException
+opened, private field:   opened: even private fields can be read
+closed, public field:    IllegalAccessException
+true true false true
+```
+
+**Rule: a module that calls for implementations of a service declares `uses`; a module that supplies one declares `provides ... with ...`; neither names the other.**
+
+The example `rules/services` has three modules. One holds the service interface:
+
+```java
+module shop.spi {
+    exports shop.spi;
+}
+```
+
+One implements it:
+
+```java
+module shop.plain {
+    requires shop.spi;
+
+    provides shop.spi.Labeler with shop.plain.PlainLabeler;
+}
+```
+
+One asks for implementations:
+
+```java
+module shop.app {
+    requires shop.spi;
+
+    uses shop.spi.Labeler;
+}
+```
+
+```java
+for (Labeler labeler : ServiceLoader.load(Labeler.class)) {
+```
+
+`shop.app` does not require `shop.plain` and never names `PlainLabeler`. `ServiceLoader` finds every provider among the modules on the module path. The provider's package is not exported: the implementation class is created for the consumer by the loader, and nobody needs to see its name. Add a second provider module to the path, and the loop runs twice, with no change to `shop.app`.
+
+| Directive | Stands in | Takes |
+| --- | --- | --- |
+| `uses S;` | the consumer | the service type |
+| `provides S with Impl;` | the provider | the service type and one or more implementation classes, separated by commas |
+
+Without the `uses` directive, `ServiceLoader.load` throws `ServiceConfigurationError` when it runs.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/services --module-source-path rules/services -m shop.app,shop.plain
+java --module-path out/services --module shop.app/shop.app.Main
+```
+
+Expected output:
+
+```text
+[KB-21] from module shop.plain
+1 provider, and shop.app requires only: [java.base, shop.spi]
+```
+
+## Transitive Dependencies
+
+**Rule: `requires transitive m;` means that every module reading this one also reads `m`; a plain `requires` is not passed on.**
+
+The example `rules/transitive` has three modules in a row. The middle one hands out a type of the first:
+
+```java
+public static Price priceOf(String sku) {
+```
+
+`Price` belongs to `shop.model`. A caller of `priceOf` gets a `Price` back and must be able to use it. So the middle module passes its requirement on:
+
+```java
+module shop.pricing {
+    requires transitive shop.model;
+
+    exports shop.pricing;
+}
+```
+
+The last module requires only the middle one:
+
+```java
+module shop.checkout {
+    requires shop.pricing;
+}
+```
+
+and still imports and uses `shop.model.Price`. With a plain `requires shop.model;` in the middle module, that import would not compile, and `shop.checkout` would have to require `shop.model` itself.
+
+The guide for a module author: if a type of another module appears in your exported methods, as a parameter, a return type or a supertype, require that module transitively.
+
+A chain of transitive requirements carries on: if A requires B transitively and B requires C transitively, whoever reads A reads B and C.
+
+One more modifier exists: `requires static m;` makes a module needed for compiling and optional when the program runs.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/transitive --module-source-path rules/transitive -m shop.checkout
+java --module-path out/transitive --module shop.checkout/shop.checkout.Main
+```
+
+Expected output:
+
+```text
+Price[sku=KB-21, cents=1400] true true
+[java.base, shop.pricing]
+```
+
+## What One Module May Use of Another
+
+**Rule: code in module A may use a type of module B at compile time only if A reads B, B exports the type's package to A, and the type is public.**
+
+The whole unit in one table. `Stock` is a public class in package `shop.stock.api` of module `shop.stock`, and `shop.web` wants to use it:
+
+| `shop.web` says | `shop.stock` says | Result in `shop.web` |
+| --- | --- | --- |
+| nothing | `exports shop.stock.api;` | Error: the package is not visible; `shop.web` does not read `shop.stock`. |
+| `requires shop.stock;` | nothing | Error: the package is not visible; `shop.stock` does not export it. |
+| `requires shop.stock;` | `exports shop.stock.api to shop.admin;` | Error: not exported to `shop.web`. |
+| `requires shop.stock;` | `opens shop.stock.api;` | Error at compile time. Reflection would work at run time. |
+| `requires shop.stock;` | `exports shop.stock.api;` | Compiles. |
+| `requires shop.other;`, where `shop.other` has `requires transitive shop.stock;` | `exports shop.stock.api;` | Compiles. |
+| `requires shop.other;`, where `shop.other` has `requires shop.stock;` | `exports shop.stock.api;` | Error: `shop.web` does not read `shop.stock`. |
+
+The compiler's message names which of the conditions failed. "Does not read it" points at `requires`; "does not export it" points at `exports`.
+
+## Exam Traps
+
+Each trap is a folder in [`traps/`](traps) that holds a small set of modules, one subfolder per module, and a file `Case.txt` that states what must happen. The corrected version is next to it, as `Trap01Fixed`. To try one, go into its folder and compile all its files, for example:
+
+```text
+javac -d out --module-source-path . shop.stock/module-info.java shop.stock/shop/stock/api/Stock.java shop.web/module-info.java shop.web/shop/web/Main.java
+java --module-path out --module shop.web/shop.web.Main
+```
+
+**Trap 1: using a module without requiring it.**
+
+```java
+module shop.web {
+}
+```
+
+```text
+error: package shop.stock.api is not visible
+  (package shop.stock.api is declared in module shop.stock, but module shop.web does not read it)
+```
+
+That `shop.stock` exports the package is not enough. Fix: `requires shop.stock;`.
+
+**Trap 2: a public class in a package that is not exported.**
+
+```java
+import shop.stock.internal.Counter;
+```
+
+```text
+error: package shop.stock.internal is not visible
+  (package shop.stock.internal is declared in module shop.stock, which does not export it)
+```
+
+Fix: use the exported API; or, as the author of `shop.stock`, export the package.
+
+**Trap 3: two modules that require each other.**
+
+```java
+module shop.orders {
+    requires shop.billing;
+```
+
+```java
+module shop.billing {
+    requires shop.orders;
+```
+
+```text
+error: cyclic dependence involving shop.orders
+```
+
+Fix: remove one direction, if need be by moving the shared types into a third module.
+
+**Trap 4: a requirement that is not passed on.**
+
+```java
+module shop.pricing {
+    requires shop.model;
+```
+
+```text
+error: package shop.model is not visible
+  (package shop.model is declared in module shop.model, but module shop.checkout does not read it)
+```
+
+`shop.checkout` requires `shop.pricing` and receives a `shop.model.Price` from it. Fix: `requires transitive shop.model;` in `shop.pricing`.
+
+**Trap 5: a qualified export to someone else.**
+
+```java
+module shop.stock {
+    exports shop.stock.api to shop.admin;
+}
+```
+
+```text
+error: package shop.stock.api is not visible
+  (package shop.stock.api is declared in module shop.stock, which does not export it to module shop.web)
+```
+
+Fix: add the module to the list, `to shop.admin, shop.web`.
+
+**Trap 6: the same package in two modules.**
+
+```java
+module shop.web {
+    requires shop.a;
+    requires shop.b;
+}
+```
+
+Both export a package named `shop.util`.
+
+```text
+error: module shop.web reads package shop.util from both shop.a and shop.b
+```
+
+Fix: every package in one module only.
+
+**Trap 7: exporting a package that has no classes.**
+
+```java
+exports shop.stock.reports;
+```
+
+```text
+error: package is empty or does not exist: shop.stock.reports
+```
+
+Fix: remove the directive, or create the package.
+
+**Trap 8: reflection on private members of an exported package.**
+
+```java
+field.setAccessible(true);
+```
+
+The package is exported, not opened. Compiles, finds the field, and throws `InaccessibleObjectException` at this line. Fix: `opens shop.data;` in the module of the class.
+
+**Trap 9: a package name after `requires`.**
+
+```java
+module shop.web {
+    requires shop.stock.api;
+}
+```
+
+```text
+error: module not found: shop.stock.api
+```
+
+Fix: `requires` takes the module, `shop.stock`.
+
+## Worked Trace
+
+The two descriptors of the main example:
+
+`module-info.java`:
 
 ```java
 module store.catalog {
@@ -89,7 +502,7 @@ module store.catalog {
 }
 ```
 
-The application descriptor declares a dependency and a service use:
+`module-info.java`:
 
 ```java
 module store.application {
@@ -99,497 +512,510 @@ module store.application {
 }
 ```
 
-The application can import `Catalog` and `ProductLabeler` because their packages are exported. It cannot import `CatalogRepository` or `StandardProductLabeler`, even though those classes are public, because `ecommerce.catalog.internal` is not exported.
+`store.catalog` has three packages. `ecommerce.catalog.api` holds `Catalog` and `Product`, which any module may use. `ecommerce.catalog.spi` holds the service interface `ProductLabeler`. `ecommerce.catalog.internal` holds the repository and the one implementation of the labeller; it is not exported.
 
-## Reading the Example
-
-Read the example from its boundaries inward.
-
-1. Start with both `module-info.java` files. The application reads `store.catalog`; the catalog exports two packages and provides one service.
-2. Open `Product` and `Catalog` in `ecommerce.catalog.api`. These public types form the catalog's ordinary client API.
-3. Open `ProductLabeler` in `ecommerce.catalog.spi`. This exported interface is the service contract shared by consumer and provider.
-4. Open `CatalogRepository` and `StandardProductLabeler` in `ecommerce.catalog.internal`. The catalog module can use its own concealed package, but the application cannot link directly to it.
-5. Finish at `StoreModuleApplication`. It constructs the exported facade and asks `ServiceLoader` for a provider of the exported service contract.
-
-Notice that the application never imports the provider implementation. The descriptor connects the consumer to the provider while preserving the implementation boundary.
-
-## Step-by-Step Execution Trace
-
-1. The launcher receives `--module-path out` and locates the exploded modules.
-2. The root module is `store.application` because it appears before the slash in the `--module` argument.
-3. Resolution follows `requires store.catalog`. Both application modules also read `java.base` implicitly.
-4. The launcher loads `ecommerce.application.StoreModuleApplication` from `store.application`.
-5. `new Catalog()` is legal because `store.application` reads `store.catalog`, `Catalog` is public, and `ecommerce.catalog.api` is exported.
-6. `ServiceLoader.load(ProductLabeler.class)` is legal because the application descriptor contains `uses ecommerce.catalog.spi.ProductLabeler`.
-7. The module system discovers the `provides` directive in `store.catalog` and creates `StandardProductLabeler` without requiring its package to be exported.
-8. `Catalog.products()` delegates inside its own module to the concealed `CatalogRepository`.
-9. The stream invokes the provider through the exported `ProductLabeler` interface and creates two labels.
-10. `Module.isExported("ecommerce.catalog.internal")` returns `false`, confirming that public provider and repository classes are still concealed from ordinary clients.
-
-## Package and Import Mechanics
-
-A source file has at most one package declaration, and it must be the first non-comment statement. Imports follow it, then top-level type declarations:
-
-```java
-package ecommerce.catalog.api;
-
-import java.util.List;
-import static java.util.Comparator.comparing;
-
-public final class Example {
-}
-```
-
-The package name is part of a type's fully qualified name. `ecommerce.catalog.api.Product` and `ecommerce.shipping.api.Product` are different types even if their simple names match.
-
-The compiler resolves an unqualified type name using declarations in the current compilation unit, the current package, explicit single-type imports, `java.lang`, and on-demand imports. An on-demand import such as `import java.util.*;` imports accessible types from exactly that package. It does not import `java.util.concurrent` or any other subpackage.
-
-When two accessible types have the same simple name, qualify at least one use:
-
-```java
-java.util.Date utilityDate = new java.util.Date();
-java.sql.Date databaseDate = java.sql.Date.valueOf("2025-05-01");
-```
-
-Static imports target static members of a type:
-
-```java
-import static java.lang.Math.PI;
-import static java.lang.Math.min;
-```
-
-They do not import the declaring type, instance members, or package members. If two imported static methods create an ambiguous call, qualify the intended method with its type name.
-
-Code in the unnamed package cannot be imported by code in a named package. A named module cannot contain an unnamed package, so modular applications use named packages throughout.
-
-## Access and Module Boundaries
-
-Language access and module accessibility are cumulative. For code in one named module to use a type in another named module, all applicable conditions must pass:
-
-1. The consuming module reads the providing module.
-2. The providing module exports the type's package to the consumer.
-3. The top-level type is public.
-4. The selected constructor, method, or field is accessible at the use site.
-
-| Modifier | Same class | Same package | Subclass in another package | Unrelated class in another package |
-| --- | --- | --- | --- | --- |
-| `private` | Yes | No | No | No |
-| package-private | Yes | Yes | No | No |
-| `protected` | Yes | Yes | Yes, through inheritance rules | No |
-| `public` | Yes | Yes | Yes | Yes, subject to module exports |
-
-Cross-package `protected` access has an extra rule. A subclass may access the inherited member through itself or an expression whose type is that subclass (or its subclass), not through an arbitrary superclass instance.
-
-An export exposes public and protected API elements according to normal Java access rules. It does not make private or package-private elements public. Conversely, a public type in a concealed package remains available to code inside its own module but not to ordinary code in other named modules.
-
-## Module Descriptor Mechanics
-
-The descriptor is compiled into `module-info.class`. It is a declaration, not a normal class, and uses a restricted set of directives.
-
-| Directive | Meaning |
+| Line of output | Why |
 | --- | --- |
-| `requires m` | This module reads module `m`. |
-| `requires transitive m` | This module reads `m`, and modules reading this module also read `m`. |
-| `requires static m` | Require `m` at compile time, but make it optional at run time. |
-| `exports p` | Expose package `p` to every reading module. |
-| `exports p to m1, m2` | Expose package `p` only to listed modules. |
-| `opens p` | Permit deep reflection into package `p` for every module. |
-| `opens p to m1, m2` | Permit deep reflection only to listed modules. |
-| `uses s` | Declare that this module locates providers of service type `s`. |
-| `provides s with impl` | Register `impl` as a provider of service type `s`. |
+| `Application module: store.application` | `getModule().getName()` on the application class. |
+| `Catalog module: store.catalog` | The application reads the catalog module, since it requires it, and uses the exported class `Catalog`. |
+| `Products: [KB-21 - Keyboard, HD-5 - Drive]` | The application asks `ServiceLoader` for a `ProductLabeler`. Its descriptor declares `uses`; the catalog's descriptor declares `provides ... with ecommerce.catalog.internal.StandardProductLabeler`. The loader creates that object. The application never names the class and could not: its package is internal. |
+| `Provider package exported: false` | `isExported("ecommerce.catalog.internal")` on the catalog module. |
 
-Every named module reads `java.base` without declaring it. Do not infer that it reads `java.sql`, `java.desktop`, or every other platform module.
+Here the provider is in the same module as the service interface. It could as well be in a third module, as in the example `rules/services`.
 
-`requires transitive` is appropriate when a dependency's types appear in the requiring module's public API. Suppose `store.checkout` exports a method returning a type from `store.catalog`. If its descriptor says `requires transitive store.catalog`, a module that requires `store.checkout` also reads `store.catalog`. Ordinary `requires` does not propagate readability.
-
-`requires static` still requires the target when compiling. At run time the target may be absent, provided execution does not reach code that needs it. Both modifiers may be combined as `requires static transitive`.
-
-A qualified export is an API for selected friend modules, not for every reader. Its target module names need not all be present when the exporting module is compiled, although the compiler may warn when targets are not found.
-
-An `open module` declaration opens every package for deep reflection and cannot also contain individual `opens` directives. It does not export every package for ordinary source access. Opening and exporting solve different problems.
-
-## Exports, Opens, and Services
-
-Reflection separates ordinary access from deep reflective access:
-
-| Declaration | Ordinary public access | Deep reflection into non-public members |
-| --- | --- | --- |
-| No directive | No | No |
-| `exports p` | Yes | No |
-| `opens p` | No | Yes |
-| `exports p` and `opens p` | Yes | Yes |
-| `open module m` | Only exported packages | Every package |
-
-Public members of public types may be reflectively accessed under ordinary export rules. Deep reflection, such as suppressing access checks for a private field, requires an open package.
-
-Services decouple a contract from implementations. The service type should be accessible to consumers, usually from an exported API or SPI package. A named consumer declares `uses`; a provider declares `provides ... with ...`. The provider implementation can stay concealed, as `StandardProductLabeler` does here.
-
-`ServiceLoader` returns providers lazily. Do not assume ordering unless the application defines and enforces a policy. `findFirst()` is sufficient here because the module graph has one provider. A real application with multiple labelers might inspect metadata and choose explicitly.
-
-## Class Path and Module Path
-
-The class path and module path create different worlds:
-
-| Deployment | Module identity | Readability and exports |
-| --- | --- | --- |
-| Class-path classes | One unnamed module per class loader | Reads every observable module; class-path packages are broadly exposed. |
-| Explicit modular JAR or exploded module | Name from `module-info.class` | Descriptor rules are enforced. |
-| Non-modular JAR on module path | Automatic module | Derived or declared automatic name; reads all modules in the graph and exports all its packages. |
-
-A named module cannot declare `requires` on the unnamed module. This is why moving a legacy class-path dependency onto the module path as an automatic module can be a useful migration step.
-
-Automatic module names can come from the JAR manifest's `Automatic-Module-Name` entry or be derived from the JAR filename. Filename-derived names are fragile because punctuation and version suffixes are transformed. A library can publish a stable manifest name before adding a full descriptor.
-
-An automatic module is not the same as an explicit open module. Its migration-friendly behavior is broad, but it does not supply a carefully designed descriptor or stable package boundary.
-
-## Tooling and Packaging
-
-The JDK tools answer different questions:
-
-| Tool | Typical modular use |
-| --- | --- |
-| `javac` | Compile module sources with `--module-source-path` and `-d`. |
-| `java` | Resolve and run modules with `--module-path` and `--module`. |
-| `jar` | Package a modular JAR and inspect its descriptor. |
-| `jdeps` | Analyze class or module dependencies and suggest module requirements. |
-| `jmod` | Create or inspect JMOD files used when assembling runtime images. |
-| `jlink` | Build a custom runtime image from a resolved set of modules. |
-
-Package an already compiled module with a main class:
-
-```sh
-jar --create --file store.application.jar --main-class ecommerce.application.StoreModuleApplication -C out/store.application .
-```
-
-Inspect it with `jar --describe-module --file store.application.jar`. A modular JAR has `module-info.class` at its root. The main class may be recorded in the descriptor by the packaging tool, but `main` is not a `module-info.java` directive.
-
-`jdeps` reports dependencies that bytecode reveals. Reflection and dynamically selected service providers may require human review because static analysis cannot infer every runtime edge.
-
-`jlink` works from named modules and their dependencies to produce a tailored runtime. JMOD files may contain native libraries and commands in addition to classes, and are intended for linking rather than ordinary application execution.
-
-## Comparison Tables
-
-### Package Versus Module
-
-| Question | Package answers it | Module answers it |
-| --- | --- | --- |
-| What is the type's namespace? | Yes | No |
-| Is a package-private member visible? | Yes | No |
-| Which dependency is readable? | No | Yes |
-| Is a public package exposed externally? | No | Yes |
-| Is deep reflection permitted? | No | Yes |
-| Is a service provider registered? | No | Yes |
-
-### Common `requires` Forms
-
-| Declaration in module `a` | `a` reads `b` | Readers of `a` read `b` | `b` required at run time |
-| --- | --- | --- | --- |
-| `requires b;` | Yes | No | Yes |
-| `requires transitive b;` | Yes | Yes | Yes |
-| `requires static b;` | Yes | No | No |
-| `requires static transitive b;` | Yes | Yes at compile time | No |
-
-### Import Versus Dependency
-
-| Construct | Purpose |
-| --- | --- |
-| `import ecommerce.catalog.api.Product;` | Allows `Product` as a simple source name. |
-| `requires store.catalog;` | Makes `store.catalog` readable to the consuming module. |
-| `exports ecommerce.catalog.api;` | Makes that package accessible to readers. |
-
-All three can matter at once. An import alone cannot repair a missing `requires` or missing `exports`.
-
-## Boundary and Failure Cases
-
-### Missing Readability
-
-If `store.application` removes `requires store.catalog`, imports from catalog packages fail because the application module does not read the catalog module. Adding a class-path entry does not substitute for the descriptor relationship between these named modules.
-
-### Concealed Package
-
-If the application imports `ecommerce.catalog.internal.CatalogRepository`, compilation fails because `store.catalog` does not export that package. Making the class public is insufficient. Exporting the package would compile, but it would also turn an implementation package into supported external surface area.
-
-### Missing Service Declaration
-
-If a named consumer calls `ServiceLoader.load(ProductLabeler.class)` without declaring `uses ProductLabeler`, service loading fails with a `ServiceConfigurationError`. If no provider is resolved, `findFirst()` is empty and this example's `orElseThrow()` throws `NoSuchElementException`.
-
-### Split Packages
-
-Two resolved named modules cannot contribute the same package to one module graph. A package belongs to one named module. Split packages common in older class-path applications must be reorganized during modularization.
-
-### Cycles
-
-Module readability must not form a cycle. If `store.catalog` requires `store.application` while the application requires the catalog, compilation or resolution rejects the cyclic dependence. Move the shared contract to a lower-level module instead of forcing the cycle.
-
-### Duplicate and Ambiguous Names
-
-Two modules in the same configuration cannot have the same module name. Two accessible imported types with the same simple name make an unqualified use ambiguous. These are different failures: one concerns module identity; the other concerns source-name resolution.
-
-### Resolution Versus Loading
-
-A module may be present on the module path yet absent from the resolved graph. Root modules and `requires` edges determine resolution. Options such as `--add-modules` can add roots, but command-line repairs should not replace correct application descriptors.
-
-## Exam-Level Combinations
-
-Exam questions often combine three layers. Work from the outside inward:
-
-1. **Resolution and readability:** Is each needed named module resolved, and does the consumer read it?
-2. **Package exposure:** Is the package exported for ordinary access or opened for the requested reflection?
-3. **Java access:** Is the type or member accessible under `public`, `protected`, package-private, or `private` rules?
-
-Consider this descriptor:
-
-```java
-module store.checkout {
-    requires transitive store.catalog;
-    exports ecommerce.checkout.api;
-    opens ecommerce.checkout.model to store.persistence;
-}
-```
-
-A module requiring `store.checkout` also reads `store.catalog`, but it does not automatically gain access to concealed catalog packages. `store.persistence` gets deep reflective access to `ecommerce.checkout.model`, but ordinary clients cannot import that package merely because it is opened. Everyone reading `store.checkout` can use public types in `ecommerce.checkout.api`.
-
-Now add services:
-
-```java
-module store.shipping {
-    requires store.catalog;
-    provides ecommerce.catalog.spi.ProductLabeler
-            with ecommerce.shipping.FastLabeler;
-}
-```
-
-The provider module must read the module containing the service interface. The consumer need not require every provider module directly; service binding can bring providers into the resolved graph. The consumer declares `uses`, and providers declare `provides`.
-
-## Practical Design Tradeoffs
-
-Modules work best when boundaries already reflect responsibilities. Use a small exported API rather than exporting implementation packages for convenience. A concealed implementation can change without creating source dependencies in consumers.
-
-Do not create one module per class or package. A module should represent a cohesive deployable or architectural capability. Excessively fine modules add descriptors and dependency edges without improving ownership.
-
-Use `requires transitive` only when clients genuinely need the dependency as part of your exported API. Applying it to every dependency leaks implementation choices and expands every client's readable graph.
-
-Open only packages that a reflective framework needs. `open module` is convenient but broad. Qualified `opens` preserves a more precise boundary when the framework module name is known.
-
-Services are useful when the consumer should depend on a contract and discover implementations at run time. Direct construction is simpler when there is one fixed implementation and no discovery requirement. JPMS does not make every factory or dependency-injection decision obsolete.
-
-Automatic modules support staged migration, but explicit modules provide stable names and deliberate exports. Treat automatic behavior as a bridge rather than the finished API design.
+The compile command names both modules after `-m`. The run command names the application module and its main class; `store.catalog` is found on the module path because the application requires it.
 
 ## Quiz
 
-1. `store.application` requires `store.catalog`, and `CatalogRepository` is public. Why can the application not import it?
+Every question except the ninth has a folder in [`quiz/`](quiz) with its modules and a `Case.txt` that states the result. The files shown are the ones that matter; the folder has the rest. Decide on your answer first, then compile and run the folder as described under Exam Traps.
 
-   - [ ] A. Repositories cannot be public
-   - [ ] B. Its package is not exported by `store.catalog`
-   - [ ] C. The application must use a static import
-   - [ ] D. `java.base` conceals it
+1. What is the result of compiling these two modules? `Stock` and `Counter` are public classes with a public static method each. (Objective: Packaging and Deploying Java Code)
 
-<details>
-<summary>Show answer</summary>
-
-B. Readability is present, but the catalog does not export `ecommerce.catalog.internal`.
-
-[Read more](#concealed-package)
-
-</details>
-
-<br>
-
-2. Which declaration lets modules that require `store.checkout` also read `store.catalog`?
-
-   - [ ] A. `requires static store.catalog;`
-   - [ ] B. `exports store.catalog;`
-   - [ ] C. `requires transitive store.catalog;`
-   - [ ] D. `opens store.catalog;`
-
-<details>
-<summary>Show answer</summary>
-
-C. Transitive readability propagates to modules that read `store.checkout`.
-
-[Read more](#common-requires-forms)
-
-</details>
-
-<br>
-
-3. Choose two. Which statements about `opens ecommerce.order.model;` are true?
-
-   - [ ] A. It permits deep reflection into that package
-   - [ ] B. It lets ordinary clients import every public type in that package
-   - [ ] C. It differs from exporting the package
-   - [ ] D. It makes private fields public
-
-<details>
-<summary>Show answer</summary>
-
-A and C. Opening supports deep reflection; it neither exports the package for ordinary access nor changes Java access modifiers.
-
-[Read more](#exports-opens-and-services)
-
-</details>
-
-<br>
-
-4. What must a named module declare when it calls `ServiceLoader.load(ProductLabeler.class)`?
-
-   - [ ] A. `exports ProductLabeler;`
-   - [ ] B. `opens ProductLabeler;`
-   - [ ] C. `uses ecommerce.catalog.spi.ProductLabeler;`
-   - [ ] D. `provides ecommerce.catalog.spi.ProductLabeler;`
-
-<details>
-<summary>Show answer</summary>
-
-C. A named service consumer declares `uses` for the service type.
-
-[Read more](#exports-opens-and-services)
-
-</details>
-
-<br>
-
-5. Which statement about the provider in this unit is correct?
-
-   - [ ] A. Its implementation package must be exported to every consumer
-   - [ ] B. Consumers must construct it directly
-   - [ ] C. Its implementation may remain in a concealed package
-   - [ ] D. Its module must be on the class path
-
-<details>
-<summary>Show answer</summary>
-
-C. The `provides` directive registers the implementation without exporting its package to consumers.
-
-[Read more](#exports-opens-and-services)
-
-</details>
-
-<br>
-
-6. What does `requires static audit.api;` mean?
-
-   - [ ] A. `audit.api` is optional at compile time and mandatory at run time
-   - [ ] B. `audit.api` is mandatory at compile time and optional at run time
-   - [ ] C. Every reader also reads `audit.api`
-   - [ ] D. Only static members can be used
-
-<details>
-<summary>Show answer</summary>
-
-B. A static requirement is checked during compilation but may be absent at run time if execution does not need it.
-
-[Read more](#common-requires-forms)
-
-</details>
-
-<br>
-
-7. Choose two. Which statements describe an automatic module?
-
-   - [ ] A. It is a non-modular JAR placed on the module path
-   - [ ] B. It exports all of its packages
-   - [ ] C. It must contain `module-info.class`
-   - [ ] D. It is identical to the unnamed module
-
-<details>
-<summary>Show answer</summary>
-
-A and B. An automatic module has no explicit descriptor, receives a module name, and broadly exports its packages.
-
-[Read more](#class-path-and-module-path)
-
-</details>
-
-<br>
-
-8. Which import includes types from `java.util.concurrent`?
-
-   - [ ] A. `import java.util.*;`
-   - [ ] B. `import java.*;`
-   - [ ] C. `import java.util.concurrent.*;`
-   - [ ] D. `import static java.util.*;`
-
-<details>
-<summary>Show answer</summary>
-
-C. An on-demand import includes accessible types in exactly the named package, not its subpackages.
-
-[Read more](#package-and-import-mechanics)
-
-</details>
-
-<br>
-
-9. A public package is exported, but the consuming named module has no readability edge to its module. What is missing?
-
-   - [ ] A. An ordinary or transitive `requires` relationship
-   - [ ] B. A static import
-   - [ ] C. An `opens` directive
-   - [ ] D. A package-private constructor
-
-<details>
-<summary>Show answer</summary>
-
-A. Exporting controls exposure, while `requires` controls readability.
-
-[Read more](#access-and-module-boundaries)
-
-</details>
-
-<br>
-
-10. Which tool creates a custom runtime image from named modules and their dependencies?
-
-   - [ ] A. `javap`
-   - [ ] B. `jdeps`
-   - [ ] C. `jlink`
-   - [ ] D. `javadoc`
-
-<details>
-<summary>Show answer</summary>
-
-C. `jlink` assembles a tailored runtime image from a resolved module graph.
-
-[Read more](#tooling-and-packaging)
-
-</details>
-
-## Debugging
-
-When modular code cannot compile or launch, diagnose one boundary at a time:
-
-1. Confirm that the source path matches the declared package and that each package belongs to only one named module.
-2. Confirm that the providing module is present on the module path and resolved from a root or dependency edge.
-3. Check that the consumer reads the provider through `requires`, transitive readability, or service binding.
-4. Check that the provider exports the package for ordinary access or opens it for the required reflection.
-5. Apply normal type and member access rules only after module checks pass.
-6. For services, verify matching `uses` and `provides ... with ...` declarations and ensure the provider is assignable to the service type.
-
-Use `java --show-module-resolution` to see the resolved graph. Use `java --describe-module` or `jar --describe-module` to inspect what a descriptor actually says instead of relying on source assumptions. Use `jdeps` to find static dependencies when a required module is unclear.
-
-For a controlled failure, add this import to `StoreModuleApplication`:
+`shop.stock/module-info.java`:
 
 ```java
-import ecommerce.catalog.internal.CatalogRepository;
+module shop.stock {
+    exports shop.stock.api;
+}
 ```
 
-Compilation should report that `ecommerce.catalog.internal` is not visible because `store.catalog` does not export it. Remove the import rather than exporting the internal package; the existing `Catalog` facade is the supported boundary.
+`shop.web/module-info.java`:
+
+```java
+module shop.web {
+    requires shop.stock;
+}
+```
+
+`shop.web/shop/web/Main.java`:
+
+```java
+package shop.web;
+
+import shop.stock.api.Stock;
+import shop.stock.internal.Counter;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Stock.available("KB-21") + Counter.count("KB-21"));
+    }
+}
+```
+
+- [ ] A. It compiles and prints `510`.
+- [ ] B. It does not compile: `shop.web` does not read `shop.stock`.
+- [ ] C. It does not compile: the package `shop.stock.internal` is not exported.
+- [ ] D. It does not compile: both packages are not exported to `shop.web`.
+- [ ] E. It compiles and fails when run with `IllegalAccessError`.
+
+<details><summary>Show answer</summary>
+
+C. `shop.web` requires `shop.stock`, and `shop.stock.api` is exported, so the first import is fine. `shop.stock.internal` is not exported: the second import is rejected, although `Counter` is public. A ignores the module boundary. B is wrong because the `requires` is there. D is wrong about the first package. E is wrong: the compiler finds this.
+
+[Read more](#what-one-module-may-use-of-another)
+</details>
+
+<br>
+
+2. What does this code print? (Objective: Packaging and Deploying Java Code)
+
+`shop.stock/module-info.java`:
+
+```java
+module shop.stock {
+    exports shop.stock.api to shop.web;
+}
+```
+
+`shop.web/module-info.java`:
+
+```java
+module shop.web {
+    requires shop.stock;
+}
+```
+
+`shop.web/shop/web/Main.java`:
+
+```java
+package shop.web;
+
+import shop.stock.api.Stock;
+
+public class Main {
+    public static void main(String[] args) {
+        Module web = Main.class.getModule();
+        Module stock = Stock.class.getModule();
+        System.out.println(stock.isExported("shop.stock.api") + " " + stock.isExported("shop.stock.api", web) + " "
+                + stock.isExported("shop.stock.internal", web) + " " + web.canRead(stock) + " "
+                + stock.canRead(web) + " " + web.canRead(Object.class.getModule()));
+    }
+}
+```
+
+- [ ] A. `false true false true false true`
+- [ ] B. `true true false true false true`
+- [ ] C. `false true false true true true`
+- [ ] D. `true true true true false true`
+- [ ] E. `false true false true false false`
+
+<details><summary>Show answer</summary>
+
+A. The export is qualified. `isExported(package)` with one argument asks "exported to everybody?": `false`. Asked for `shop.web`, it is `true`. The internal package is exported to nobody. `shop.web` reads `shop.stock`, not the other way round. Every module reads `java.base`. B treats a qualified export as a general one. C makes reading mutual. D exports the internal package. E forgets the implicit requirement of `java.base`.
+
+[Read more](#exports-opens-and-services)
+</details>
+
+<br>
+
+3. What is the result of compiling these modules? `shop.model` exports the package `shop.model`, and `shop.stock` exports the package `shop.stock`. (Objective: Packaging and Deploying Java Code)
+
+`shop.web/module-info.java`:
+
+```java
+module shop.web {
+    requires transitive shop.model;
+    requires shop.stock;
+
+    exports shop.web;
+}
+```
+
+`shop.app/module-info.java`:
+
+```java
+module shop.app {
+    requires shop.web;
+}
+```
+
+`shop.app/shop/app/Main.java`:
+
+```java
+package shop.app;
+
+import shop.model.Price;
+import shop.stock.Level;
+import shop.web.Page;
+
+public class Main {
+    public static void main(String[] args) {
+        Price price = Page.price();
+        Level level = Page.level();
+        System.out.println(price.cents() + level.units());
+    }
+}
+```
+
+- [ ] A. It compiles.
+- [ ] B. It does not compile, because of `import shop.model.Price;` only.
+- [ ] C. It does not compile, because of `import shop.stock.Level;` only.
+- [ ] D. It does not compile, because of both of those imports.
+- [ ] E. It does not compile, because of `import shop.web.Page;`.
+
+<details><summary>Show answer</summary>
+
+C. `shop.app` requires `shop.web`. `shop.web` requires `shop.model` transitively, so `shop.app` reads `shop.model` too. It requires `shop.stock` without `transitive`, so `shop.app` does not read `shop.stock`, although a method of `Page` returns a `Level`. A and B have the two requirements the wrong way round or ignore the difference. D ignores `transitive`. E is wrong: `shop.web` is required and its package exported.
+
+[Read more](#transitive-dependencies)
+</details>
+
+<br>
+
+4. What does this code print? `shop.core` exports `shop.core`. (Objective: Packaging and Deploying Java Code)
+
+`shop.model/module-info.java`:
+
+```java
+module shop.model {
+    requires transitive shop.core;
+
+    exports shop.model;
+}
+```
+
+`shop.pricing/module-info.java`:
+
+```java
+module shop.pricing {
+    requires transitive shop.model;
+
+    exports shop.pricing;
+}
+```
+
+`shop.app/module-info.java`:
+
+```java
+module shop.app {
+    requires shop.pricing;
+}
+```
+
+`shop.app/shop/app/Main.java`:
+
+```java
+package shop.app;
+
+import shop.core.Sku;
+import shop.model.Price;
+import shop.pricing.PriceList;
+
+public class Main {
+    public static void main(String[] args) {
+        Price price = PriceList.priceOf("KB-21");
+        Sku sku = price.sku();
+        Module app = Main.class.getModule();
+        System.out.println(sku.code() + " " + app.canRead(Sku.class.getModule()) + " "
+                + app.getDescriptor().requires().size() + " " + Sku.class.getModule().canRead(app));
+    }
+}
+```
+
+- [ ] A. `KB-21 true 2 false`
+- [ ] B. `KB-21 true 4 false`
+- [ ] C. `KB-21 false 2 false`
+- [ ] D. `KB-21 true 1 false`
+- [ ] E. It does not compile, because `shop.app` does not require `shop.core`.
+
+<details><summary>Show answer</summary>
+
+A. `shop.pricing` passes on `shop.model`, which passes on `shop.core`: `shop.app` reads all three and may import `Sku`. Its own descriptor still lists two requirements, the one it wrote and the implicit `java.base`. `shop.core` requires nothing but `java.base` and does not read `shop.app`. B counts the modules it reads. C stops the chain after one step. D leaves out `java.base`. E ignores `transitive`.
+
+[Read more](#transitive-dependencies)
+</details>
+
+<br>
+
+5. What does this code print? `Info` has a public field `name` and a private field `secret`; `Settings` has a private field `secret`. (Objective: Packaging and Deploying Java Code)
+
+`shop.data/module-info.java`:
+
+```java
+module shop.data {
+    exports shop.data.pub;
+    opens shop.data.conf to shop.audit;
+}
+```
+
+`shop.tool/shop/tool/Main.java`:
+
+```java
+package shop.tool;
+
+import java.lang.reflect.Field;
+
+public class Main {
+    static String read(String className, String fieldName) {
+        try {
+            Class<?> type = Class.forName(className);
+            Field field = type.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return String.valueOf(field.get(type.getDeclaredConstructor().newInstance()));
+        } catch (ReflectiveOperationException | RuntimeException problem) {
+            return problem.getClass().getSimpleName();
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(read("shop.data.pub.Info", "name") + " " + read("shop.data.pub.Info", "secret") + " "
+                + read("shop.data.conf.Settings", "secret"));
+    }
+}
+```
+
+- [ ] A. `name InaccessibleObjectException InaccessibleObjectException`
+- [ ] B. `name secret setting`
+- [ ] C. `name InaccessibleObjectException setting`
+- [ ] D. `name secret InaccessibleObjectException`
+- [ ] E. `InaccessibleObjectException InaccessibleObjectException InaccessibleObjectException`
+
+<details><summary>Show answer</summary>
+
+A. The code runs in `shop.tool`. `shop.data.pub` is exported: its public field can be read, its private field cannot be made accessible. `shop.data.conf` is opened, but to `shop.audit` only, so for `shop.tool` it is closed. B ignores the module altogether. C treats the qualified `opens` as a general one. D lets `exports` allow private access. E forbids reflection on public members of an exported package.
+
+[Read more](#exports-opens-and-services)
+</details>
+
+<br>
+
+6. What does this code print? `shop.plain` and `shop.fancy` each provide the service; their labellers return `[KB]` and `*KB*`. (Objective: Packaging and Deploying Java Code)
+
+`shop.fancy/module-info.java`:
+
+```java
+module shop.fancy {
+    requires shop.spi;
+
+    provides shop.spi.Labeler with shop.fancy.FancyLabeler;
+}
+```
+
+`shop.app/module-info.java`:
+
+```java
+module shop.app {
+    requires shop.spi;
+
+    uses shop.spi.Labeler;
+}
+```
+
+`shop.app/shop/app/Main.java`:
+
+```java
+package shop.app;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.ServiceLoader;
+import shop.spi.Labeler;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> labels = new ArrayList<>();
+        for (Labeler labeler : ServiceLoader.load(Labeler.class)) {
+            labels.add(labeler.label("KB"));
+        }
+        Collections.sort(labels);
+        System.out.println(labels + " " + Main.class.getModule().getDescriptor().requires().size());
+    }
+}
+```
+
+- [ ] A. `[*KB*, [KB]] 2`
+- [ ] B. `[] 2`
+- [ ] C. `[*KB*, [KB]] 4`
+- [ ] D. `[[KB]] 2`
+- [ ] E. It does not compile, because `shop.app` requires neither provider module.
+
+<details><summary>Show answer</summary>
+
+A. `ServiceLoader` finds both providers on the module path; the consumer names neither. The list is sorted, and `*` comes before `[`. The descriptor of `shop.app` has two requirements, `shop.spi` and the implicit `java.base`. B thinks providers must be required to be found. C counts the providers as requirements. D finds one provider only. E is wrong: not requiring the providers is the point of a service.
+
+[Read more](#exports-opens-and-services)
+</details>
+
+<br>
+
+7. What is the result? `shop.plain` provides the service `shop.spi.Labeler`. (Objective: Packaging and Deploying Java Code)
+
+`shop.app/module-info.java`:
+
+```java
+module shop.app {
+    requires shop.spi;
+}
+```
+
+`shop.app/shop/app/Main.java`:
+
+```java
+package shop.app;
+
+import java.util.ServiceLoader;
+import shop.spi.Labeler;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("looking for labelers");
+        for (Labeler labeler : ServiceLoader.load(Labeler.class)) {
+            System.out.println(labeler.label("KB"));
+        }
+        System.out.println("done");
+    }
+}
+```
+
+- [ ] A. `looking for labelers`, `[KB]`, `done`
+- [ ] B. `looking for labelers`, `done`
+- [ ] C. `looking for labelers`, then a `ServiceConfigurationError`
+- [ ] D. It does not compile, because the `uses` directive is missing.
+- [ ] E. Nothing is printed; the JVM refuses to start.
+
+<details><summary>Show answer</summary>
+
+C. The descriptor has no `uses shop.spi.Labeler;`. The compiler does not check that, since `ServiceLoader.load` is an ordinary method call. When it runs, the loader refuses to serve a module that has not declared the use. A ignores the missing directive. B thinks the loader finds nothing and says nothing. D expects a compile error. E expects a failure at start-up, which a missing required module would cause.
+
+[Read more](#exports-opens-and-services)
+</details>
+
+<br>
+
+8. Choose two. Which lines of this descriptor do not compile? The module has one package, `shop.app`, with a public class `Task` that implements `Runnable` and has a public constructor without parameters. (Objective: Packaging and Deploying Java Code)
+
+`shop.app/module-info.java`:
+
+```java
+module shop.app {
+    requires java.base;
+    requires transitive java.logging;
+    exports shop.app;
+    exports shop.app.internal;
+    opens shop.app;
+    uses java.lang.Runnable;
+    provides java.lang.Runnable with shop.app.Task;
+    provides java.lang.Comparable with shop.app.Task;
+}
+```
+
+- [ ] A. `requires java.base;`
+- [ ] B. `requires transitive java.logging;`
+- [ ] C. `exports shop.app.internal;`
+- [ ] D. `opens shop.app;`
+- [ ] E. `provides java.lang.Runnable with shop.app.Task;`
+- [ ] F. `provides java.lang.Comparable with shop.app.Task;`
+
+<details><summary>Show answer</summary>
+
+C and F. The module has no package `shop.app.internal`, and a package without classes cannot be exported. `Task` does not implement `Comparable`, so it cannot be provided as one. A is redundant and legal. B requires a module of the JDK. D opens a package that is also exported, which is allowed. E provides a class that implements the service type.
+
+[Read more](#module-descriptor-mechanics)
+</details>
+
+<br>
+
+9. The compiled modules are in the folder `out`. Which command starts the class `shop.web.Main` of the module `shop.web`? This question has no folder; the commands of this unit are run by the verifier in the lesson itself. (Objective: Packaging and Deploying Java Code)
+
+- [ ] A. `java --module-path out --module shop.web/shop.web.Main`
+- [ ] B. `java --module-path out --module shop.web.Main`
+- [ ] C. `java -cp out -m shop.web/shop.web.Main`
+- [ ] D. `java -p out -d shop.web/shop.web.Main`
+- [ ] E. `java --module-source-path out -m shop.web/shop.web.Main`
+
+<details><summary>Show answer</summary>
+
+A. The module path says where the modules are, and `--module` takes the module name, a slash and the class name. `-p out -m shop.web/shop.web.Main` is the same in short form. B leaves out the module name. C puts the modules on the class path, where their descriptors are ignored. D uses `-d`, which for `java` describes a module. E uses an option of `javac`.
+
+[Read more](#compiling-and-running-modules)
+</details>
+
+<br>
+
+10. What does this code print? `Info` and `Keys` each have a private field `secret`, with the values `public package` and `hidden package`. (Objective: Packaging and Deploying Java Code)
+
+`shop.data/module-info.java`:
+
+```java
+open module shop.data {
+    exports shop.data.pub;
+}
+```
+
+`shop.tool/shop/tool/Main.java`:
+
+```java
+package shop.tool;
+
+import java.lang.reflect.Field;
+
+public class Main {
+    static String read(String className) throws ReflectiveOperationException {
+        Class<?> type = Class.forName(className);
+        Field field = type.getDeclaredField("secret");
+        field.setAccessible(true);
+        return String.valueOf(field.get(type.getDeclaredConstructor().newInstance()));
+    }
+
+    public static void main(String[] args) throws ReflectiveOperationException {
+        Module data = Class.forName("shop.data.pub.Info").getModule();
+        System.out.println(read("shop.data.pub.Info") + ", " + read("shop.data.hidden.Keys") + ", "
+                + data.getDescriptor().isOpen() + " " + data.isExported("shop.data.hidden"));
+    }
+}
+```
+
+- [ ] A. `public package, hidden package, true true`
+- [ ] B. `public package, hidden package, true false`
+- [ ] C. An `InaccessibleObjectException` for `Info`
+- [ ] D. `public package`, then an `IllegalAccessException` for `Keys`
+- [ ] E. It does not compile, because `shop.data.hidden` is not exported.
+
+<details><summary>Show answer</summary>
+
+A. `open module` opens every package of the module for reflection at run time, the exported one and the one that is not exported. Both private fields can be read. The descriptor reports that the module is open, and at run time an open package counts as exported. B applies the compile-time view to the last answer. C and D apply the rules of a module that is not open. E is wrong: the code never names `Keys` in an import; it uses the class name as a string, which the compiler does not check.
+
+[Read more](#exports-opens-and-services)
+</details>
 
 ## Practice Lab
 
-Extend the application with a third module named `store.reporting`.
+Build four modules in a folder of your own, with one subfolder per module, and compile and run them from the command line.
 
-**Expected behavior:** `store.reporting` consumes `ProductLabeler` with `ServiceLoader`, reads catalog products through exported APIs, and prints one report line without importing either class in `ecommerce.catalog.internal`.
+1. `orders.model` has the package `orders.model` with a record `Line` (product code, quantity, price in cents) and a method `subtotal()`. It exports the package.
+2. `orders.pricing` has three packages. `orders.pricing` holds a class `Calculator` with `static int total(List<Line> lines)`. `orders.pricing.spi` holds an interface `Discount` with `int apply(Line line, int cents)`. `orders.pricing.internal` holds a class `Rounding` with a static method that rounds an amount down to a multiple of 10.
+3. `Calculator.total` takes each line's subtotal, passes it through every `Discount` that `ServiceLoader` finds, adds up the results and rounds the sum.
+4. Write the descriptor of `orders.pricing`. Decide for each of the three packages whether it is exported, which requirement must be transitive and why, and which directive the use of `ServiceLoader` needs.
+5. `orders.rules` has a class `BulkDiscount` that implements `Discount`: ten percent off for a line with a quantity of 3 or more. Write its descriptor. It exports nothing.
+6. `orders.app` has a class `Main`. Its descriptor contains one `requires` directive. Decide which.
+7. `Main` computes the total for the lines `KB-21`, 3 at 1,405 cents, and `MS-10`, 1 at 900 cents, and prints it.
+8. On a second line, `Main` prints: whether its module reads the module of `Line`; whether the pricing module exports its internal package; whether it exports its `spi` package; and the number of requirements in the descriptor of `orders.app`.
+9. Compile with `javac -d out --module-source-path . -m orders.app,orders.rules` and run with `java -p out -m orders.app/orders.app.Main`. Write down the two lines you expect first. Then compile with `-m orders.app` alone, run again, and explain the new total.
+10. In `Main`, add `import orders.pricing.internal.Rounding;` and read the compiler's message. Then remove the word `transitive` from `orders.pricing` and read the message again.
 
-**Requirements:**
+Try it before you open the model solution in [`solution/OrderDesk`](solution/OrderDesk). The expected output is in its `Case.txt`.
 
-1. Give `store.reporting` its own `module-info.java` and named package.
-2. Declare the minimum `requires` and `uses` directives.
-3. Keep `ecommerce.catalog.internal` concealed.
-4. Compile all three modules with strict Java 21 lint settings.
-5. Run the report from the module path and record the exact output.
-6. Inspect `store.reporting` with `java --describe-module`.
-7. Introduce one missing-`requires` failure and one concealed-package failure, then explain why each fails.
+## What Next
 
-**Transfer question:** If reporting returns a public catalog type from an exported reporting API, decide whether `requires transitive store.catalog` is appropriate. Justify the decision from the client module's required readability, not from convenience.
+[Unit 39](../39-jpms-services-and-reflection/unit-39.md) goes further into services and into reflection, the two places where modules and running code meet.
