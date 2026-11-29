@@ -1,0 +1,2 @@
+// expect: throws java.util.NoSuchElementException
+// main: ship.app/ship.app.Main

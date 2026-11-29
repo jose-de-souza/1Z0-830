@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: the service implementation type must be a subtype of the service interface type

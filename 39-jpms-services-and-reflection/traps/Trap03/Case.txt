@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: the service implementation does not have a default constructor: Post

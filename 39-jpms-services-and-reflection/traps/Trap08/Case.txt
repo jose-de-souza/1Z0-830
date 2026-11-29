@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: the "provider" method return type must be a subtype of the service interface type

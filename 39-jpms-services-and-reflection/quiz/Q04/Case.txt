@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: the no arguments constructor of the service implementation is not public: Post

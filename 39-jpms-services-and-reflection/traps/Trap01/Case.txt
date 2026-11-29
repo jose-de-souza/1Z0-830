@@ -1,0 +1,2 @@
+// expect: throws java.util.ServiceConfigurationError
+// main: ship.app/ship.app.Main

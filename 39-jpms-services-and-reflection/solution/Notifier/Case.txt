@@ -1,0 +1,7 @@
+// expect: output
+// main: notify.app/notify.app.Main
+// > [mail, sms]
+// > mail: Order KB-21 has shipped
+// > sms: Order KB-...
+// > pager: no such channel
+// > false true 1
