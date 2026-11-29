@@ -12,6 +12,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,6 +47,13 @@ import java.util.stream.Stream;
  *
  * <p>Nothing is skipped silently: a unit without a block it can run is listed as NOT CHECKED. The
  * exit code is 0 only when nothing failed.
+ *
+ * <p>Every check starts a Java process of its own and then waits for it, so each check runs on a
+ * virtual thread and many of them wait at the same time. The number of processes running at once
+ * is limited to half the processors of the machine; set another number, or 1 for one check after
+ * another, with {@code java -Dverify.jobs=1 Verify.java}. A unit folder that contains a file named
+ * {@code .verify-alone} is checked before the others, one check at a time, with nothing else
+ * running: use it for units whose programs depend on timing. The report is always in unit order.
  */
 public class Verify {
 
@@ -49,9 +62,22 @@ public class Verify {
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*?)\\s*#*\\s*$");
 
     private static final String CASE_FILE = "Case.txt";
+    private static final String ALONE_MARKER = ".verify-alone";
+    private static final int JOBS = Math.max(1,
+            Integer.getInteger("verify.jobs", Runtime.getRuntime().availableProcessors() / 2));
+    private static final Semaphore PROCESSES = new Semaphore(JOBS);
+
     private static final List<String> failures = new ArrayList<>();
     private static final List<String> notChecked = new ArrayList<>();
     private static int passed;
+
+    /** One program to run. Its task returns null when all is well, otherwise the problem. */
+    private record Check(String label, boolean quietWhenPassed, Callable<String> task) {
+    }
+
+    /** The checks of one unit, with the results they will have once they have run. */
+    private record UnitChecks(String name, String notCheckedReason, List<Check> checks, List<Future<String>> results) {
+    }
 
     public static void main(String[] args) throws IOException {
         Path root = Path.of("").toAbsolutePath();
@@ -67,8 +93,30 @@ public class Verify {
                     .sorted()
                     .toList();
         }
+        List<UnitChecks> planned = new ArrayList<>();
         for (Path unit : units) {
-            checkUnit(unit);
+            planned.add(plan(unit));
+        }
+        try (ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int index = 0; index < units.size(); index++) {
+                if (Files.exists(units.get(index).resolve(ALONE_MARKER))) {
+                    for (Check check : planned.get(index).checks()) {
+                        Future<String> result = workers.submit(check.task());
+                        planned.get(index).results().add(result);
+                        waitFor(result);
+                    }
+                }
+            }
+            for (UnitChecks unit : planned) {
+                if (unit.results().isEmpty()) {
+                    for (Check check : unit.checks()) {
+                        unit.results().add(workers.submit(check.task()));
+                    }
+                }
+            }
+            for (UnitChecks unit : planned) {
+                report(unit);
+            }
         }
         if (args.length == 0) {
             checkLinks(root);
@@ -101,33 +149,54 @@ public class Verify {
     private record Documented(List<String> commands, String expectedOutput) {
     }
 
-    private static void checkUnit(Path unit) throws IOException {
+    /** Lists what there is to run for one unit, without running anything. */
+    private static UnitChecks plan(Path unit) throws IOException {
         String name = unit.getFileName().toString();
         Path lesson = unit.resolve("unit-" + name.substring(0, 2) + ".md");
         if (!Files.exists(lesson)) {
-            notChecked.add(name + ": no lesson file " + lesson.getFileName());
-            return;
+            return new UnitChecks(name, "no lesson file " + lesson.getFileName(), List.of(), new ArrayList<>());
         }
+        List<Check> checks = new ArrayList<>(statedFiles(unit));
         List<Documented> blocks = documentedBlocks(read(lesson));
-        if (blocks.isEmpty()) {
-            checkStatedFiles(unit);
-            notChecked.add(name + ": no javac/java command block followed by an expected output");
-            System.out.println("not checked  " + name);
-            return;
-        }
-        checkStatedFiles(unit);
         int number = 0;
         for (Documented block : blocks) {
             number++;
             String label = name + (blocks.size() > 1 ? " (block " + number + ")" : "");
-            String problem = runAndCompare(unit, block);
+            checks.add(new Check(label, false, () -> runAndCompare(unit, block)));
+        }
+        String reason = blocks.isEmpty() ? "no javac/java command block followed by an expected output" : null;
+        return new UnitChecks(name, reason, checks, new ArrayList<>());
+    }
+
+    /** Prints and counts the results of one unit, waiting for those that are still running. */
+    private static void report(UnitChecks unit) {
+        for (int index = 0; index < unit.checks().size(); index++) {
+            Check check = unit.checks().get(index);
+            String problem = waitFor(unit.results().get(index));
             if (problem == null) {
                 passed++;
-                System.out.println("ok           " + label);
+                if (!check.quietWhenPassed()) {
+                    System.out.println("ok           " + check.label());
+                }
             } else {
-                failures.add(label + ": " + problem);
-                System.out.println("FAILED       " + label);
+                failures.add(check.label() + ": " + problem);
+                System.out.println("FAILED       " + check.label());
             }
+        }
+        if (unit.notCheckedReason() != null) {
+            notChecked.add(unit.name() + ": " + unit.notCheckedReason());
+            System.out.println("not checked  " + unit.name());
+        }
+    }
+
+    private static String waitFor(Future<String> result) {
+        try {
+            return result.get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return "interrupted";
+        } catch (ExecutionException failed) {
+            return "the check itself failed: " + failed.getCause();
         }
     }
 
@@ -152,7 +221,8 @@ public class Verify {
      *     // > a line printed before the exception  (optional, repeatable)
      * </pre>
      */
-    private static void checkStatedFiles(Path unit) throws IOException {
+    private static List<Check> statedFiles(Path unit) throws IOException {
+        List<Check> checks = new ArrayList<>();
         for (String folder : List.of("traps", "quiz", "solution")) {
             Path directory = unit.resolve(folder);
             if (!Files.isDirectory(directory)) {
@@ -165,15 +235,11 @@ public class Verify {
             }
             for (Path file : files) {
                 String label = unit.getFileName() + "/" + folder + "/" + file.getFileName();
-                String problem = Files.isDirectory(file) ? statedCaseProblem(file) : statedProblem(file);
-                if (problem == null) {
-                    passed++;
-                } else {
-                    failures.add(label + ": " + problem);
-                    System.out.println("FAILED       " + label);
-                }
+                checks.add(new Check(label, true,
+                        () -> Files.isDirectory(file) ? statedCaseProblem(file) : statedProblem(file)));
             }
         }
+        return checks;
     }
 
     private static List<String> stated(List<String> lines, String prefix) {
@@ -362,10 +428,18 @@ public class Verify {
     private record Result(int exitCode, String output) {
     }
 
-    /** Runs javac or java from the JDK that runs this program; no shell and no PATH involved. */
+    /**
+     * Runs javac or java from the JDK that runs this program; no shell and no PATH involved. Waits
+     * for a free slot first, so that no more than the configured number of processes run at once.
+     */
     private static Result run(Path directory, String tool, List<String> arguments) throws IOException {
         String executable = Path.of(System.getProperty("java.home"), "bin", tool).toString();
         List<String> command = new ArrayList<>(List.of(executable));
+        // A check is a short program: one compiler level and the simplest collector start fastest
+        // and keep a dozen processes from competing for the processors with helper threads.
+        for (String option : List.of("-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1")) {
+            command.add(tool.equals("java") ? option : "-J" + option);
+        }
         if (tool.equals("java")) {
             command.add("-Dfile.encoding=UTF-8");
             command.add("-Dstdout.encoding=UTF-8");
@@ -376,7 +450,10 @@ public class Verify {
         }
         command.addAll(arguments);
         Path log = Files.createTempFile("verify-", ".log");
+        boolean mayRun = false;
         try {
+            PROCESSES.acquire();
+            mayRun = true;
             Process process = new ProcessBuilder(command).directory(directory.toFile())
                     .redirectErrorStream(true).redirectOutput(log.toFile()).start();
             if (!process.waitFor(2, TimeUnit.MINUTES)) {
@@ -388,6 +465,9 @@ public class Verify {
             Thread.currentThread().interrupt();
             return new Result(-1, "interrupted");
         } finally {
+            if (mayRun) {
+                PROCESSES.release();
+            }
             Files.deleteIfExists(log);
         }
     }
