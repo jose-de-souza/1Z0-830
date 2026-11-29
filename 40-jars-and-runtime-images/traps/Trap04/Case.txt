@@ -1,0 +1,6 @@
+// expect: fails
+// $ javac -d out/text text/tools/text/Words.java
+// $ mkdir auto
+// $ jar --create --file auto/text-tools-2.1.jar -C out/text .
+// $ javac -cp auto/text-tools-2.1.jar -d out/app --module-source-path src -m report.app
+// message: package tools.text does not exist

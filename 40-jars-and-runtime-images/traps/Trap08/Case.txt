@@ -1,0 +1,6 @@
+// expect: throws java.lang.NoClassDefFoundError
+// $ javac -d out/text tools/text/Words.java
+// $ javac -cp out/text -d out/report tools/report/Main.java
+// $ jar --create --file text.jar -C out/text .
+// $ jar --create --file report.jar --main-class tools.report.Main -C out/report .
+// $ java -cp text.jar -jar report.jar

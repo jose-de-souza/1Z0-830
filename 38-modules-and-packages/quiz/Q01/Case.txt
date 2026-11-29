@@ -1,0 +1,3 @@
+// expect: does not compile
+// message: package shop.stock.internal is not visible
+// message: 1 error

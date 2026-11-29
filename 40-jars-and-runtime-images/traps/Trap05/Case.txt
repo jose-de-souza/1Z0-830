@@ -1,0 +1,6 @@
+// expect: fails
+// $ javac -d out --module-source-path src -m report.app
+// $ mkdir mlib
+// $ jar --create --file mlib/report.app.jar -C out/report.app .
+// $ java -cp mlib/report.app.jar --module report.app/report.app.Main
+// message: Module report.app not found

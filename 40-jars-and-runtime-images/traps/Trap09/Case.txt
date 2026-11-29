@@ -1,0 +1,6 @@
+// expect: fails
+// $ javac -d out/text text/tools/text/Words.java
+// $ mkdir auto
+// $ jar --create --file auto/text-tools-2.1.jar --manifest text.mf -C out/text .
+// $ javac --module-path auto -d out/app --module-source-path src -m report.app
+// message: module not found: text.tools

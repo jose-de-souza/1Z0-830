@@ -1,0 +1,3 @@
+// expect: does not compile
+// message: duplicate uses: Carrier
+// message: the service implementation type must be a subtype of the service interface type

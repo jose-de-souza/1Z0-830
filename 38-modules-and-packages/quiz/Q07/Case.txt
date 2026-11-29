@@ -1,0 +1,3 @@
+// expect: throws java.util.ServiceConfigurationError
+// main: shop.app/shop.app.Main
+// > looking for labelers

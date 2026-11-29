@@ -1,0 +1,4 @@
+// expect: output
+// main: shop.tool/shop.tool.Main
+// > found the field secret
+// > the secret

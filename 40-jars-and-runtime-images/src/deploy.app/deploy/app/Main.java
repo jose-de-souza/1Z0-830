@@ -25,9 +25,9 @@ public final class Main {
         .mapToInt(ShippingPlan::shippingCents)
         .sum();
     System.out.printf(
-        "release=%s channel=%s modules=%d%n",
+        "release=%s channel=%s module=%s%n",
         metadata.version(), metadata.channel(),
-        ModuleLayer.boot().modules().size());
+        Main.class.getModule().getName());
     System.out.printf(
         "orders=%d subtotal=%d shipping=%d total=%d%n",
         orders.size(), subtotalCents, shippingCents,

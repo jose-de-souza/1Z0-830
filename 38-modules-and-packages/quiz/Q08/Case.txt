@@ -1,0 +1,4 @@
+// expect: does not compile
+// message: package is empty or does not exist: shop.app.internal
+// message: the service implementation type must be a subtype of the service interface type
+// message: 2 errors

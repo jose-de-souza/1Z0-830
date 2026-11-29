@@ -1,0 +1,3 @@
+// expect: output
+// main: ship.app/ship.app.Main
+// > 1 Post new post new post

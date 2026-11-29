@@ -1,0 +1,9 @@
+// expect: output
+// $ javac -d out/extra extra/extra/Upper.java
+// $ javac -cp out/extra -d out/text text/tools/text/Words.java
+// $ mkdir lib auto
+// $ jar --create --file lib/extra.jar -C out/extra .
+// $ jar --create --file auto/text-tools.jar -C out/text .
+// $ javac --module-path auto -d out/app --module-source-path src -m report.app
+// $ java --class-path lib/extra.jar --module-path auto:out/app --module report.app/report.app.Main
+// > SHIP text.tools

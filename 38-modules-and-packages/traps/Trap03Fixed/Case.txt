@@ -1,0 +1,3 @@
+// expect: output
+// main: shop.billing/shop.billing.Billing
+// > bill for O-1

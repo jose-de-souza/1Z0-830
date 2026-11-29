@@ -1,0 +1,5 @@
+// expect: fails
+// $ javac -d out tools/text/Words.java tools/report/Main.java
+// $ jar --create --file report.jar -C out .
+// $ java -jar report.jar
+// message: no main manifest attribute, in report.jar

@@ -1,0 +1,3 @@
+// expect: output
+// main: shop.web/shop.web.Main
+// > false true false true false true

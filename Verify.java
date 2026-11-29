@@ -36,7 +36,8 @@ import java.util.stream.Stream;
  * <p>It performs three checks:
  *
  * <ol>
- *   <li>In every unit lesson it finds each block of {@code javac} and {@code java} commands that
+ *   <li>In every unit lesson it finds each block of JDK commands ({@code javac}, {@code java},
+ *       {@code jar}, {@code jdeps}, {@code jlink}) that
  *       is followed by an "Expected output" block, runs the commands in a temporary copy of the
  *       unit folder, and compares what the program prints with what the lesson says.
  *   <li>It runs every Java file under a unit's traps/, quiz/ and solution/ folders and confirms
@@ -56,6 +57,15 @@ import java.util.stream.Stream;
  * running: use it for units whose programs depend on timing. The report is always in unit order.
  */
 public class Verify {
+
+    /**
+     * The commands a lesson block or a case may contain: tools of the JDK, mkdir, and the java
+     * launcher of a runtime image that an earlier jlink command built, as in image/bin/java.
+     */
+    private static final String COMMAND = "(javac|java|jar|jdeps|jlink|mkdir|[\\w./-]+/bin/java) .+";
+
+    /** A lesson with this comment is checked with all the preparing commands that came before. */
+    private static final String BUILDS_UP = "<!-- verify: commands build on each other -->";
 
     private static final Pattern FENCE = Pattern.compile("```(\\w*)\\n(.*?)\\n```", Pattern.DOTALL);
     private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
@@ -285,7 +295,15 @@ public class Verify {
      *     // > first line printed
      * </pre>
      *
-     * All Java files of the folder are compiled together with {@code javac -d out}.
+     * All Java files of the folder are compiled together with {@code javac -d out}. If one of them
+     * is a {@code module-info.java}, the folder is taken as a set of modules, one subfolder per
+     * module: it is compiled with {@code --module-source-path}, and the {@code // main:} line names
+     * module and class, as in {@code shop.app/shop.app.Main}.
+     *
+     * <p>A case that needs other tools lists its commands itself, one in each line that starts with
+     * {@code // $}, for example {@code // $ jar --create --file app.jar -C out .}. They run in a copy
+     * of the folder, and the expectation is about the last of them: {@code output}, {@code throws},
+     * or {@code fails} with {@code // message:} lines for a command that must end with an error.
      */
     private static String statedCaseProblem(Path folder) throws IOException {
         List<String> lines = read(folder.resolve(CASE_FILE)).lines().toList();
@@ -296,12 +314,21 @@ public class Verify {
         Path work = Files.createTempDirectory("verify-");
         try {
             copyTree(folder, work);
+            List<String> commands = stated(lines, "// $");
+            if (!commands.isEmpty()) {
+                return judge(expect, lines, runCommands(work, commands));
+            }
             List<String> sources;
             try (Stream<Path> files = Files.walk(work)) {
                 sources = files.filter(file -> file.toString().endsWith(".java"))
                         .map(file -> work.relativize(file).toString().replace('\\', '/')).sorted().toList();
             }
+            // A case with a module-info.java is a set of modules, one folder per module.
+            boolean modular = sources.stream().anyMatch(source -> source.endsWith("module-info.java"));
             List<String> compile = new ArrayList<>(List.of("--release", "21", "-d", "out"));
+            if (modular) {
+                compile.addAll(List.of("--module-source-path", "."));
+            }
             compile.addAll(sources);
             Result compiled = run(work, "javac", compile);
             if (compiled.exitCode() != 0 || expect.equals("does not compile")) {
@@ -316,15 +343,55 @@ public class Verify {
             for (String options : stated(lines, "// options:")) {
                 arguments.addAll(List.of(options.split(" +")));
             }
-            arguments.addAll(List.of("-cp", "out", main));
+            arguments.addAll(modular ? List.of("--module-path", "out", "--module", main) : List.of("-cp", "out", main));
             return judge(expect, lines, run(work, "java", arguments).output());
         } finally {
             deleteTree(work);
         }
     }
 
+    /**
+     * Runs the commands of a case one after the other. Each but the last must succeed; what the
+     * last one prints is returned for judging. A problem on the way is returned in its place, and
+     * then fails the comparison with a text that says which command it was.
+     */
+    private static String runCommands(Path work, List<String> commands) throws IOException {
+        String last = "";
+        for (int i = 0; i < commands.size(); i++) {
+            String command = commands.get(i);
+            if (!command.matches(COMMAND)) {
+                return "'" + command + "' is not a command a case may run";
+            }
+            List<String> words = new ArrayList<>(List.of(command.split("\\s+")));
+            String tool = words.remove(0);
+            if (tool.equals("mkdir")) {
+                for (String directory : words) {
+                    Files.createDirectories(work.resolve(directory));
+                }
+                continue;
+            }
+            Result result = run(work, tool, expand(work, words));
+            if (i < commands.size() - 1 && result.exitCode() != 0) {
+                return "`" + command + "` failed before the last command was reached:\n" + result.output();
+            }
+            last = (result.exitCode() == 0 ? "" : "exit code " + result.exitCode() + "\n") + result.output();
+        }
+        return last;
+    }
+
     private static String judge(String expect, List<String> lines, String printed) {
         {
+            if (expect.equals("fails")) {
+                if (!printed.startsWith("exit code ")) {
+                    return "the last command succeeds, but the case says it fails:\n" + indent(printed);
+                }
+                for (String message : stated(lines, "// message:")) {
+                    if (!printed.contains(message)) {
+                        return "the last command does not say '" + message + "':\n" + indent(printed);
+                    }
+                }
+                return null;
+            }
             if (expect.equals("does not compile")) {
                 if (!printed.contains("error:")) {
                     return "it compiles, but the file says it does not";
@@ -369,25 +436,36 @@ public class Verify {
             bodies.add(fence.group(2));
         }
         // A lesson may compile in one block and run in the next: preparation carries over.
+        // In a lesson that says so, it carries over to the end, as for a reader who works
+        // through the commands in order: later blocks use the files that earlier ones built.
+        boolean buildsUp = lesson.contains(BUILDS_UP);
         List<String> preparation = new ArrayList<>();
         for (int i = 0; i + 1 < bodies.size(); i++) {
             List<String> lines = bodies.get(i).lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
-            boolean commands = !lines.isEmpty() && lines.stream().allMatch(line -> line.matches("(javac|java|mkdir) .+"));
+            boolean commands = !lines.isEmpty() && lines.stream().allMatch(line -> line.matches(COMMAND));
             if (!commands) {
                 continue;
             }
             String between = lesson.substring(spans.get(i)[1], spans.get(i + 1)[0]);
-            boolean runs = lines.stream().anyMatch(line -> line.startsWith("java "));
+            boolean runs = lines.stream().anyMatch(Verify::prints);
             if (runs && between.toLowerCase().contains("expected output")) {
                 List<String> all = new ArrayList<>(preparation);
                 all.addAll(lines);
                 blocks.add(new Documented(all, bodies.get(i + 1)));
                 preparation.clear();
+                if (buildsUp) {
+                    all.stream().filter(line -> !prints(line)).forEach(preparation::add);
+                }
             } else {
-                lines.stream().filter(line -> !line.startsWith("java ")).forEach(preparation::add);
+                lines.stream().filter(line -> !prints(line)).forEach(preparation::add);
             }
         }
         return blocks;
+    }
+
+    /** java and jdeps are run for what they print; the other tools prepare and must succeed. */
+    private static boolean prints(String command) {
+        return command.matches("(java|jdeps|\\S+/bin/java) .+");
     }
 
     /** Returns null when the output matches the lesson, otherwise a description of the problem. */
@@ -407,10 +485,10 @@ public class Verify {
                     continue;
                 }
                 Result result = run(work, tool, expand(work, words));
-                if (tool.equals("javac") && result.exitCode() != 0) {
+                if (!prints(command) && result.exitCode() != 0) {
                     return "`" + command + "` failed:\n" + indent(result.output());
                 }
-                if (tool.equals("java")) {
+                if (prints(command)) {
                     output.append(result.output());
                     launches.add(normalise(result.output()));
                 }
@@ -433,18 +511,20 @@ public class Verify {
      * for a free slot first, so that no more than the configured number of processes run at once.
      */
     private static Result run(Path directory, String tool, List<String> arguments) throws IOException {
-        String executable = Path.of(System.getProperty("java.home"), "bin", tool).toString();
+        boolean ownImage = tool.contains("/");
+        String executable = ownImage ? directory.resolve(tool).toString()
+                : Path.of(System.getProperty("java.home"), "bin", tool).toString();
         List<String> command = new ArrayList<>(List.of(executable));
         // A check is a short program: one compiler level and the simplest collector start fastest
         // and keep a dozen processes from competing for the processors with helper threads.
         for (String option : List.of("-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1")) {
-            command.add(tool.equals("java") ? option : "-J" + option);
+            command.add(tool.equals("java") || ownImage ? option : "-J" + option);
         }
-        if (tool.equals("java")) {
+        if (tool.equals("java") || ownImage) {
             command.add("-Dfile.encoding=UTF-8");
             command.add("-Dstdout.encoding=UTF-8");
             command.add("-Dstderr.encoding=UTF-8");
-        } else {
+        } else if (tool.equals("javac")) {
             command.add("-encoding");
             command.add("UTF-8");
         }

@@ -1,0 +1,3 @@
+// expect: output
+// main: shop.checkout/shop.checkout.Main
+// > 1400

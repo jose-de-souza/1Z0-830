@@ -1,0 +1,5 @@
+// expect: output
+// $ javac -d out tools/report/Main.java
+// $ jar --create --file report.jar -C out .
+// $ jdeps --print-module-deps report.jar
+// > java.base,java.logging,java.net.http

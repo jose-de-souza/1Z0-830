@@ -1,48 +1,52 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [38 Modules and Packages](../38-modules-and-packages/unit-38.md) | Next: [40 JARs, Dependency Analysis, and Runtime Images](../40-jars-and-runtime-images/unit-40.md)
 
 # JPMS Services and Runtime Reflection
 
+| | |
+| --- | --- |
+| Exam objective | Packaging and Deploying Java Code: define services, providers, and consumers; expose module content, including that by reflection. The exam asks about the directives and about `ServiceLoader`. The reflection API itself is not an exam topic; the two sections on it are marked. |
+| Prerequisites | [Unit 38](../38-modules-and-packages/unit-38.md) (`requires`, `exports`, `opens`, `uses`, `provides`), [Unit 14](../14-abstract-classes-and-interfaces/unit-14.md) (interfaces), [Unit 28](../28-stream-pipelines/unit-28.md) (streams) and [Unit 29](../29-collectors-and-optional/unit-29.md) (`Optional`). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Build and explain a modular catalog application in which `ServiceLoader` discovers a concealed provider, annotations describe object mapping, reflection constructs immutable products and invokes derived operations, and a dynamic proxy intercepts repository calls.
+After this unit you can name the four parts of a service in a modular program and say which directive each of them needs. You can decide whether a class is a legal provider, and say what the compiler reports when it is not. You can predict what `ServiceLoader` does: when it creates providers, how often, in which order, and what happens when there are none. You can say which packages a provider module exports. And you can say which directive lets a framework reach private members by reflection.
 
-By the end, reflection should no longer look like framework magic. You will be able to identify the metadata a framework reads, the members it selects, the access checks it crosses, the calls it makes, and the failures it translates.
+## First Mental Model
 
-## Vocabulary and Purpose
+Think of a wall socket. The socket is a contract: two holes, a voltage. A lamp is built against the contract and so is a power station, and neither knows the other. Somebody connects them when the house is wired.
 
-JPMS describes and enforces relationships among named modules. Reflection lets running code inspect and operate on types that may not have been known when framework code was compiled. The two meet at framework boundaries.
+A service in Java works that way:
 
-| Term | Meaning in this unit |
+- **The service** is the contract: an interface, as a rule.
+- **A provider** is a class that implements it, in a module that says so with `provides`.
+- **A consumer** is code that asks for implementations, in a module that says so with `uses`.
+- **`ServiceLoader`** does the wiring. When the program runs, it looks through the modules that are present and hands every provider of the service to the consumer.
+
+The consumer's module does not require the provider's module. That is the whole point. A plain `requires` ties one module to another by name at compile time. A service ties both to the contract only. Put another provider module on the module path, and the same compiled consumer finds it.
+
+Unit 38 showed the two directives. This unit goes into what stands behind them.
+
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| module | A named set of packages with an explicit descriptor. |
-| readability | Whether one named module reads another. |
-| export | Permission for ordinary access to public package API. |
-| open | Permission for deep reflection into a package. |
-| service | An interface or abstract class used as a provider contract. |
-| provider | An implementation registered with `provides ... with`. |
-| consumer | A module declaring `uses` and loading providers. |
-| reflection | Runtime inspection or use of types and members. |
-| deep reflection | Reflective access that suppresses language access checks. |
-| proxy | An object whose interface calls enter an invocation handler. |
-| metadata model | A validated description built from reflective objects and reused by a framework. |
+| service, service provider interface | The type that consumers ask for: an interface or an abstract class. Often abbreviated SPI. |
+| provider | A class that implements the service, registered with `provides ... with ...`. |
+| consumer | The code that uses the service's implementations. |
+| service locator | The code that calls `ServiceLoader`; its module carries the `uses` directive. It may be the consumer itself or a module of its own. |
+| provider method | A `public static` method named `provider` without parameters, which the loader calls in place of a constructor. |
+| lazy | Done at the moment it is needed and not before. |
+| reflection | Inspecting classes and reaching their members by name while the program runs. |
+| deep reflection | Reflection that reaches members that are not public, through `setAccessible(true)`. |
 
-The example has three modules:
+## Run This Unit
 
-```text
-catalog.app ----requires----> catalog.api <----requires---- catalog.provider
-     |                              ^                             |
-     +---------- uses CatalogSource + provides CatalogSource ----+
-```
+Open a terminal in this folder. The main example has three modules under `src`: an API module with the service interface and a model class, a provider module, and an application that finds the provider through `ServiceLoader` and then builds objects by reflection, as a framework would.
 
-There is deliberately no `requires catalog.provider` in `catalog.app`. Service binding finds implementations around a shared API contract.
-
-## Run This Unit Independently
-
-Open a terminal in this unit's directory. These Java commands have the same form in PowerShell, Command Prompt, and POSIX-compatible shells:
-
-```text
-javac --release 21 -Xlint:all -Werror --module-source-path src -d mods -m catalog.api,catalog.provider,catalog.app
-java --module-path mods -m catalog.app/catalog.app.Main
+```sh
+javac --release 21 -Xlint:all -Werror --module-source-path src -d out/main -m catalog.api,catalog.provider,catalog.app
+java --module-path out/main --module catalog.app/catalog.app.Main
 ```
 
 Expected output:
@@ -58,38 +62,441 @@ Failure: Unknown SKU: MISSING
 Calls: [findAll(), findAll(), count(), findBySku(KB-21), findBySku(MISSING)]
 ```
 
-Inspect the resolved modules:
+The first two lines are exam material. The other six show what reflection is used for, and go beyond the exam. The [Worked Trace](#worked-trace) says which is which. The smaller examples are under `rules`, one folder for each.
+
+## Services as a Discovery Boundary
+
+**Rule: a service has four parts, the service type, the locator, the providers and the consumer; the module that calls `ServiceLoader` declares `uses`, each provider module declares `provides`, and nobody requires a provider module.**
+
+The example `rules/locator` gives each part a module of its own, the layout that exam questions like to draw:
 
 ```text
-java --module-path mods --describe-module catalog.api
-java --module-path mods --describe-module catalog.provider
-java --module-path mods --describe-module catalog.app
-java --module-path mods --show-module-resolution -m catalog.app/catalog.app.Main
+                 ship.app            consumer
+                    |  requires
+                    v
+                 ship.finder         locator:  uses ship.api.Carrier
+                    |  requires transitive
+                    v
+                 ship.api            service:  exports ship.api
+                    ^        ^
+          requires  |        |  requires
+              ship.post    ship.express        providers:  provides ship.api.Carrier with ...
 ```
 
-Directory removal is shell-specific.
+The service is an interface in an exported package:
 
-PowerShell:
+```java
+public interface Carrier {
+    String name();
 
-```powershell
-Remove-Item -Recurse -Force mods
+    int cents(int grams);
+}
 ```
 
-Command Prompt:
+The locator is the one place that calls `ServiceLoader`:
 
-```bat
-rmdir /s /q mods
+```java
+module ship.finder {
+    requires transitive ship.api;
+
+    exports ship.finder;
+
+    uses ship.api.Carrier;
+}
 ```
 
-POSIX-compatible shell:
-
-```bash
-rm -rf mods
+```java
+for (Carrier carrier : ServiceLoader.load(Carrier.class)) {
+    carriers.add(carrier);
+}
 ```
 
-## Minimal Runnable Example
+A provider module requires the service's module, since it implements the interface, and registers its class:
 
-The API module exports its service API, exports the model only to the application, and opens the model only to the application:
+```java
+module ship.post {
+    requires ship.api;
+
+    provides ship.api.Carrier with ship.post.Post;
+}
+```
+
+The consumer requires the locator and nothing else:
+
+```java
+module ship.app {
+    requires ship.finder;
+}
+```
+
+What each module needs, in one table:
+
+| Module | Part | `requires` | `exports` | Service directive |
+| --- | --- | --- | --- | --- |
+| `ship.api` | service | nothing | the service's package | none |
+| `ship.finder` | locator | `ship.api`, here transitively | its own package | `uses ship.api.Carrier;` |
+| `ship.post`, `ship.express` | provider | `ship.api` | nothing | `provides ship.api.Carrier with ...;` |
+| `ship.app` | consumer | `ship.finder` | nothing | none |
+
+Points that questions turn on:
+
+- `uses` belongs to the module whose code calls `ServiceLoader.load`. Here that is `ship.finder`, not `ship.app`. `Module.canUse(Carrier.class)` reports it.
+- A provider module does not export the package of its implementation. The loader creates the object; the consumer sees it only as a `Carrier`.
+- No module requires `ship.post` or `ship.express`. The arrows point from the providers to the service, never to them.
+- The locator requires the service module transitively, because its exported methods return `Carrier` objects, as Unit 38 advised.
+- The four parts need not be four modules. Often the consumer is its own locator. The service and a default provider may share a module, as in the main example of Unit 38. One module may even declare `uses` and `provides` for the same service.
+
+Because nothing requires the provider modules, the compiler is told about them by name:
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/locator --module-source-path rules/locator -m ship.app,ship.post,ship.express
+java --module-path out/locator --module ship.app/ship.app.Main
+```
+
+Expected output:
+
+```text
+express 900
+post 350
+cheapest for 500 g: post
+cheapest for 20 kg: express
+ship.app uses: []
+ship.finder uses: [ship.api.Carrier]
+ship.app can use: false, ship.finder can use: true
+```
+
+When the program starts, the JVM begins with the main module and follows its `requires`. Then it adds every module on the module path that provides a service some resolved module `uses`. That is how `ship.post` and `ship.express` get into the running program without being required.
+
+## What Makes a Class a Provider
+
+**Rule: a class named after `with` must either have a `public static` method `provider()` without parameters whose return type is a subtype of the service, or be a subtype of the service itself with a public constructor without parameters.**
+
+The compiler checks the descriptor against the class. The example `rules/providers` registers two classes in one directive, one of each kind:
+
+```java
+module ship.express {
+    requires ship.api;
+
+    provides ship.api.Carrier with ship.express.Overnight, ship.express.TwoDay;
+}
+```
+
+`Overnight` is the plain kind: it implements `Carrier` and has a public constructor without parameters. `TwoDay` is the other kind:
+
+```java
+public class TwoDay {
+    private TwoDay() {
+    }
+
+    public static Carrier provider() {
+        return new Slow(2);
+    }
+```
+
+`TwoDay` does not implement `Carrier` at all, and its constructor is private. The loader calls `provider()` and takes what comes back, here an object of a private nested record. A provider method is the way to hand out an object that needs constructor arguments, or a shared instance.
+
+| The class has | The loader |
+| --- | --- |
+| a public static `provider()` without parameters | calls it; the return type must be a subtype of the service |
+| no such method, a public constructor without parameters | calls the constructor; the class must be a subtype of the service |
+| both | calls `provider()`; the constructor is not used |
+| neither | compile error in `module-info.java` |
+
+More rules for the directive:
+
+- The service after `provides` is an interface or an abstract class; a concrete class is allowed and unusual.
+- The provider class is not abstract and not an interface.
+- Several providers of one service in one module go into one directive, separated by commas. Two `provides` directives for the same service are an error. So are two `uses` directives for the same service.
+- A module may provide several services, with one directive for each.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/providers --module-source-path rules/providers -m ship.app,ship.express
+java --module-path out/providers --module ship.app/ship.app.Main
+```
+
+Expected output:
+
+```text
+[2-day (Slow), overnight (Overnight)]
+```
+
+## How ServiceLoader Loads
+
+**Rule: `ServiceLoader.load` finds providers and creates none; each provider is created when the iteration reaches it, is kept by the loader, and is created again only after `reload()`; the order of providers from different modules is not defined.**
+
+`ServiceLoader<S>` is an `Iterable<S>`, which is why the for-each loop works on it. Its methods:
+
+| Method | Gives |
+| --- | --- |
+| `ServiceLoader.load(Service.class)` | a loader; static; throws `ServiceConfigurationError` if the caller's module lacks `uses` |
+| `iterator()`, or a for-each loop | the provider objects, one by one, each created when reached |
+| `findFirst()` | an `Optional<S>` with the first provider, empty if there is none |
+| `stream()` | a `Stream<ServiceLoader.Provider<S>>`; a `Provider` has `type()` for the class and `get()` for an object |
+| `reload()` | forgets the providers created so far |
+
+The provider of the example `rules/lazy` prints a line in its constructor:
+
+```java
+ServiceLoader<Carrier> loader = ServiceLoader.load(Carrier.class);
+System.out.println("loader ready");
+
+System.out.println("types: " + loader.stream().map(provider -> provider.type().getSimpleName()).toList());
+
+for (Carrier carrier : loader) {
+    System.out.println("first loop: " + carrier.name());
+}
+for (Carrier carrier : loader) {
+    System.out.println("second loop: " + carrier.name());
+}
+
+loader.reload();
+Optional<Carrier> first = loader.findFirst();
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/lazy --module-source-path rules/lazy -m ship.app,ship.post
+java --module-path out/lazy --module ship.app/ship.app.Main
+```
+
+Expected output:
+
+```text
+loader ready
+types: [Post]
+  Post created
+first loop: post
+second loop: post
+  Post created
+after reload: post
+```
+
+Line by line:
+
+- `load` created nothing.
+- `stream()` with `type()` named the provider class and still created nothing. That lets a program choose among providers, by class or by an annotation on the class, before it pays for creating one.
+- The first loop created the provider. The second loop got the same object from the loader's cache.
+- After `reload()`, `findFirst()` created a new one.
+
+Two more facts:
+
+- With no provider present, nothing fails. The loop runs zero times, `findFirst()` is empty, and the stream has no elements. Code that needs a provider must say what happens without one.
+- When several modules provide the service, the order in which they come is not defined. A program must not depend on which is first. The examples in this unit sort by name before they print.
+
+A problem with a provider that only shows when the program runs, such as a constructor that throws, arrives as a `ServiceConfigurationError`. It is an `Error`, not an exception: `catch (Exception e)` does not catch it.
+
+Services are older than modules. On the class path, without descriptors, a provider is registered in a text file `META-INF/services/` plus the full name of the service, with one provider class name in each line. `ServiceLoader` reads both forms. Unit 40 comes back to the class path.
+
+## What a Service Buys
+
+**Rule: adding, removing or replacing a provider module changes no other module's source and requires no other module to be compiled again.**
+
+Compare the two ways for `ship.app` to get at a carrier:
+
+| | `requires ship.post;` and `new Post()` | a service |
+| --- | --- | --- |
+| `ship.post` must export its package | yes | no |
+| `ship.app` names the class `Post` | yes | no |
+| a second carrier | edit and compile `ship.app` | put its module on the module path |
+| no carrier at all | does not start: module not found | starts, and finds none |
+| which implementation is used | fixed at compile time | decided when the program runs |
+
+The last row is the price. With a plain `requires`, a missing module stops the program at start-up with a clear message. With a service, a forgotten provider module is no error to the JVM; the program finds out when it asks.
+
+## Reflection and Open Packages
+
+**Rule: reflection on the public members of an exported package always works; `setAccessible(true)` on a member that is not public succeeds only if the member's package is open to the calling module.**
+
+The exam asks which directive allows the access. How the reflection calls are written is beyond the exam; this section shows the few that the questions of this course use, so that you can read them.
+
+Every class has an object of type `Class` that describes it. From it a program gets `Field`, `Method` and `Constructor` objects:
+
+| Call | Finds |
+| --- | --- |
+| `Parcel.class`, `object.getClass()`, `Class.forName("ship.data.model.Parcel")` | the `Class` object |
+| `getFields()`, `getMethods()` | public members, inherited ones included |
+| `getDeclaredFields()`, `getDeclaredMethods()` | all members that this class itself declares, private ones included |
+| `field.get(object)`, `field.setInt(object, 800)` | reads or writes the field |
+| `method.invoke(object, arguments)` | calls the method |
+| `member.setAccessible(true)` | switches off the check for `private` and the like |
+
+Finding a private member is always allowed. Using it is what needs `setAccessible(true)`, and that call is where the module system decides. The example `rules/reflect`:
+
+```java
+module ship.data {
+    exports ship.data.model;
+    opens ship.data.model to ship.tool;
+}
+```
+
+```java
+Field grams = type.getDeclaredField("grams");
+grams.setAccessible(true);
+grams.setInt(parcel, 800);
+
+Method half = type.getDeclaredMethod("half");
+half.setAccessible(true);
+System.out.println(half.invoke(parcel));
+```
+
+`grams` and `half` are private in `Parcel`. The package is opened to `ship.tool`, where this code runs, so both calls of `setAccessible` succeed. From any other module the same code throws `InaccessibleObjectException`, an unchecked exception. Without `setAccessible`, the attempt to read the field throws the checked `IllegalAccessException`.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/reflect --module-source-path rules/reflect -m ship.data,ship.tool
+java --module-path out/reflect --module ship.tool/ship.tool.Main
+```
+
+Expected output:
+
+```text
+true
+[code]
+[code, grams]
+400
+P-1 800 g
+false true
+```
+
+The last line asks the module twice: is the package open to everybody, and is it open to `ship.tool`.
+
+The directives once more, as a framework's author sees them:
+
+| The framework wants to | The application module writes |
+| --- | --- |
+| call public constructors and methods of the application's classes | `exports p;`, or `exports p to framework;` |
+| read and write private fields, call private constructors | `opens p;`, or `opens p to framework;` |
+| do that in every package | `open module app { ... }` |
+
+## Beyond the Exam: What Frameworks Do with Reflection
+
+The main example's application module contains a small framework of three classes. None of this is asked in the exam. It is here because it is what `opens` exists for, and because the frameworks you will meet at work, for persistence, for JSON, for dependency injection, do the same on a larger scale.
+
+- **A mapper** turns a row of raw data, a `Map`, into a `Product`. `Product` has one private constructor. Its parameters carry an annotation, `@Column("sku")` and so on; annotations are the subject of Unit 41. The mapper finds the constructor with `getDeclaredConstructors()`, reads the annotations to learn which key of the row goes to which parameter, calls `setAccessible(true)` and then `newInstance`. It works only because the API module has `opens catalog.api.model to catalog.app;`.
+- **A reader** looks for private methods of `Product` that are marked `@DerivedValue` and calls them with `invoke`.
+- **A dynamic proxy** is an object that the JVM builds at run time for a given interface. Every call on it goes to one handler method, which here writes down the name of the called method and passes the call on to the real repository. That is how a framework adds logging or transactions around your methods without your writing a line for it.
+
+Two things to take away. First, reflection moves errors from compile time to run time: a misspelled field name is found by `getDeclaredField` when the program runs, as a `NoSuchFieldException`. Second, a method called through `invoke` that throws an exception has it wrapped in an `InvocationTargetException`; the original is its cause.
+
+## Exam Traps
+
+Each trap is a folder in [`traps/`](traps) with a small set of modules and a `Case.txt` that states what must happen; the corrected version is next to it. To try one, go into its folder, compile all its files with `javac -d out --module-source-path .` followed by the names of the `.java` files, and run with `java --module-path out --module ship.app/ship.app.Main`. In all of them the service is `ship.api.Carrier`.
+
+**Trap 1: calling `ServiceLoader` without `uses`.**
+
+```java
+module ship.app {
+    requires ship.api;
+}
+```
+
+```java
+for (Carrier carrier : ServiceLoader.load(Carrier.class)) {
+```
+
+Compiles. `load` throws `ServiceConfigurationError`: the module does not declare `uses`. Fix: `uses ship.api.Carrier;`.
+
+**Trap 2: a provider that is not a subtype of the service.**
+
+```java
+public class Post {
+```
+
+```text
+error: the service implementation type must be a subtype of the service interface type, or have a public static no-args method named "provider" returning the service implementation
+```
+
+Fix: `implements Carrier`.
+
+**Trap 3: a provider without a constructor the loader can call.**
+
+```java
+public Post(String name) {
+```
+
+```text
+error: the service implementation does not have a default constructor: Post
+```
+
+Fix: a public constructor without parameters, or a provider method that supplies the argument.
+
+**Trap 4: an abstract provider.**
+
+```java
+public abstract class Post implements Carrier {
+```
+
+```text
+error: the service implementation is an abstract class: Post
+```
+
+Fix: register a concrete class.
+
+**Trap 5: two `provides` directives for one service.**
+
+```java
+provides ship.api.Carrier with ship.post.Post;
+provides ship.api.Carrier with ship.post.Parcel;
+```
+
+```text
+error: multiple 'provides' for service Carrier
+```
+
+Fix: `provides ship.api.Carrier with ship.post.Post, ship.post.Parcel;`.
+
+**Trap 6: the consumer names the provider class.**
+
+```java
+import ship.post.Post;
+```
+
+```text
+error: package ship.post is not visible
+```
+
+The consumer does not read `ship.post`, and `ship.post` exports nothing. Fix: ask `ServiceLoader`.
+
+**Trap 7: taking for granted that a provider is there.**
+
+```java
+Carrier carrier = ServiceLoader.load(Carrier.class).findFirst().get();
+```
+
+Compiles. With no provider module present, `get()` on the empty `Optional` throws `NoSuchElementException`. Fix: `map(...).orElse(...)`, or a message of your own.
+
+**Trap 8: a method named `provider` with the wrong return type.**
+
+```java
+public class Post implements Carrier {
+    public Post() {
+    }
+
+    public static String provider() {
+```
+
+```text
+error: the "provider" method return type must be a subtype of the service interface type
+```
+
+The class would qualify through its constructor. But a public static `provider()` without parameters takes precedence, and this one returns a `String`. Fix: return a `Carrier`, or give the method another name.
+
+**Trap 9: the service's package is not exported.**
+
+```java
+module ship.api {
+}
+```
+
+```text
+error: package ship.api is not visible
+```
+
+Providers and consumers both must see the service type. Fix: `exports ship.api;`.
+
+## Worked Trace
+
+The three descriptors of the main example:
+
+`module-info.java`:
 
 ```java
 module catalog.api {
@@ -99,17 +506,16 @@ module catalog.api {
 }
 ```
 
-The provider registers an implementation without exporting its implementation package:
+`module-info.java`:
 
 ```java
 module catalog.provider {
     requires catalog.api;
-    provides catalog.api.CatalogSource
-            with catalog.provider.InMemoryCatalogSource;
+    provides catalog.api.CatalogSource with catalog.provider.InMemoryCatalogSource;
 }
 ```
 
-The application depends only on the API:
+`module-info.java`:
 
 ```java
 module catalog.app {
@@ -118,904 +524,611 @@ module catalog.app {
 }
 ```
 
-The model carries runtime metadata. Its private constructor prevents callers from casually hydrating unvalidated rows:
-
-```java
-@CatalogEntity("products")
-public final class Product {
-    @CatalogConstructor
-    private Product(
-            @Column("sku") String sku,
-            @Column("title") String title,
-            @Column("priceCents") int priceCents,
-            @Column("tags") List<String> tags) {
-        // Assign validated immutable state.
-    }
-}
-```
-
-The mapper receives a class token because erased `T` cannot supply `T.class`:
-
-```java
-var mapper = new ReflectiveRowMapper<>(Product.class);
-```
-
-It finds the private selected constructor, validates it, crosses the permitted access boundary, and invokes it:
-
-```java
-List<Constructor<?>> candidates =
-        Arrays.stream(entityType.getDeclaredConstructors())
-                .filter(candidate -> candidate.isAnnotationPresent(
-                        CatalogConstructor.class))
-                .toList();
-
-if (!constructor.trySetAccessible()) {
-    throw new IllegalStateException("Package is not open to mapper");
-}
-return constructor.newInstance(arguments);
-```
-
-This is the framework loop:
-
-1. Receive a discovery boundary such as a service contract or class token.
-2. Inspect metadata.
-3. Select members by explicit rules.
-4. Validate a complete metadata model.
-5. Cross only the required access boundary.
-6. Invoke the selected operation.
-7. Translate reflective failures.
-8. Cache stable metadata when repeated work justifies it.
-
-## Reading the Example
-
-Read in dependency order, not file-system order.
-
-1. Read the three descriptors and draw readability edges separately from service declarations.
-2. Read `CatalogSource`, the only contract shared by provider and consumer.
-3. Read `InMemoryCatalogSource`. Its package is concealed, yet service loading can instantiate it.
-4. Read the model annotations and `Product`. Identify where each annotation may appear and how long it is retained.
-5. Read `ReflectiveRowMapper`. Separate discovery, validation, access, binding, and invocation.
-6. Read `DerivedValueReader`. Compare method invocation with constructor invocation.
-7. Read `CatalogRepository`, its implementation, and `TracingProxy`.
-8. Read `Main` last. It assembles policies owned by the other classes.
-
-Ask four questions beside any reflective framework:
-
-- What is its discovery boundary?
-- What makes one candidate valid and another invalid?
-- Which module owns the member, and is its package exported or open?
-- What should the caller observe when invoked code fails?
-
-## Step-by-Step Execution Trace
-
-### 1. Module Resolution
-
-The launcher starts with `catalog.app`. `requires catalog.api` makes the API readable. The application also declares `uses catalog.api.CatalogSource`.
-
-Service binding examines observable modules and resolves `catalog.provider` because it provides the requested service. The graph includes all three modules although the application does not require the provider.
-
-### 2. Service Discovery
-
-`ServiceLoader.load(CatalogSource.class)` creates a lazy loader. `findFirst()` triggers provider lookup and instantiation.
-
-The provider package is not exported. Service registration authorizes the service mechanism; it does not turn implementation classes into application API.
-
-The provider uses a valid static provider method:
-
-```java
-private InMemoryCatalogSource() {
-}
-
-public static CatalogSource provider() {
-    return new InMemoryCatalogSource();
-}
-```
-
-Without such a method, the provider class itself must be assignable to the service and expose an appropriate public no-argument constructor.
-
-### 3. Runtime Boundary Checks
-
-`Main` asks runtime `Module` objects about two distinct permissions:
-
-```java
-providerModule.isExported(providerPackage, applicationModule); // false
-modelModule.isOpen(modelPackage, applicationModule);           // true
-```
-
-The first result means application code cannot import provider types. The second permits `catalog.app` to perform deep reflection on model members. These methods report boundaries; they do not change them.
-
-### 4. Mapper Metadata Construction
-
-The mapper receives `Product.class`, verifies `@CatalogEntity`, finds declared constructors, filters for `@CatalogConstructor`, and requires exactly one match. It does not choose array element zero because reflection order is not framework policy.
-
-`trySetAccessible()` succeeds once while the mapper builds its metadata because the model package is open to the application.
-
-### 5. Parameter Binding
-
-For every constructor `Parameter`, the mapper reads `@Column`, the raw class, and the generic type.
-
-For `List<String> tags`:
-
-```java
-parameter.getType();              // interface java.util.List
-parameter.getParameterizedType(); // java.util.List<java.lang.String>
-```
-
-The raw class supports runtime value checks. `ParameterizedType` describes the declaration. Erasure means the mapper must still inspect list elements if it needs runtime element validation.
-
-### 6. Construction
-
-Bindings extract values in parameter order. An `Integer` row value is valid for reflective unboxing to `int`. A numeric string is not parsed automatically.
-
-`Constructor.newInstance(arguments)` invokes normal constructor code. Reflection bypasses source-level visibility only after access is permitted; it does not bypass invariants or defensive copies.
-
-### 7. Derived Method Invocation
-
-`DerivedValueReader` finds declared methods carrying `@DerivedValue`, sorts by annotation value for deterministic output, validates zero parameters and a `String` result, enables permitted access, and calls `Method.invoke`.
-
-### 8. Proxy Creation
-
-`Proxy.newProxyInstance` creates a runtime class implementing `CatalogRepository`. Every interface call reaches the handler with the proxy, a reflective `Method`, and an argument array or `null`.
-
-The handler records the call and invokes the same method on the target.
-
-### 9. Default Method and Self-Invocation
-
-Calling `repository.count()` enters the handler. The handler delegates the default method to the target. Its internal `findAll()` call executes on `this`, the target, not on the proxy. That nested call is not intercepted.
-
-This self-invocation boundary also matters to transaction, security, retry, and caching proxies.
-
-### 10. Failure Unwrapping
-
-The target's `findBySku("MISSING")` throws `NoSuchElementException`. `Method.invoke` wraps it in `InvocationTargetException`.
-
-The handler throws `exception.getCause()`, so callers observe the business failure rather than reflection machinery.
-
-## Module Descriptors and Readability
-
-Every named module implicitly reads `java.base`. Other edges normally come from `requires`.
-
-| Directive | Meaning |
-| --- | --- |
-| `requires m` | Read `m` at compilation and runtime. |
-| `requires transitive m` | Read `m` and propagate readability to downstream readers. |
-| `requires static m` | Require `m` while compiling when referenced; permit its absence at runtime. |
-
-Readability is not accessibility. Reading a module does not expose every public type. The owner must export the type's package for ordinary access.
-
-## Exports and Ordinary Access
-
-An unqualified export exposes a package to all readers:
-
-```java
-exports catalog.api;
-```
-
-A qualified export names permitted readers:
-
-```java
-exports catalog.api.model to catalog.app;
-```
-
-Exports expose public API under ordinary Java access rules. They do not make private constructors callable, and they do not expose sibling packages.
-
-## Opens and Deep Reflection
-
-An open directive permits reflection to suppress language access checks in one package:
-
-```java
-opens catalog.api.model to catalog.app;
-```
-
-An unqualified `opens catalog.api.model` permits all modules. An `open module` opens every package and cannot also contain individual `opens` directives.
-
-Prefer the narrowest intentional boundary:
-
-1. Export only packages needed for ordinary API access.
-2. Open only packages whose non-public members a runtime framework needs.
-3. Qualify openings to known framework modules when practical.
-4. Do not open provider implementations merely for service loading.
-
-| Package state | Ordinary public access | Deep reflection |
+| Line of output | Why | Exam |
 | --- | --- | --- |
-| exported, closed | Yes | Only where normal access permits. |
-| concealed, open | No | Yes for permitted reflectors. |
-| exported, open | Yes | Yes. |
-| concealed, closed | No | No. |
-
-## Services as a Discovery Boundary
-
-Reflection does not scan the universe of classes. JPMS services provide deliberate discovery.
-
-The service type belongs in an API module. Consumers require that API and declare `uses`. Providers require the API and declare `provides`.
-
-`ServiceLoader` is lazy. Discovery or instantiation may throw `ServiceConfigurationError`. A robust application decides whether zero, one, or multiple providers are valid.
-
-Do not treat `findFirst()` as business priority. Provider order is not a portable selection contract. Select by explicit provider metadata and reject duplicates.
-
-`ServiceLoader.Provider<S>` separates type inspection from instantiation:
-
-```java
-List<ServiceLoader.Provider<CatalogSource>> providers =
-        loader.stream().toList();
-Class<? extends CatalogSource> type = providers.getFirst().type();
-CatalogSource source = providers.getFirst().get();
-```
-
-## Class Objects
-
-`Class<T>` represents a runtime class, interface, array, primitive, `void`, record, annotation type, or enum.
-
-```java
-Class<Product> literal = Product.class;
-Class<?> runtime = product.getClass();
-Class<?> loaded = Class.forName("catalog.api.model.Product");
-Class<?> primitive = int.class;
-Class<?> array = String[].class;
-```
-
-A class literal is statically typed and does not initialize the class. `getClass()` reveals the actual runtime type and cannot be called on `null`. `Class.forName(String)` normally initializes the named class.
-
-Load without initialization and choose a loader with:
-
-```java
-Class<?> type = Class.forName(
-        "catalog.api.model.Product", false, Product.class.getClassLoader());
-```
-
-Class identity combines binary name and defining class loader. Equal names loaded by different loaders produce different runtime types.
-
-Useful questions include `isInterface()`, `isAnnotation()`, `isEnum()`, `isRecord()`, `isArray()`, `isPrimitive()`, `isSealed()`, and `isSynthetic()`.
-
-Read assignability right to left:
-
-```java
-CatalogSource.class.isAssignableFrom(providerType)
-```
-
-asks whether a provider value can be assigned to a `CatalogSource` variable.
-
-## Public and Declared Members
-
-| API | Visibility | Inheritance |
-| --- | --- | --- |
-| `getMethods()` | Public methods | Includes inherited public methods. |
-| `getDeclaredMethods()` | All methods declared directly | Excludes inherited methods. |
-| `getFields()` | Public fields | Includes inherited public fields. |
-| `getDeclaredFields()` | All fields declared directly | Excludes inherited fields. |
-| `getConstructors()` | Public constructors | Constructors are never inherited. |
-| `getDeclaredConstructors()` | All declared constructors | Constructors are never inherited. |
-
-Singular lookups require exact parameter classes and throw checked lookup exceptions:
-
-```java
-type.getMethod("findBySku", String.class);
-type.getDeclaredMethod("searchLabel");
-type.getDeclaredConstructor(String.class, String.class, int.class, List.class);
-```
-
-Do not choose candidates by array index. Filter by semantic rules, sort only for presentation, and reject ambiguity.
-
-## Member Metadata
-
-`Field`, `Method`, and `Constructor` implement `Member`; executable members share `Executable`.
-
-```java
-boolean isPublic = Modifier.isPublic(method.getModifiers());
-boolean isStatic = Modifier.isStatic(method.getModifiers());
-```
-
-Methods expose declaring class, raw and generic parameter types, raw and generic return types, declared exceptions, and flags such as `isDefault()`, `isBridge()`, `isSynthetic()`, and `isVarArgs()`.
-
-Compilers may generate bridge and synthetic methods. A scanner must decide whether to ignore them, or one source method may appear in extra runtime forms.
-
-## Parameters and Names
-
-`Executable.getParameters()` returns `Parameter` metadata. Types and annotations remain useful, but source names are not guaranteed.
-
-Without `javac -parameters`, names may appear as `arg0`. Check `isNamePresent()` before using `getName()` as a contract.
-
-This unit uses explicit `@Column("sku")` metadata, so mapping does not depend on compiler-retained names.
-
-## Runtime Annotations
-
-Reflection sees an annotation only with `RetentionPolicy.RUNTIME`:
-
-```java
-@Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.CONSTRUCTOR)
-public @interface CatalogConstructor {
-}
-```
-
-Core operations are `isAnnotationPresent`, `getAnnotation`, `getDeclaredAnnotations`, and `getAnnotationsByType`. The last one flattens repeatable annotations.
-
-Runtime reflection works with loaded classes and annotation proxy objects. Unit 41's processor worked during compilation with `Element`, `TypeMirror`, and `AnnotationMirror`. These are different models and phases.
-
-## Generic Types at Runtime
-
-Java erases most generic arguments from object identity:
-
-```java
-List.of("x").getClass() == List.of(1).getClass(); // true
-```
-
-Declarations can retain generic signatures through `Type`:
-
-| Representation | Example |
-| --- | --- |
-| `Class<?>` | `String`, raw `List`, `int`, `String[]` |
-| `ParameterizedType` | `List<String>` |
-| `TypeVariable<?>` | `T` in `Box<T>` |
-| `WildcardType` | `? extends Product` |
-| `GenericArrayType` | `T[]` |
-
-For `List<String>`, `getType()` returns raw `List.class`; `getParameterizedType()` returns a `ParameterizedType` whose argument is `String.class`.
-
-Signature metadata describes a declaration. Heap pollution can still put an integer in a purported `List<String>`, so the mapper checks actual elements too.
-
-A `Class<T>` token preserves a raw entity type. Capturing a complete type such as `List<Product>` requires a richer token preserving `Type`; `List.class` cannot carry its element argument.
-
-## Reflective Construction
-
-`Constructor<T>.newInstance` is the modern API. `Class.newInstance()` is deprecated because it loses constructor selection and has poor exception behavior.
-
-A safe pipeline validates before invocation:
-
-1. Require the type annotation.
-2. Find all candidate constructors.
-3. Require exactly one selection.
-4. Validate every parameter annotation and supported type.
-5. Verify deep access once.
-6. Extract all arguments.
-7. Invoke and translate failures.
-
-| Failure | Meaning |
-| --- | --- |
-| `InstantiationException` | The declaring type cannot be instantiated. |
-| `IllegalAccessException` | Access is not permitted. |
-| `IllegalArgumentException` | Arguments have wrong count or incompatible types. |
-| `InvocationTargetException` | Constructor code itself threw. |
-| `ExceptionInInitializerError` | Class initialization failed. |
-
-Reflection performs invocation conversions such as unboxing `Integer` for `int`. It does not parse `"8900"` into an integer; mapping policy must define conversions.
-
-## Reflective Method Invocation
-
-`Method.invoke(receiver, arguments...)` invokes an instance method. For static methods, the receiver is ignored and conventionally `null`.
-
-The result is `Object`: primitive results are boxed and `void` returns `null`.
-
-Validate receiver compatibility, static policy, parameters, result type, visibility, module access, and annotation ambiguity before invocation.
-
-Separate machinery failures from target failures:
-
-```java
-try {
-    return method.invoke(target, arguments);
-} catch (InvocationTargetException exception) {
-    throw exception.getCause();
-}
-```
-
-Preserve causes and distinguish invalid framework configuration from business-code failure.
-
-## Fields, Records, and Sealed Types
-
-Reflection can read and write fields, but access is not design permission. Writing private or final state can violate invariants and publication assumptions. Prefer constructors or public behavior.
-
-Records expose `RecordComponent` metadata: name, raw and generic type, annotations, and accessor. Components are not fields, although a compiler normally creates corresponding private final fields.
-
-```java
-if (type.isRecord()) {
-    for (RecordComponent component : type.getRecordComponents()) {
-        Method accessor = component.getAccessor();
-    }
-}
-```
-
-For sealed types, `getPermittedSubclasses()` reveals permitted direct subtypes. For enums, `getEnumConstants()` returns declaration-order constants. A framework still needs policy for those shapes.
-
-## AccessibleObject and JPMS Checks
-
-Constructors, methods, and fields extend `AccessibleObject`.
-
-`canAccess(receiver)` asks whether access currently succeeds. `trySetAccessible()` attempts suppression and returns `false` when denied. `setAccessible(true)` throws when suppression is denied.
-
-None overrides JPMS encapsulation. Deep access in named modules generally requires the declaring package to be open to the caller's module.
-
-`--add-opens` can amend a launch for diagnostics or migration:
-
-```text
-java --add-opens catalog.api/catalog.api.model=catalog.app --module-path mods -m catalog.app/catalog.app.Main
-```
-
-Do not use it to conceal a missing intentional production contract.
-
-## Dynamic Proxies
-
-JDK proxies implement interfaces; they do not subclass arbitrary concrete classes.
-
-```java
-Object proxy = Proxy.newProxyInstance(
-        CatalogRepository.class.getClassLoader(),
-        new Class<?>[] {CatalogRepository.class},
-        handler);
-```
-
-Uses include metrics, authorization, retry, transactions, lazy clients, and logging. A handler must deliberately address inherited methods, default methods, `equals`, `hashCode`, and `toString`.
-
-Only calls made through the proxy are intercepted. Calls by a target on `this` stay on the target.
-
-If a handler throws a checked exception not declared by the interface, proxy dispatch wraps it in `UndeclaredThrowableException`. Runtime exceptions and errors can pass through.
-
-## Reflection Is Mechanism, Framework Code Is Policy
-
-Reflection can enumerate constructors; it cannot decide which is injectable. It can read annotations; it cannot decide whether missing metadata is an error. It can invoke methods; it cannot choose retry or translation rules.
-
-This mapper's policy is explicit:
-
-```text
-type must have @CatalogEntity
-exactly one constructor must have @CatalogConstructor
-every parameter must have @Column
-supported values are String, int, and List<String>
-the package must be open
-bad row values fail before construction
-target runtime failures remain target runtime failures
-```
-
-Good errors name the type, member, annotation, or column that violated policy.
-
-## Metadata Validation and Caching
-
-Build an immutable metadata model once per application type and reuse it. A production framework can use `ClassValue`:
-
-```java
-private static final ClassValue<EntityModel> MODELS =
-        new ClassValue<>() {
-            @Override
-            protected EntityModel computeValue(Class<?> type) {
-                return inspectAndValidate(type);
-            }
-        };
-```
-
-`ClassValue` cooperates with class unloading. A global map with strong `Class` keys can retain plug-in class loaders.
-
-Validate eagerly when building metadata. Cache stable type facts, not row values or request data.
-
-## Reflection, Method Handles, and Generation
-
-| Technique | Strength | Constraint |
-| --- | --- | --- |
-| Core reflection | Direct, readable metadata API. | Dynamic checks and wrapper-based invocation. |
-| Method handles | Typed, composable invocation machinery. | Steeper lookup and adaptation model. |
-| Dynamic proxy | Reusable interface interception. | Interface boundary and proxy semantics. |
-| Generated code | Specialized direct calls. | Build/runtime complexity. |
-
-Start with correctness. Cache metadata, benchmark real work, and change mechanisms only with evidence. Many frameworks combine Unit 41's build-time indexing with this unit's runtime interpretation.
-
-## Automatic and Unnamed Modules
-
-Class-path code belongs to the unnamed module. A non-modular JAR on the module path becomes an automatic module.
-
-Automatic modules read every resolved module and export all packages. Their names come from `Automatic-Module-Name` or the filename. Filename-derived names are fragile.
-
-They ease migration but weaken boundaries. Named modules cannot require the unnamed module by name. Split packages are prohibited among named modules in one configuration.
-
-Unit 40 handles packaging, dependency analysis, runtime images, and migration workflows. This unit keeps focus on runtime access and behavior.
-
-## Comparison Tables
-
-### Module Directives
-
-| Directive | Owner | Purpose |
-| --- | --- | --- |
-| `requires` | Reader | Adds readability. |
-| `exports` | Package owner | Allows ordinary public API access. |
-| `opens` | Package owner | Allows deep reflection. |
-| `uses` | Consumer | Declares service consumption. |
-| `provides ... with` | Provider | Registers an implementation. |
-
-### Reflection Questions
-
-| Question | API |
-| --- | --- |
-| Actual runtime class? | `value.getClass()` |
-| All inherited public methods? | `getMethods()` |
-| Directly declared methods of any visibility? | `getDeclaredMethods()` |
-| Raw parameter type? | `getType()` |
-| Generic declared parameter type? | `getParameterizedType()` |
-| Runtime annotation present? | `isAnnotationPresent(...)` |
-| Deep access permitted? | `trySetAccessible()` |
-| Invoked code threw? | Cause of `InvocationTargetException` |
-
-### Discovery Mechanisms
-
-| Mechanism | Boundary |
-| --- | --- |
-| Class literal | One statically known type. |
-| `Class.forName` | One binary name and loader. |
-| `ServiceLoader` | Registered providers. |
-| Member enumeration | One known declaring type. |
-| Resource/index scanning | An external search policy. |
-
-Core reflection has no universal operation to find every class carrying an annotation. Frameworks need explicit resources, indexes, module traversal, or service declarations.
-
-## Boundary and Failure Cases
-
-### Provider Not Observable
-
-The provider module is absent from the module path. No provider is found despite valid source declarations.
-
-### Missing `uses`
-
-A named consumer loads a service without declaring consumption. Service loading rejects the missing descriptor contract.
-
-### Invalid Provider
-
-The implementation fails provider-method or constructor rules. Compilation or instantiation rejects it.
-
-### Assuming Provider Order
-
-Multiple providers exist and `findFirst()` silently chooses one. Select explicitly and reject duplicate keys.
-
-### Readable but Not Exported
-
-The application reads the module but cannot compile against a type in a concealed package.
-
-### Open but Not Exported
-
-Permitted deep reflection may work, but ordinary imports are not granted.
-
-### Exported but Not Open
-
-Public model API works, while deep private-constructor access fails.
-
-### Wrong Member Family
-
-`getConstructors()` misses a private constructor; `getDeclaredConstructors()` was required.
-
-### Reflection Order
-
-Code selects array element zero. Runtime or compiler changes alter behavior because enumeration order is not a semantic contract.
-
-### Ambiguous Metadata
-
-Two constructors carry the selecting annotation. Reject them rather than choosing accidentally.
-
-### Annotation Not Retained
-
-`SOURCE` or `CLASS` metadata is invisible to runtime annotation lookup.
-
-### Missing Parameter Names
-
-Code relies on `getName()` without `-parameters` and sees `arg0`. Explicit mapping metadata avoids that dependency.
-
-### Raw Type Mistaken for Generic Type
-
-`getType()` returns only `List.class`; it does not reveal `String`.
-
-### Signature Mistaken for Runtime Proof
-
-`List<String>` metadata does not prevent heap pollution. Validate actual elements when necessary.
-
-### Null for a Primitive
-
-Reflective invocation cannot unbox null to `int`. Validate and name the column first.
-
-### Unsupported Conversion
-
-Reflection does not parse a numeric string. Conversion belongs to mapper policy.
-
-### Wrapped Target Failure
-
-The framework leaks `InvocationTargetException`, coupling callers to machinery.
-
-### Proxy Self-Invocation
-
-A target method calls another operation on `this`; the nested call bypasses interception.
-
-### Proxy Object Methods
-
-Calling `toString()` enters the handler and may recurse or pollute call logs unless handled deliberately.
-
-### Class-Loader Leak
-
-A static map strongly retains classes from unloaded plug-ins. Use lifecycle-aware caching.
-
-### Final-State Mutation
-
-Reflective field writes bypass constructor invariants even when access technically succeeds.
-
-## Exam-Level Combinations
-
-### Requires Is Not Exports
-
-`requires catalog.api` makes the API readable. It does not expose concealed packages.
-
-### Opens Is Not Exports
-
-Opening permits deep reflection by named targets. It does not permit ordinary source imports.
-
-### Qualified Boundaries
-
-Qualified `exports` and `opens` grant rights only to named target modules, not every reader.
-
-### Service Direction
-
-Consumer and provider both depend on the API. The consumer does not require or import the provider.
-
-### Public Provider, Concealed Package
-
-A provider class may be public while its package remains unexported. `public` and module exposure are separate checks.
-
-### Declared Versus Inherited
-
-`getDeclaredMethods()` finds private direct methods but omits inherited methods. `getMethods()` includes inherited public methods but omits private methods. Supporting inherited metadata may require a superclass walk.
-
-### Erasure and Class Tokens
-
-`T.class` is illegal. Passing `Product.class` reifies the raw entity type, not arbitrary nested generic arguments.
-
-### Invocation Conversion
-
-`Integer` can unbox to `int`. `Long` is not accepted merely because it is numeric, and `String` is not parsed.
-
-### Target Failure
-
-Invocation wrappers distinguish machinery failure from exceptions thrown by invoked code. Inspect the cause.
-
-### Proxy Default Method
-
-A default method called through a proxy reaches the handler. Calls made on the delegated target do not re-enter the proxy.
-
-## Practical Design Tradeoffs
-
-### Explicit Wiring or Discovery
-
-Direct construction is easiest to navigate. `ServiceLoader` earns its complexity when implementations are genuine extension points.
-
-### Public Construction or Deep Reflection
-
-A public factory is a stronger source contract. Deep reflection supports framework hydration of immutable models but couples private shape to framework policy.
-
-### Annotations or Conventions
-
-Annotations make intent explicit but create contracts to validate and version. Conventions reduce declarations but can match unexpectedly.
-
-### Runtime Interpretation or Generation
-
-Reflection supports dynamic providers. Compile-time generation catches more errors early and can emit direct calls. Hybrid systems use both.
-
-### Proxy or Decorator
-
-A proxy applies one handler to many interfaces. A hand-written decorator is statically visible and easier to debug. JDK proxies cannot intercept non-interface calls.
-
-### Broad or Qualified Opens
-
-Broad openings simplify unknown integration. Qualified openings reduce access but couple the model descriptor to a framework module name.
-
-### Eager or Lazy Validation
-
-Eager metadata validation makes failures deterministic at startup. Lazy validation saves unused work but moves failure into requests.
+| `Modules: provider=catalog.provider exported=false modelOpen=true` | `ServiceLoader` found the provider in a module that the application does not require and whose package is not exported. The model package is open to `catalog.app`. | yes |
+| `Service: memory-catalog rows=2` | The provider class has a private constructor and a public static `provider()` method; the loader called the method. | yes |
+| `Plan: Product private-constructor [...]` | The mapper has read the annotated private constructor of `Product` and its four parameters. | no |
+| `Products: [KB-21@8900, MS-10@2500]` | The mapper called that private constructor once for each row. This needs the `opens` directive. | the directive, yes |
+| `Derived: [KB-21\|MECHANICAL KEYBOARD, ...]` | The reader called the private method `searchLabel()` of each product. | no |
+| `Proxy: class=dynamic count=2 found=KB-21` | The repository in use is a proxy object; its calls reach the real repository through the handler. | no |
+| `Failure: Unknown SKU: MISSING` | The real repository threw `NoSuchElementException`; the handler unwrapped it from the `InvocationTargetException`. | no |
+| `Calls: [findAll(), findAll(), count(), findBySku(KB-21), findBySku(MISSING)]` | What the handler wrote down. | no |
+
+The API module both exports the model package to `catalog.app` and opens it to `catalog.app`: the application names `Product` in its source, which needs the export, and builds products through a private constructor, which needs the opening.
 
 ## Quiz
 
-1. A package is open but not exported to an application. Which is correct?
+Every question has a folder in [`quiz/`](quiz) with its modules and a `Case.txt` that states the result. Unless a question shows otherwise, `ship.api` exports the package `ship.api` with the interface `Carrier`, which has one method, `String name()`; the provider module `ship.post` requires `ship.api`; and `ship.app` is:
 
-   - [ ] A. `opens` implies ordinary imports.
-   - [ ] B. Permitted deep reflection may work, but ordinary imports are not granted.
-   - [ ] C. Neither access form can work.
-   - [ ] D. The package joins `java.base`.
-
-<details>
-<summary>Show answer</summary>
-
-B. `opens` controls deep reflection, not ordinary compiled access.
-
-[Read more](#opens-and-deep-reflection)
-
-</details>
-
-<br>
-
-2. Which operation finds `Product`'s private constructor?
-
-   - [ ] A. `getConstructors()`
-   - [ ] B. `getDeclaredConstructors()`
-   - [ ] C. `getMethods()`
-   - [ ] D. `getRecordComponents()`
-
-<details>
-<summary>Show answer</summary>
-
-B. Declared constructors include private constructors; public constructors do not.
-
-[Read more](#public-and-declared-members)
-
-</details>
-
-<br>
-
-3. Choose two. What must the modular consumer do?
-
-   - [ ] A. Require the service API module.
-   - [ ] B. Declare `uses` for the service.
-   - [ ] C. Export the provider package.
-   - [ ] D. Require every provider directly.
-
-<details>
-<summary>Show answer</summary>
-
-A and B. The consumer reads the shared API and declares service consumption.
-
-[Read more](#services-as-a-discovery-boundary)
-
-</details>
-
-<br>
-
-4. For `List<String> tags`, what do the raw and generic parameter APIs return?
-
-   - [ ] A. `String.class` and `List.class`
-   - [ ] B. Both return a list instance.
-   - [ ] C. `List.class` and a `ParameterizedType` describing `List<String>`.
-   - [ ] D. Both return `String.class`.
-
-<details>
-<summary>Show answer</summary>
-
-C. `getType()` gives the raw class; `getParameterizedType()` preserves declaration metadata.
-
-[Read more](#generic-types-at-runtime)
-
-</details>
-
-<br>
-
-5. Why does the mapper receive `Product.class`?
-
-   - [ ] A. Erased `T` cannot be written as `T.class`.
-   - [ ] B. Reflection works only on final classes.
-   - [ ] C. Class literals initialize all fields.
-   - [ ] D. JPMS forbids generic constructors.
-
-<details>
-<summary>Show answer</summary>
-
-A. The class token supplies the raw runtime type erased `T` cannot provide itself.
-
-[Read more](#reflective-construction)
-
-</details>
-
-<br>
-
-6. Invoked code throws `NoSuchElementException`. What does `Method.invoke` throw directly?
-
-   - [ ] A. `NoSuchMethodException`
-   - [ ] B. `InvocationTargetException` with the target exception as cause
-   - [ ] C. `ClassNotFoundException`
-   - [ ] D. Nothing
-
-<details>
-<summary>Show answer</summary>
-
-B. The wrapper separates target failure from lookup and access machinery.
-
-[Read more](#reflective-method-invocation)
-
-</details>
-
-<br>
-
-7. What happens when JPMS denies `trySetAccessible()`?
-
-   - [ ] A. It permanently exports the package.
-   - [ ] B. It returns `false`.
-   - [ ] C. It changes the member to public.
-   - [ ] D. It moves the caller to the unnamed module.
-
-<details>
-<summary>Show answer</summary>
-
-B. The method cannot override module encapsulation and reports failure.
-
-[Read more](#accessibleobject-and-jpms-checks)
-
-</details>
-
-<br>
-
-8. `count()` is intercepted and delegated; its body calls `findAll()` on the target. How many handler entries does that complete call make?
-
-   - [ ] A. Zero
-   - [ ] B. One
-   - [ ] C. Two
-   - [ ] D. Default methods cannot be proxied.
-
-<details>
-<summary>Show answer</summary>
-
-B. `count()` crosses the proxy; self-invocation on the target does not.
-
-[Read more](#dynamic-proxies)
-
-</details>
-
-<br>
-
-9. Why reject two annotated constructors instead of choosing the first?
-
-   - [ ] A. Constructor enumeration order is not a semantic selection contract.
-   - [ ] B. Annotations cannot appear on overloaded constructors.
-   - [ ] C. Java requires one constructor.
-   - [ ] D. Reflection sorts constructors by name.
-
-<details>
-<summary>Show answer</summary>
-
-A. Framework policy must reject ambiguity rather than depend on unspecified order.
-
-[Read more](#reflection-is-mechanism-framework-code-is-policy)
-
-</details>
-
-<br>
-
-10. Choose two. Which `ServiceLoader` claims are correct here?
-
-   - [ ] A. The provider package can remain unexported.
-   - [ ] B. Discovery is lazy as the loader is queried.
-   - [ ] C. `findFirst()` defines business priority.
-   - [ ] D. The consumer imports the implementation.
-
-<details>
-<summary>Show answer</summary>
-
-A and B. Service registration preserves implementation concealment, and loading is lazy.
-
-[Read more](#services-as-a-discovery-boundary)
-
-</details>
-
-## Debugging
-
-Identify the failing phase before changing access flags.
-
-1. **Compilation:** For inaccessible imported types, inspect readability and `exports`. `opens` does not fix imports.
-2. **Resolution:** Use `--describe-module` and `--show-module-resolution`. Confirm matching `uses` and `provides` service types.
-3. **Discovery:** Distinguish zero providers, invalid configuration, and ambiguity.
-4. **Metadata:** Inspect signatures, runtime retention, target locations, declared-versus-public lookup, inheritance, bridge methods, and synthetic members.
-5. **Access:** Report declaring module, caller module, and package. Use `trySetAccessible()` rather than assuming access.
-6. **Binding:** Report column, expected raw/generic type, actual class, and null status before invocation.
-7. **Invocation:** Separate access and argument failures from `InvocationTargetException`; preserve the target cause.
-8. **Proxying:** Verify the caller holds the proxy, then check self-invocation and object/default methods.
-9. **Caching:** Inspect static caches for retained classes or stale metadata after redeployment.
-
-As a negative experiment, temporarily remove:
+`ship.app/module-info.java`:
 
 ```java
-opens catalog.api.model to catalog.app;
+module ship.app {
+    requires ship.api;
+
+    uses ship.api.Carrier;
+}
 ```
 
-Recompile and run. Ordinary model imports still compile because the package remains exported to the application, but private-constructor access fails at runtime. Restore the directive afterward.
+1. What does this code print? (Objective: Packaging and Deploying Java Code)
 
-Do not make the API an `open module` as a first response. That broadens every package and hides the actual contract.
+`ship.post/module-info.java`:
+
+```java
+module ship.post {
+    requires ship.api;
+
+    provides ship.api.Carrier with ship.post.Post;
+}
+```
+
+`ship.post/ship/post/Post.java`:
+
+```java
+package ship.post;
+
+import ship.api.Carrier;
+
+public class Post implements Carrier {
+    private final String name;
+
+    public Post() {
+        this("constructor");
+    }
+
+    private Post(String name) {
+        this.name = name;
+    }
+
+    public static Carrier provider() {
+        return new Post("provider method");
+    }
+
+    public String name() {
+        return name;
+    }
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Main {
+    public static void main(String[] args) {
+        int count = 0;
+        for (Carrier carrier : ServiceLoader.load(Carrier.class)) {
+            System.out.print(carrier.name() + " ");
+            count++;
+        }
+        System.out.println(count);
+    }
+}
+```
+
+- [ ] A. `constructor 1`
+- [ ] B. `provider method 1`
+- [ ] C. `constructor provider method 2`, in some order
+- [ ] D. It does not compile: a provider may not have both a public constructor and a provider method.
+- [ ] E. A `ServiceConfigurationError` is thrown.
+
+<details><summary>Show answer</summary>
+
+B. A public static method `provider()` without parameters takes precedence over the constructor. The loader calls it once and gets one object. A is what would happen without the method. C counts the class twice. D invents a rule. E is wrong: the module declares `uses`, and the provider is valid.
+
+[Read more](#what-makes-a-class-a-provider)
+</details>
+
+<br>
+
+2. What does this code print? (Objective: Packaging and Deploying Java Code)
+
+`ship.post/ship/post/Post.java`:
+
+```java
+package ship.post;
+
+import ship.api.Carrier;
+
+public class Post implements Carrier {
+    public Post() {
+        System.out.print("new ");
+    }
+
+    public String name() {
+        return "post";
+    }
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Main {
+    public static void main(String[] args) {
+        ServiceLoader<Carrier> loader = ServiceLoader.load(Carrier.class);
+        System.out.print("A ");
+        for (Carrier carrier : loader) {
+            System.out.print("B ");
+        }
+        for (Carrier carrier : loader) {
+            System.out.print("C ");
+        }
+        loader.reload();
+        loader.findFirst();
+        System.out.println("D");
+    }
+}
+```
+
+- [ ] A. `new A B C D`
+- [ ] B. `A new B C D`
+- [ ] C. `A new B new C D`
+- [ ] D. `A new B C new D`
+- [ ] E. `A new B C D new`
+
+<details><summary>Show answer</summary>
+
+D. `load` creates nothing, so `A` comes first. The first loop creates the provider when it reaches it: `new B`. The second loop takes it from the loader's cache: `C`. `reload()` empties the cache, and `findFirst()` creates a new object: `new`, then `D`. A creates the provider in `load`. B forgets that `reload` clears the cache. C creates a new object in every loop. E puts the creation after the last statement.
+
+[Read more](#how-serviceloader-loads)
+</details>
+
+<br>
+
+3. What does this code print? `ship.post` provides `Carrier` with a class whose name is `post`. (Objective: Packaging and Deploying Java Code)
+
+`ship.finder/module-info.java`:
+
+```java
+module ship.finder {
+    requires transitive ship.api;
+
+    exports ship.finder;
+
+    uses ship.api.Carrier;
+}
+```
+
+`ship.finder/ship/finder/Carriers.java`:
+
+```java
+package ship.finder;
+
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Carriers {
+    private Carriers() {
+    }
+
+    public static String first() {
+        return ServiceLoader.load(Carrier.class).findFirst().map(Carrier::name).orElse("none");
+    }
+}
+```
+
+`ship.app/module-info.java`:
+
+```java
+module ship.app {
+    requires ship.finder;
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import ship.api.Carrier;
+import ship.finder.Carriers;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.print(Carriers.first() + " ");
+        System.out.print(Main.class.getModule().canUse(Carrier.class) + " ");
+        System.out.println(Carriers.class.getModule().canUse(Carrier.class));
+    }
+}
+```
+
+- [ ] A. `post false true`
+- [ ] B. `post true true`
+- [ ] C. `none false true`
+- [ ] D. A `ServiceConfigurationError` is thrown, because `ship.app` does not declare `uses`.
+- [ ] E. It does not compile, because `ship.app` does not require `ship.api`.
+
+<details><summary>Show answer</summary>
+
+A. `ServiceLoader.load` is called by code of `ship.finder`, and that module declares `uses`. So the lookup works and finds `post`. `ship.app` has no `uses` directive: `canUse` is `false` for it and `true` for the finder. B gives the consumer a `uses` it does not have. C thinks the provider is not found, though nobody needs to require it. D puts the duty on the wrong module. E ignores `requires transitive ship.api` in the finder.
+
+[Read more](#services-as-a-discovery-boundary)
+</details>
+
+<br>
+
+4. What is the result? (Objective: Packaging and Deploying Java Code)
+
+`ship.post/module-info.java`:
+
+```java
+module ship.post {
+    requires ship.api;
+
+    provides ship.api.Carrier with ship.post.Post;
+}
+```
+
+`ship.post/ship/post/Post.java`:
+
+```java
+package ship.post;
+
+import ship.api.Carrier;
+
+public class Post implements Carrier {
+    Post() {
+    }
+
+    public String name() {
+        return "post";
+    }
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Main {
+    public static void main(String[] args) {
+        for (Carrier carrier : ServiceLoader.load(Carrier.class)) {
+            System.out.println(carrier.name());
+        }
+    }
+}
+```
+
+- [ ] A. It prints `post`.
+- [ ] B. It prints nothing.
+- [ ] C. It does not compile, because of the descriptor of `ship.post`.
+- [ ] D. It does not compile, because the package `ship.post` is not exported.
+- [ ] E. A `ServiceConfigurationError` is thrown when the loop starts.
+
+<details><summary>Show answer</summary>
+
+C. The constructor of `Post` has package access. The loader needs a public constructor without parameters or a provider method, and the compiler checks that at the `provides` directive: "the no arguments constructor of the service implementation is not public". A overlooks the missing `public`. B thinks the provider is skipped in silence. D is wrong: provider packages need no export. E moves a compile error to run time.
+
+[Read more](#what-makes-a-class-a-provider)
+</details>
+
+<br>
+
+5. What does this code print? (Objective: Packaging and Deploying Java Code)
+
+`ship.post/ship/post/Post.java`:
+
+```java
+package ship.post;
+
+import ship.api.Carrier;
+
+public class Post implements Carrier {
+    public Post() {
+        System.out.print("new ");
+    }
+
+    public String name() {
+        return "post";
+    }
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.List;
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Main {
+    public static void main(String[] args) {
+        List<ServiceLoader.Provider<Carrier>> providers = ServiceLoader.load(Carrier.class).stream().toList();
+        System.out.print(providers.size() + " ");
+        System.out.print(providers.get(0).type().getSimpleName() + " ");
+        System.out.print(providers.get(0).get().name() + " ");
+        System.out.println(providers.get(0).get().name());
+    }
+}
+```
+
+- [ ] A. `new 1 Post post post`
+- [ ] B. `1 new Post post post`
+- [ ] C. `1 Post new post post`
+- [ ] D. `1 Post new post new post`
+- [ ] E. `1 Carrier new post new post`
+
+<details><summary>Show answer</summary>
+
+D. The stream holds `Provider` objects, not carriers; collecting them creates nothing. `type()` returns the provider class without creating an object. Each call of `get()` on a `Provider` creates an object, so `new` appears twice. A and B create the provider too early. C assumes that `get()` remembers its object. E takes `type()` for the service interface; with a constructor provider it is the class itself.
+
+[Read more](#how-serviceloader-loads)
+</details>
+
+<br>
+
+6. No module provides `Carrier`. What does this code print? (Objective: Packaging and Deploying Java Code)
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Main {
+    public static void main(String[] args) {
+        ServiceLoader<Carrier> loader = ServiceLoader.load(Carrier.class);
+        System.out.print(loader.stream().count() + " ");
+        System.out.print(loader.iterator().hasNext() + " ");
+        System.out.println(loader.findFirst().map(Carrier::name).orElse("none"));
+    }
+}
+```
+
+- [ ] A. `0 false none`
+- [ ] B. `0 false`, then a `NoSuchElementException`
+- [ ] C. A `ServiceConfigurationError` is thrown by `load`.
+- [ ] D. It does not compile: a `uses` directive needs a provider.
+- [ ] E. `1 true null`
+
+<details><summary>Show answer</summary>
+
+A. A service without providers is no error. The stream is empty, the iterator has nothing, and `findFirst()` returns an empty `Optional`, on which `map` does nothing and `orElse` supplies `none`. B would need a `get()` on the empty `Optional`. C mixes this up with a missing `uses`. D invents a compile-time check. E invents a provider.
+
+[Read more](#how-serviceloader-loads)
+</details>
+
+<br>
+
+7. Choose two. Which lines of this descriptor do not compile? `Post` is a public class that implements `Carrier` and has a public constructor without parameters. `Tracker` is a second interface in `ship.api`. (Objective: Packaging and Deploying Java Code)
+
+`ship.post/module-info.java`:
+
+```java
+module ship.post {
+    requires ship.api;
+
+    uses ship.api.Carrier;
+    uses ship.api.Carrier;
+    provides ship.api.Carrier with ship.post.Post;
+    provides ship.api.Tracker with ship.post.Post;
+    exports ship.post to ship.app;
+}
+```
+
+- [ ] A. The first `uses ship.api.Carrier;`
+- [ ] B. The second `uses ship.api.Carrier;`
+- [ ] C. `provides ship.api.Carrier with ship.post.Post;`
+- [ ] D. `provides ship.api.Tracker with ship.post.Post;`
+- [ ] E. `exports ship.post to ship.app;`
+
+<details><summary>Show answer</summary>
+
+B and D. A service may be named in one `uses` directive only; the repetition is an error. `Post` does not implement `Tracker` and has no provider method, so it cannot be provided as one. A is legal, and a module may use a service that it also provides. C is a valid provider. E is a legal qualified export; a provider package need not be exported, but may be.
+
+[Read more](#what-makes-a-class-a-provider)
+</details>
+
+<br>
+
+8. This program has one module. What does it print? (Objective: Packaging and Deploying Java Code)
+
+`ship.app/module-info.java`:
+
+```java
+module ship.app {
+    uses ship.app.Rate;
+    provides ship.app.Rate with ship.app.Flat;
+}
+```
+
+`ship.app/ship/app/Rate.java`:
+
+```java
+package ship.app;
+
+public abstract class Rate {
+    protected Rate() {
+    }
+
+    public abstract int cents();
+
+    public String text() {
+        return getClass().getSimpleName() + "=" + cents();
+    }
+}
+```
+
+`ship.app/ship/app/Flat.java`:
+
+```java
+package ship.app;
+
+public class Flat extends Rate {
+    public Flat() {
+    }
+
+    public int cents() {
+        return 500;
+    }
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.ServiceLoader;
+
+public class Main {
+    public static void main(String[] args) {
+        for (Rate rate : ServiceLoader.load(Rate.class)) {
+            System.out.print(rate.text() + " ");
+        }
+        var descriptor = Main.class.getModule().getDescriptor();
+        System.out.println(descriptor.uses().size() + " " + descriptor.provides().size() + " "
+                + descriptor.exports().size());
+    }
+}
+```
+
+- [ ] A. `Flat=500 1 1 0`
+- [ ] B. `Rate=500 1 1 0`
+- [ ] C. `Flat=500 1 1 1`
+- [ ] D. `1 1 0`
+- [ ] E. It does not compile: a service must be an interface, and its package must be exported.
+
+<details><summary>Show answer</summary>
+
+A. A service may be an abstract class, and one module may be consumer and provider at once. Nothing is exported, and nothing needs to be: all the code is in the same module. `getClass()` is the provider class, `Flat`. B takes the abstract class for the object's class. C counts an export that is not there. D thinks a module does not find its own provider. E invents two rules.
+
+[Read more](#services-as-a-discovery-boundary)
+</details>
+
+<br>
+
+9. `ship.post` and `ship.express` each provide `Carrier`, with the names `post` and `express`. Neither exports a package. What does this code print? (Objective: Packaging and Deploying Java Code)
+
+`ship.express/module-info.java`:
+
+```java
+module ship.express {
+    requires ship.api;
+
+    provides ship.api.Carrier with ship.express.Express;
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.util.ServiceLoader;
+import ship.api.Carrier;
+
+public class Main {
+    public static void main(String[] args) {
+        ServiceLoader<Carrier> loader = ServiceLoader.load(Carrier.class);
+        Carrier chosen = loader.stream()
+                .map(ServiceLoader.Provider::get)
+                .filter(carrier -> carrier.name().startsWith("e"))
+                .findFirst()
+                .orElseThrow();
+        Module provider = chosen.getClass().getModule();
+        System.out.println(loader.stream().count() + " " + chosen.name() + " "
+                + provider.isExported("ship.express"));
+    }
+}
+```
+
+- [ ] A. `2 express false`
+- [ ] B. `2 express true`
+- [ ] C. `1 express false`
+- [ ] D. `2 post false`, or `2 express false`, depending on the order of the providers
+- [ ] E. It does not compile: `chosen.getClass()` belongs to a package that is not exported.
+
+<details><summary>Show answer</summary>
+
+A. Both providers are found. The filter picks the one whose name starts with `e`, whatever the order. Its package is not exported, and the service works all the same. B thinks that being used through a service exports the package. C finds one provider only. D would be right for a plain `findFirst()` on the loader, but the filter makes the result independent of the order. E is wrong: the code never names the class; an object of a hidden class can be used through its interface.
+
+[Read more](#how-serviceloader-loads)
+</details>
+
+<br>
+
+10. What is the result? `Parcel` is a public class in `ship.data` with a public field `code` and a private `int` field `grams` with the value 500. `ship.app` requires `ship.data`. (Objective: Packaging and Deploying Java Code)
+
+`ship.data/module-info.java`:
+
+```java
+module ship.data {
+    exports ship.data;
+    opens ship.data to ship.audit;
+}
+```
+
+`ship.app/ship/app/Main.java`:
+
+```java
+package ship.app;
+
+import java.lang.reflect.Field;
+import ship.data.Parcel;
+
+public class Main {
+    public static void main(String[] args) throws ReflectiveOperationException {
+        Parcel parcel = new Parcel();
+        System.out.print(Parcel.class.getFields().length + " ");
+        System.out.print(Parcel.class.getDeclaredFields().length + " ");
+        Field grams = Parcel.class.getDeclaredField("grams");
+        System.out.print(grams.getName() + " ");
+        grams.setAccessible(true);
+        System.out.println(grams.getInt(parcel));
+    }
+}
+```
+
+- [ ] A. `1 2 grams 500`
+- [ ] B. `1 2 grams `, then an `InaccessibleObjectException`
+- [ ] C. `1 1 `, then a `NoSuchFieldException`
+- [ ] D. `2 2 grams 500`
+- [ ] E. It does not compile, because `grams` is private.
+
+<details><summary>Show answer</summary>
+
+B. `getFields()` returns the one public field, `getDeclaredFields()` both. Finding the private field and asking its name is allowed. `setAccessible(true)` is refused: the package is exported to all and opened to `ship.audit` only, and this code runs in `ship.app`. A treats the qualified `opens` as a general one. C thinks private fields cannot be found. D counts the private field as public. E is wrong: the compiler does not check what reflection will reach.
+
+[Read more](#reflection-and-open-packages)
+</details>
 
 ## Practice Lab
 
-Extend the framework without adding a direct application dependency on the provider.
+Build a notification program of five modules in a folder of your own, with one subfolder per module.
 
-1. Add a second provider in a fourth module. Select by explicit key and reject unknown or duplicate keys.
-2. Add `long stock` to `Product`. Extend primitive-wrapper validation and make invalid-row diagnostics identify column, expected type, and actual type.
-3. Add a second `@DerivedValue` method. Prove output order comes from explicit sorting, not reflection order.
-4. Add an inherited derived method. Decide whether inherited metadata is supported, then implement that policy explicitly.
-5. Define proxy behavior for `equals`, `hashCode`, and `toString` without recursive logging.
-6. Add an invalid entity with two selected constructors and fail before processing rows.
-7. Supply a polluted tag list containing an integer. Show that declaration inspection passes while element validation fails.
-8. Remove qualified `opens`, observe runtime failure, and restore it. Remove qualified `exports`, observe compile-time failure, and restore it. Explain the phase difference.
+1. `notify.api` has the package `notify.api` with an interface `Channel`: `String name()` and `String send(String message)`, which returns the text that would go out. Export the package.
+2. `notify.mail` has a class `Mail` that implements `Channel` with the name `mail`; `send` returns `mail: ` plus the message. Register it. The module exports nothing.
+3. `notify.sms` has a class `Sms` with the name `sms`. It has a private constructor that takes the greatest length of a message. `send` returns `sms: ` plus the message, cut to that length and followed by `...` if it was longer. Register it so that the loader gets an `Sms` with the length 9. Decide how, given that the constructor is private.
+4. `notify.hub` is the locator. Its class `Hub` has `static List<Channel> channels()`, sorted by name, and `static Optional<Channel> channel(String name)`.
+5. Write the descriptor of `notify.hub`: what it requires and how, what it exports, and the directive for `ServiceLoader`.
+6. `notify.app` has a class `Main`. Its descriptor has one `requires` directive and no `uses`.
+7. `Main` prints the names of all channels as a list.
+8. `Main` sends the message `Order KB-21 has shipped` through the channels named `mail`, `sms` and `pager`, and prints each result. For a name without a channel it prints the name and `: no such channel`.
+9. On a last line, `Main` prints whether its own module can use `Channel`, whether the hub's module can, and the number of `uses` directives of the hub.
+10. Compile with `-m notify.app,notify.mail,notify.sms` and run. Write down the five lines you expect first. Then compile into a second output folder with `-m notify.app,notify.mail` only, run again, and explain the difference. No source file changed between the two runs.
 
-Finish with two diagrams: the resolved module graph and the proxy-to-target runtime call path. Label each arrow as readability, ordinary access, deep reflection, service binding, or delegation.
+Try it before you open the model solution in [`solution/Notifier`](solution/Notifier). The expected output is in its `Case.txt`.
+
+## What Next
+
+[Unit 40](../40-jars-and-runtime-images/unit-40.md) packs modules into JAR files, shows what happens to code that has no module descriptor, and builds a runtime image.

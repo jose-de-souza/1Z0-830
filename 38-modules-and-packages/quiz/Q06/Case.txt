@@ -1,0 +1,3 @@
+// expect: output
+// main: shop.app/shop.app.Main
+// > [*KB*, [KB]] 2

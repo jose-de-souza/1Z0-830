@@ -1,0 +1,7 @@
+// expect: output
+// $ javac -d out --module-source-path src -m stock.core
+// $ mkdir lib
+// $ jar --create --file lib/stock.core.jar -C out/stock.core .
+// $ javac --class-path lib/stock.core.jar -d out/audit audit/Peek.java
+// $ java --class-path out/audit:lib/stock.core.jar audit.Peek
+// > 35 false true

@@ -1,0 +1,5 @@
+// expect: output
+// $ javac -d out tools/report/Main.java
+// $ jar --create --file report.jar -C out .
+// $ java -cp report.jar tools.report.Main
+// > false null true true true

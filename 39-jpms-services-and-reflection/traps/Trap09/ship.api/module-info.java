@@ -1,0 +1,2 @@
+module ship.api {
+}

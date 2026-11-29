@@ -636,7 +636,7 @@
 
 **Correct answer:** A
 
-**A.** "`reports.app` reads `data.api` through the transitive edge" is correct. `reports.api` declares `requires transitive data.api`, so any module that requires `reports.api`, including `reports.app`, automatically also reads `data.api` without declaring its own `requires data.api`. [Read more](../38-modules-and-packages/unit-38.md#module-descriptor-mechanics)
+**A.** "`reports.app` reads `data.api` through the transitive edge" is correct. `reports.api` declares `requires transitive data.api`, so any module that requires `reports.api`, including `reports.app`, automatically also reads `data.api` without declaring its own `requires data.api`. [Read more](../38-modules-and-packages/unit-38.md#transitive-dependencies)
 
 **B.** "`data.api` reads `reports.app`" is incorrect. Readability edges point from the requiring module to the required module; nothing in either descriptor gives `data.api` a reason to read `reports.app`, and dependencies never flow in that reverse direction here.
 

@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: package ship.post is not visible

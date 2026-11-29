@@ -1,0 +1,2 @@
+// expect: does not compile
+// message: cyclic dependence involving shop.orders

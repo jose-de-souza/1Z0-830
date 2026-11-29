@@ -1,0 +1,8 @@
+// expect: output
+// $ javac -d out --module-source-path src -m report.app
+// $ mkdir mlib
+// $ jar --create --file mlib/text.tools.jar -C out/text.tools .
+// $ jar --create --file mlib/report.app.jar --main-class report.app.Main -C out/report.app .
+// $ jlink --module-path mlib --add-modules report.app --output image
+// $ image/bin/java --module report.app
+// > words: 3
