@@ -1,0 +1,6 @@
+// expect: output
+// $ javac -d out --module-source-path src -m report.app
+// $ mkdir mlib
+// $ jar --create --file mlib/report.app.jar -C out/report.app .
+// $ java --module-path mlib --module report.app/report.app.Main
+// > report ready

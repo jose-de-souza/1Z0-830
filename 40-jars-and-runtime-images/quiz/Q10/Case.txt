@@ -1,0 +1,8 @@
+// expect: fails
+// $ javac -d out/text text/tools/text/Words.java
+// $ mkdir auto
+// $ jar --create --file auto/text-tools-2.1.jar -C out/text .
+// $ javac --module-path auto -d out/app --module-source-path src -m report.app
+// $ jar --create --file auto/report.app.jar --main-class report.app.Main -C out/app/report.app .
+// $ jlink --module-path auto --add-modules report.app --output image
+// message: automatic module cannot be used with jlink: text.tools

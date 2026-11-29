@@ -1,0 +1,7 @@
+// expect: output
+// $ javac -d out/text tools/text/Words.java
+// $ javac -cp out/text -d out/report tools/report/Main.java
+// $ jar --create --file text.jar -C out/text .
+// $ jar --create --file report.jar --main-class tools.report.Main -C out/report .
+// $ java -cp report.jar:text.jar tools.report.Main
+// > words: 3

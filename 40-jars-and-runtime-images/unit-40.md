@@ -1,1094 +1,953 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [39 JPMS Services and Runtime Reflection](../39-jpms-services-and-reflection/unit-39.md) | Next: [41 Annotations and Java Logging](../41-annotations-and-logging/unit-41.md)
 
 # JARs, Dependency Analysis, and Runtime Images
 
+<!-- verify: commands build on each other -->
+
+| | |
+| --- | --- |
+| Exam objective | Packaging and Deploying Java Code: compile Java code, produce modular and non-modular JARs and runtime images, and implement migration to modules using unnamed and automatic modules. JMOD files, `jpackage`, multi-release JARs and signing are not exam topics; one section at the end names them. |
+| Prerequisites | [Unit 38](../38-modules-and-packages/unit-38.md) (module descriptors, the module path) and [Unit 12](../12-access-control-and-encapsulation/unit-12.md) (packages, `javac -d` and `java -cp`). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Take one e-commerce release feature from source files to verified deployment artifacts. You will compile a three-module application, package versioned modular JARs and a legacy executable JAR, inspect manifests and descriptors, analyze dependencies with `jdeps`, create and inspect a JMOD, and link a platform-specific runtime image.
+After this unit you can pack compiled classes into a JAR file and start a program from it, with and without a module descriptor. For any JAR and any way of starting it, you can say which kind of module its code ends up in: the unnamed module, an automatic module or a named module, and what each of the three may use of the others. You can derive the name of an automatic module from a file name. You can describe the two orders in which a program is moved to modules. You can read the short forms of `jdeps` output, and you can build a runtime image with `jlink` and say what it contains.
 
-The important skill is not memorizing commands in isolation. It is knowing which stage owns each fact, which tool can verify that fact, and which artifact is suitable for the next stage.
+## First Mental Model
 
-## Vocabulary and Purpose
+A JAR file is a ZIP archive of compiled classes with one extra folder, `META-INF`, that holds notes about the content. It is the form in which Java code is handed on.
 
-Compilation, packaging, resolution, analysis, linking, and installation are separate operations.
+There are two lists of places where `java` and `javac` look for code. The class path, given with `-cp`, is the old one: folders of class files and JAR files, searched in order. The module path, given with `--module-path`, is the one of Unit 38.
 
-| Term | Meaning in this unit |
+What the code in a JAR may do is not decided by the JAR. It is decided by where you put it when you start the program:
+
+| The JAR has | and is put on | Its code is in |
+| --- | --- | --- |
+| no `module-info.class` | the class path | the unnamed module |
+| no `module-info.class` | the module path | an automatic module, named after the file |
+| a `module-info.class` | the module path | the named module that the descriptor declares |
+| a `module-info.class` | the class path | the unnamed module; the descriptor is ignored |
+
+The three kinds of module differ in how strict they are. A named module says what it requires and exports, and nothing else is possible. The unnamed module is the world before modules: it may use everything, and it hides nothing. An automatic module is in between, and exists so that old libraries can be used by new modules.
+
+This table is half the unit. The rest is the tools: `jar` to pack, `jdeps` to find out what code depends on, and `jlink` to build a Java runtime that contains only the modules a program needs.
+
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| class file | JVM bytecode and metadata produced by `javac`. |
-| exploded module | A directory containing one module's descriptor, classes, and resources. |
-| JAR | A ZIP-format archive for classes, resources, and metadata. |
-| manifest | Main JAR metadata in `META-INF/MANIFEST.MF`. |
-| modular JAR | A JAR containing `module-info.class`. |
-| automatic module | A non-modular JAR treated as a named module on the module path. |
-| unnamed module | The module containing class-path code. |
-| module path | Locations searched for observable modules. |
-| dependency analysis | Inspection of class-level and module-level dependencies. |
-| JMOD | A module packaging format accepted by linking tools, not by the Java launcher. |
-| runtime image | A platform-specific Java runtime containing a resolved module graph. |
-| application image | A platform-specific application directory, commonly created by `jpackage`. |
-| installer | A platform-native package such as an MSI, PKG, or DEB. |
+| JAR | Java archive: a ZIP file with classes and a `META-INF` folder. |
+| manifest | The file `META-INF/MANIFEST.MF` in a JAR: lines of `Name: value`. |
+| executable JAR | A JAR whose manifest names a main class, so that `java -jar` can start it. |
+| modular JAR | A JAR with a `module-info.class` in its root. |
+| named module, explicit module | A module with a descriptor, on the module path. |
+| automatic module | A JAR without a descriptor on the module path. |
+| unnamed module | Everything on the class path, taken together. |
+| migration | Moving an existing program from the class path to modules, step by step. |
+| runtime image | A folder with a JVM and a chosen set of modules, built by `jlink`; runs without an installed JDK. |
 
-The release feature has this module graph:
+## Run This Unit
+
+Open a terminal in this folder. The main example has three modules under `src`: `order.api`, `shipping.rules`, which requires it transitively, and `deploy.app`. The commands compile them, pack each into a modular JAR in the folder `mlib`, and start the application from the JARs.
+
+The commands of this unit build on each other: later sections use the folders and JARs that earlier ones made. Run them in order. On Windows, write `;` where a path list has `:`.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/main --module-source-path src -m deploy.app
+mkdir mlib
+jar --create --file mlib/order.api.jar --module-version 41.0 -C out/main/order.api .
+jar --create --file mlib/shipping.rules.jar --module-version 41.0 -C out/main/shipping.rules .
+jar --create --file mlib/deploy.app.jar --module-version 41.0 --main-class deploy.app.Main -C out/main/deploy.app . -C resources/deploy.app .
+java --module-path mlib --module deploy.app
+```
+
+Expected output:
 
 ```text
-deploy.app ----requires----> shipping.rules ----requires transitive----> order.api
-                                  |
-                                  +-------------requires-------------> java.logging
-```
-
-`deploy.app` can use `OrderSnapshot` without directly requiring `order.api` because `shipping.rules` requires it transitively. The linked image must nevertheless contain every resolved module.
-
-## Run This Unit Independently
-
-Open a terminal in this unit's directory. First compile all explicit modules and the legacy class-path program:
-
-```text
-javac --release 21 -Xlint:all -Werror --module-source-path src -d mods -m order.api,shipping.rules,deploy.app
-javac --release 21 -Xlint:all -Werror -d legacy-classes legacy-src/legacy/report/Main.java
-```
-
-Package three modular JARs. The application command adds both compiled classes and its properties resource:
-
-Create the module-library directory with the syntax for the current shell.
-
-PowerShell:
-
-```powershell
-New-Item -ItemType Directory -Force mlib | Out-Null
-```
-
-Command Prompt:
-
-```bat
-if not exist mlib mkdir mlib
-```
-
-POSIX-compatible shell:
-
-```bash
-mkdir -p mlib
-```
-
-```text
-jar --create --file mlib/order.api.jar --module-version 41.0 -C mods/order.api .
-jar --create --file mlib/shipping.rules.jar --module-version 41.0 -C mods/shipping.rules .
-jar --create --file mlib/deploy.app.jar --main-class deploy.app.Main --module-version 41.0 -C mods/deploy.app . -C resources/deploy.app .
-jar --create --file legacy-report.jar --manifest legacy-manifest.mf -C legacy-classes .
-```
-
-Run the modular application, the class-path executable JAR, and that same non-modular JAR as an automatic module:
-
-```text
-java --module-path mlib -m deploy.app
-java -jar legacy-report.jar
-java --module-path legacy-report.jar -m legacy.report/legacy.report.Main
-```
-
-The modular application prints four lines. The module count depends on the runtime graph, so it is intentionally not a fixed expected number:
-
-```text
-release=41.0 channel=training modules=<resolved-module-count>
+release=41.0 channel=training module=deploy.app
 orders=2 subtotal=14500 shipping=1700 total=16200
 O-4101 zone=LOCAL shipping=500 total=9400
 O-4102 zone=NATIONAL shipping=1200 total=6800
 ```
 
-Inspect artifacts and dependencies:
+The [Worked Trace](#worked-trace) goes through the commands. The smaller examples are under `rules`.
+
+## JAR Files
+
+**Rule: `jar --create --file name.jar -C folder .` packs the content of a folder; with `--main-class` the JAR becomes executable, and `java -jar name.jar` starts it.**
+
+The example `rules/plain` is a program without modules: two classes in two packages.
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/plain rules/plain/tools/text/Words.java rules/plain/tools/report/Main.java
+mkdir lib
+jar --create --file lib/report.jar --main-class tools.report.Main -C out/plain .
+java -jar lib/report.jar
+java -cp lib/report.jar tools.report.Main
+```
+
+Expected output, from each of the two launches:
 
 ```text
-jar --list --file mlib/deploy.app.jar
-jar --describe-module --file mlib/deploy.app.jar
-jar --describe-module --file legacy-report.jar
-jdeps --module-path mlib --list-deps --module deploy.app
-jdeps --module-path mlib --print-module-deps --module deploy.app
-jdeps --jdk-internals legacy-report.jar
+words: 3
+module: named=false name=null
 ```
 
-Create and inspect a JMOD:
+The parts of the `jar` command:
+
+| Option | Short | Meaning |
+| --- | --- | --- |
+| `--create` | `-c` | make a new archive |
+| `--file lib/report.jar` | `-f` | the archive to write or read |
+| `--main-class tools.report.Main` | `-e` | write `Main-Class` into the manifest |
+| `--manifest file` | `-m` | take manifest lines from a file |
+| `-C out/plain .` | | change to that folder and take everything in it |
+| `--list` | `-t` | print the table of contents |
+| `--extract` | `-x` | unpack |
+| `--update` | `-u` | add or replace files in an existing archive |
+| `--describe-module` | `-d` | print the module descriptor |
+| `--verbose` | `-v` | say what is being done |
+
+The short forms can be written together, with the values in the order of the letters: `jar -cfe lib/report.jar tools.report.Main -C out/plain .` is the command above.
+
+`-C out/plain .` matters. The paths inside a JAR must be the package paths: `tools/report/Main.class`. Without `-C`, naming the folder `out/plain` would put `out/plain/tools/report/Main.class` into the archive, and no class would be found.
+
+What `jar --list --file lib/report.jar` prints:
 
 ```text
-jmod create --class-path mods/shipping.rules --module-version 41.0 shipping.rules.jmod
-jmod describe shipping.rules.jmod
-jmod list shipping.rules.jmod
-```
-
-Link the application and its Java runtime:
-
-```text
-jlink --module-path mlib --add-modules deploy.app --launcher order-release=deploy.app --output image --strip-debug --no-header-files --no-man-pages --compress=zip-6
-```
-
-Launch and inspect the image with the syntax for the current platform.
-
-PowerShell:
-
-```powershell
-.\image\bin\order-release.bat
-.\image\bin\java.exe --list-modules
-```
-
-Command Prompt:
-
-```bat
-image\bin\order-release.bat
-image\bin\java.exe --list-modules
-```
-
-POSIX-compatible shell:
-
-```bash
-./image/bin/order-release
-./image/bin/java --list-modules
-```
-
-Remove generated artifacts after completing the unit.
-
-PowerShell:
-
-```powershell
-Remove-Item -Recurse -Force mods, legacy-classes, mlib, image
-Remove-Item -Force legacy-report.jar, shipping.rules.jmod
-```
-
-Command Prompt:
-
-```bat
-rmdir /s /q mods
-rmdir /s /q legacy-classes
-rmdir /s /q mlib
-rmdir /s /q image
-del /q legacy-report.jar shipping.rules.jmod
-```
-
-POSIX-compatible shell:
-
-```bash
-rm -rf mods legacy-classes mlib image
-rm -f legacy-report.jar shipping.rules.jmod
-```
-
-## Minimal Runnable Example
-
-The source path has one immediate directory per module:
-
-```text
-src/
-|-- order.api/
-|   |-- module-info.java
-|   `-- release/order/...
-|-- shipping.rules/
-|   |-- module-info.java
-|   `-- release/shipping/...
-`-- deploy.app/
-    |-- module-info.java
-    `-- deploy/app/...
-```
-
-The middle module exposes a shipping API whose signatures contain order types:
-
-```java
-module shipping.rules {
-    requires transitive order.api;
-    requires java.logging;
-    exports release.shipping;
-}
-```
-
-The application therefore needs only:
-
-```java
-module deploy.app {
-    requires shipping.rules;
-}
-```
-
-`javac` compiles the graph into one exploded directory per module:
-
-```text
-javac --release 21 -Xlint:all -Werror \
-      --module-source-path src \
-      -d mods \
-      -m order.api,shipping.rules,deploy.app
-```
-
-The backslashes above illustrate visual grouping, not a portable command. Use the single-line command from the run section in a terminal.
-
-`javac` copies neither arbitrary resources nor manifests. The `jar` command explicitly merges application classes and resources:
-
-```text
-jar --create --file mlib/deploy.app.jar \
-    --main-class deploy.app.Main \
-    --module-version 41.0 \
-    -C mods/deploy.app . \
-    -C resources/deploy.app .
-```
-
-The resulting archive contains:
-
-```text
+META-INF/
 META-INF/MANIFEST.MF
-module-info.class
-deploy/app/Main.class
-deploy/app/ReleaseMetadata.class
-deploy/app/release.properties
+tools/
+tools/report/
+tools/report/Main.class
+tools/text/
+tools/text/Words.class
 ```
 
-The class reads its package-relative resource:
-
-```java
-try (InputStream input = ReleaseMetadata.class.getResourceAsStream(
-        "release.properties")) {
-    if (input == null) {
-        throw new IllegalStateException("Missing release.properties");
-    }
-    properties.load(input);
-}
-```
-
-A build can compile perfectly and still package a broken application by omitting that non-code file. Artifact execution is therefore part of validation.
-
-## Reading the Example
-
-Follow one release through transformations:
-
-1. Read each descriptor and draw direct and transitive readability edges.
-2. Read `OrderSnapshot`, `ShippingPlanner`, and `Main` in dependency order.
-3. Read `ReleaseMetadata` and locate the resource outside the source tree.
-4. Predict the exploded output paths created by `javac -d`.
-5. Read each `jar` command and account for every archive entry.
-6. Compare the tracked legacy manifest with the generated modular manifests.
-7. Compare `java -jar` with `java --module-path ... -m`.
-8. Compare `jdeps` reports with descriptor declarations.
-9. Inspect the JMOD and explain why `java` cannot launch it.
-10. Inspect the linked image and prove its launcher uses the image's own runtime.
-
-At every stage ask:
-
-- What is the input artifact?
-- What does this tool add, preserve, infer, or discard?
-- Which metadata chooses the entry point and dependency search path?
-- What command verifies the output rather than merely creating it?
-
-## Step-by-Step Execution Trace
-
-### 1. Source Compilation
-
-`javac --module-source-path src` interprets the immediate source directories as module names. It reads descriptors before type-checking cross-module references.
-
-`requires shipping.rules` makes that module readable to `deploy.app`. The transitive edge then makes `order.api` readable to the application. Export directives still control which packages are ordinary API.
-
-### 2. Exploded Module Output
-
-`-d mods` produces:
-
-```text
-mods/order.api/module-info.class
-mods/order.api/release/order/OrderSnapshot.class
-mods/shipping.rules/module-info.class
-mods/shipping.rules/release/shipping/ShippingPlanner.class
-mods/deploy.app/module-info.class
-mods/deploy.app/deploy/app/Main.class
-```
-
-An exploded module is runnable on the module path, but the application resource must also be placed in the corresponding package directory.
-
-### 3. Modular JAR Creation
-
-`jar -C directory .` changes the archive tool's input directory before adding entries. It prevents an unwanted prefix such as `mods/deploy.app/` from appearing inside the JAR.
-
-`module-info.class` at the archive root makes the JAR explicitly modular. `--module-version 41.0` records a descriptive module version. JPMS resolution does not automatically choose the highest version.
-
-`--main-class deploy.app.Main` records the module main class, allowing `-m deploy.app` without `/deploy.app.Main`.
-
-### 4. Resource Packaging
-
-The second `-C` adds `release.properties` at `deploy/app/release.properties`. Package-relative lookup succeeds in both the modular JAR and linked image.
-
-Resources do not become Java packages or exported API merely because paths resemble package names. Module resource encapsulation still matters for access from other modules.
-
-### 5. Legacy JAR Creation
-
-The legacy source compiles without `module-info.java`. Its tracked manifest declares:
+And the manifest, written by the tool, with the version of your JDK:
 
 ```text
 Manifest-Version: 1.0
-Main-Class: legacy.report.Main
-Automatic-Module-Name: legacy.report
+Created-By: 21.0.2 (Oracle Corporation)
+Main-Class: tools.report.Main
 ```
 
-`java -jar` reads `Main-Class` and launches with class-path semantics. On the module path, the same archive becomes automatic and uses the stable `legacy.report` name.
+Three manifest entries matter here:
 
-### 6. Modular Launch
-
-`java --module-path mlib -m deploy.app` searches the dedicated module-library directory, resolves the application's descriptor graph, and launches the recorded module main class.
-
-The current directory also contains `legacy-report.jar`, but it is not a root or required dependency. Observable does not mean resolved.
-
-### 7. Dependency Analysis
-
-`jdeps` reads class-file references and descriptors. `--list-deps` lists analyzed module dependencies. `--print-module-deps` emits a reduced comma-separated root set intended for tools such as `jlink`.
-
-In this graph, the reduced output can be:
-
-```text
-java.base,shipping.rules
-```
-
-That does not claim `order.api` or `java.logging` can be deleted. Module resolution follows the descriptor graph from those roots.
-
-### 8. JMOD Creation
-
-`jmod create` packages `shipping.rules` classes and its descriptor. `jmod describe` reads module metadata; `jmod list` shows sectioned entries such as `classes/module-info.class`.
-
-A JMOD can also contain native libraries, commands, configuration, legal notices, headers, and manual pages. It is an input format for linking, not a runtime class-path or module-path artifact for `java`.
-
-### 9. Runtime Linking
-
-`jlink` starts from `deploy.app`, resolves all required application and JDK modules, applies selected plugins, and writes a runtime image.
-
-The image contains `deploy.app`, `shipping.rules`, `order.api`, `java.logging`, and `java.base`. It does not contain every JDK module.
-
-### 10. Image Launch
-
-The generated `order-release` launcher starts `deploy.app` using the runtime inside `image`. The application reports fewer boot-layer modules than it did on a full JDK because linking froze a smaller resolved graph.
-
-`image/bin/java --list-modules` verifies content directly. Successful linking alone does not prove the resource or entry point works, so the launcher must also be run.
-
-## Compilation Layouts
-
-### Class Path
-
-Class-path compilation treats all classes as members of the unnamed module:
-
-```text
-javac -d classes source/path/Main.java
-java -cp classes package.name.Main
-```
-
-Package declarations still determine output directories. The class path is an ordered search path for classes and resources; duplicate names can be shadowed by earlier entries.
-
-### Module Source Path
-
-Module compilation understands module roots and descriptors:
-
-```text
-javac --module-source-path src -d mods -m first.module,second.module
-```
-
-The module path is a path of modular artifacts or directories containing them. Resolution rejects conflicts such as two observable modules with the same name in one configuration.
-
-### Upgrade and Patch Paths
-
-`--upgrade-module-path` can replace upgradeable modules in the runtime image. `--patch-module m=path` augments or overrides content in one module for testing or migration. Neither is ordinary dependency declaration, and neither should hide a malformed release layout.
-
-## JAR Anatomy
-
-A JAR uses ZIP structure with conventions. Typical entries include:
-
-```text
-META-INF/MANIFEST.MF
-module-info.class
-com/example/Feature.class
-com/example/messages.properties
-```
-
-Entry names use forward slashes regardless of the host platform. Class entry paths must match binary package names.
-
-Common operations are:
-
-| Operation | Long-form command |
+| Entry | Effect |
 | --- | --- |
-| Create | `jar --create --file app.jar ...` |
-| List | `jar --list --file app.jar` |
-| Extract | `jar --extract --file app.jar` |
-| Update | `jar --update --file app.jar ...` |
-| Describe module | `jar --describe-module --file app.jar` |
-| Validate | `jar --validate --file app.jar` |
+| `Main-Class: tools.report.Main` | the class that `java -jar` starts |
+| `Class-Path: lib/text.jar other.jar` | more JARs for the class path, relative to this JAR, separated by spaces |
+| `Automatic-Module-Name: acme.text` | the module name if the JAR is used as an automatic module |
 
-Extraction writes archive entries into the current directory. Inspect entry names first and extract into a disposable directory.
+The two ways to start a program from a JAR are different:
 
-Updating an archive can leave stale classes no longer produced by compilation. Rebuilding an artifact from a clean directory is usually safer and more reproducible.
+| Command | Class path | Main class |
+| --- | --- | --- |
+| `java -cp lib/report.jar tools.report.Main` | what `-cp` says | named on the command line |
+| `java -jar lib/report.jar` | the JAR and its `Class-Path` entry; `-cp` is ignored | from the manifest |
 
-## Manifest Mechanics
+The second line of the output shows where the code is: in the unnamed module. A JAR on the class path is never a named module.
 
-The manifest is line-oriented metadata. The main section begins with `Manifest-Version`; named sections begin with `Name`.
+## Modular JARs
 
-Important attributes include:
+**Rule: a modular JAR is a JAR with `module-info.class` in its root; it is made with the same `jar` command from the compiled folder of one module, and it is a named module only on the module path.**
 
-| Attribute | Purpose |
+Run This Unit made three of them. One module goes into one JAR: `-C out/main/order.api .` takes the folder that `javac` created for that module, with the descriptor at the top.
+
+Two options are of use for modules only:
+
+| Option | Meaning |
 | --- | --- |
-| `Main-Class` | Entry point for `java -jar`. |
-| `Class-Path` | Space-separated relative dependency URLs for executable JAR launch. |
-| `Automatic-Module-Name` | Stable automatic-module name. |
-| `Multi-Release: true` | Enables versioned class/resource lookup. |
-| `Implementation-Version` | Descriptive implementation metadata. |
-| `Sealed` | Applies JAR package sealing rules. |
+| `--module-version 41.0` | records a version in the descriptor; it is shown by the tools and not used to choose between modules |
+| `--main-class deploy.app.Main` | records the module's main class, so that `--module deploy.app` is enough to start it |
 
-The manifest must end correctly, including a final line terminator. Long physical lines use continuation syntax beginning with one space. Let `jar` merge manifests rather than treating formatting casually.
+Without a recorded main class, the launch needs the long form, `--module deploy.app/deploy.app.Main`.
 
-`java -jar app.jar` makes that JAR the launch source and uses its manifest `Class-Path` for dependencies. A separately supplied ordinary `-cp` does not supplement the executable JAR in the expected way; put dependencies in the manifest, use a launcher script, or use an explicit class-path launch.
-
-The module main class and module version are also represented in module metadata for an explicit modular JAR. Do not assume every manifest attribute changes module resolution.
-
-## Executable and Modular JARs
-
-A JAR can be both explicitly modular and executable. Launch mode decides which metadata model is used:
+`jar --describe-module --file mlib/shipping.rules.jar` prints the descriptor from the JAR:
 
 ```text
-java --module-path mlib -m deploy.app
-java -jar mlib/deploy.app.jar
+shipping.rules@41.0 jar:file:///.../mlib/shipping.rules.jar!/module-info.class
+exports release.shipping
+requires java.base mandated
+requires java.logging
+requires order.api transitive
 ```
 
-The first performs named-module resolution. The second is an executable-JAR launch with class-path-style semantics. A modular application's dependencies are not automatically found beside it during `java -jar`; dependency location still needs a suitable launch arrangement.
-
-For a multi-JAR modular application, prefer module-path launch or a linked image rather than implying the application JAR contains its dependency modules.
-
-## Multi-Release JARs
-
-A multi-release JAR can provide version-specific alternatives under:
-
-```text
-META-INF/versions/17/com/example/Feature.class
-META-INF/versions/21/com/example/Feature.class
-```
-
-The root contains the baseline implementation. `Multi-Release: true` activates runtime selection of the highest versioned entry not exceeding the current feature version.
-
-Versioned entries must preserve compatible public behavior. Public or protected classes in versioned areas are constrained so the archive does not become a different API accidentally. Multi-release JARs solve targeted runtime compatibility, not arbitrary distribution versioning.
-
-Use `jar --validate` and supply `--multi-release` to tools such as `jdeps` when analyzing a specific view.
-
-## Resources and Reproducibility
-
-Compilation does not copy properties, templates, certificates, or service configuration files. A packaging pipeline must include them and test lookups from the packaged artifact.
-
-Reproducible archives avoid accidental inputs, unstable timestamps where tooling supports normalization, environment-specific paths, and non-deterministic file order. The same source revision and toolchain should produce explainable artifact differences.
-
-Never package secrets merely because the JAR is compressed. JAR contents are readily listed and extracted.
-
-## Module Metadata in JARs
-
-`jar --describe-module` distinguishes explicit and automatic modules.
-
-For `deploy.app.jar`, it reports the compiled descriptor, main class, and module version. For `legacy-report.jar`, it reports a derived automatic descriptor and the stable name from `Automatic-Module-Name`.
-
-Module versions are descriptive. Standard JPMS resolution does not compare semantic versions and select the newest implementation. Deployment layout must avoid ambiguous duplicates.
-
-Packages listed as `contains` are concealed packages, not exports.
-
-## Automatic Modules
-
-A non-modular JAR on the module path becomes an automatic module.
-
-Its name is chosen in this order:
-
-1. `Automatic-Module-Name` from the manifest.
-2. Otherwise, a name derived from the filename by removing version-like suffixes and normalizing punctuation.
-
-Filename derivation is fragile. Renaming `legacy-report-1.0.jar` can alter the module name and break descriptors that require it.
-
-Automatic modules export all packages and read all modules in the resolved graph, including migration access associated with unnamed code. This permissiveness is a bridge, not strong encapsulation.
-
-An explicit module can require an automatic module by name. `jlink` cannot link automatic modules because they have no stable explicit descriptor graph suitable for image construction.
+`java --module-path mlib --describe-module shipping.rules` prints the same. A folder on the module path stands for all modular JARs in it. That is different from the class path, where a folder stands for the class files in it and every JAR must be listed, or matched with `lib/*`.
 
 ## The Unnamed Module
 
-Every class loader has an unnamed module containing its class-path classes. Unnamed modules read all observable named modules, but named explicit modules cannot declare `requires` on an unnamed module.
+**Rule: all code on the class path forms the unnamed module; it reads every other module and exports all its packages, but no named module can require it; a module descriptor in a JAR on the class path is ignored.**
 
-This asymmetry shapes migration. A class-path application can often consume newly modularized libraries. An explicitly modular application cannot directly depend on a library left only on the class path.
+The example `rules/classpath` has a module `stock.core` that exports `stock.api` and hides `stock.internal`. It is packed into a modular JAR. Then a class without a module is compiled and run with that JAR on the class path:
 
-Unnamed-module packages are effectively exported for ordinary class-path compatibility, but they do not gain a name that descriptors can require.
+```java
+import stock.internal.Counter;
 
-## Migration Strategies
-
-### Bottom-Up Migration
-
-Modularize dependencies before the application:
-
-```text
-named libraries -> class-path application in unnamed module
+public class Peek {
+    public static void main(String[] args) {
+        System.out.println("internal class reached: " + Counter.count("KB-21"));
 ```
 
-The unnamed application reads named libraries. This approach establishes strong library boundaries early, but third-party dependencies may delay progress.
-
-### Top-Down Migration
-
-Modularize the application while dependencies become automatic modules:
-
-```text
-named application -> automatic dependency modules
+```sh
+javac --release 21 -Xlint:all -Werror -d out/classpath --module-source-path rules/classpath/src -m stock.core
+jar --create --file lib/stock.core.jar -C out/classpath/stock.core .
+javac --release 21 -Xlint:all -Werror -cp lib/stock.core.jar -d out/audit rules/classpath/audit/Peek.java
+java -cp out/audit:lib/stock.core.jar audit.Peek
 ```
 
-This creates an explicit application descriptor sooner, but automatic dependencies remain broadly readable and exported.
+Expected output:
 
-### Preparation Checklist
+```text
+internal class reached: 35
+its module: named=false
+same module as Peek: true
+```
 
-1. Use `jdeps` to inventory dependencies and JDK-internal APIs.
-2. Eliminate split packages across intended named modules.
-3. Stabilize automatic module names.
-4. Break cyclic module dependencies by redesigning ownership.
-5. Modularize in an order compatible with named-to-unnamed restrictions.
-6. Replace automatic modules with explicit descriptors over time.
-7. Test reflection, resources, and service discovery under strong encapsulation.
-8. Link only after the complete graph is explicit.
+The import of the hidden package compiles and runs. On the class path, `stock.core` is no module at all: its classes are in the unnamed module together with `Peek`, and inside one module every public class is usable. A library's author cannot count on `exports` to protect anything from users who stay on the class path.
 
-`--add-reads`, `--add-exports`, and `--add-opens` can support diagnostics and temporary migration. Record and remove them rather than turning command-line exceptions into invisible architecture.
+The unnamed module:
 
-## Split Packages and Cycles
+- has no name, so no `requires` can point at it; code in a named module cannot use classes from the class path;
+- reads every named module, including those of the JDK;
+- exports and opens all its packages, which matters to automatic modules and to reflection;
+- is what all the programs of Units 01 to 37 ran in.
 
-Two resolved named modules cannot define the same package. Class-path projects that spread one package across JARs must reorganize ownership before explicit modularization.
+## Automatic Modules
 
-Module readability graphs should also avoid cycles. A cycle often indicates misplaced shared contracts. Extract a smaller API module or reverse the dependency through a service boundary.
+**Rule: a JAR without a descriptor on the module path is an automatic module; its name comes from the manifest entry `Automatic-Module-Name` or else from the file name; it exports all its packages and reads all other modules and the class path.**
+
+A named module can only require modules. A library that has no descriptor yet must therefore become a module of some kind before a named module can use it. Putting its JAR on the module path does that.
+
+The example `rules/automatic` packs the class `tools.text.Words` into a plain JAR named `text-tools-2.1.jar`, and a named module requires it:
+
+```java
+module report.app {
+    requires text.tools;
+}
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/text rules/automatic/text/tools/text/Words.java
+mkdir auto
+jar --create --file auto/text-tools-2.1.jar -C out/text .
+javac --release 21 -Xlint:all,-requires-automatic -Werror --module-path auto -d out/automatic --module-source-path rules/automatic/src -m report.app
+java --module-path auto:out/automatic --module report.app/report.app.Main
+```
+
+Expected output:
+
+```text
+words: 3
+module: text.tools automatic=true
+exports tools.text: true
+reads report.app: true
+```
+
+The compiler has a warning for a `requires` that names an automatic module, because such a name is not a promise of the library's author. With `-Xlint:all -Werror` that warning would stop the build, so the command switches this one warning off.
+
+How the name is found:
+
+1. If the manifest has `Automatic-Module-Name`, that is the name.
+2. Otherwise it is derived from the file name:
+   - remove the ending `.jar`;
+   - cut off the version: everything from the first hyphen that is followed by a digit;
+   - replace every character that is not a letter or a digit with a dot;
+   - merge dots that follow each other, and remove a dot at the start or the end.
+
+| File name | Module name |
+| --- | --- |
+| `text-tools-2.1.jar` | `text.tools` |
+| `order_utils-3.2.1.jar` | `order.utils` |
+| `commons-lang3-3.14.0.jar` | `commons.lang3` |
+| `report.jar` | `report` |
+| `my--data-1.0-beta.jar` | `my.data` |
+
+The main example has a library with the manifest way. The file `legacy-manifest.mf` contains `Main-Class: legacy.report.Main` and `Automatic-Module-Name: legacy.report`. The same JAR is then started as a class-path program and as an automatic module:
+
+```sh
+javac --release 21 -Xlint:all -Werror -d out/legacy legacy-src/legacy/report/Main.java
+jar --create --file legacy-report.jar --manifest legacy-manifest.mf -C out/legacy .
+java -jar legacy-report.jar
+java --module-path legacy-report.jar --module legacy.report/legacy.report.Main
+```
+
+Expected output, from each of the two launches:
+
+```text
+legacy-report orders=2
+```
+
+What an automatic module is allowed:
+
+- All its packages are exported and opened.
+- It reads every other module, named or automatic, and the unnamed module too. So an old library on the module path can go on using other old libraries that are still on the class path.
+- Named modules can require it by its name.
+
+The three kinds side by side:
+
+| | Named module | Automatic module | Unnamed module |
+| --- | --- | --- | --- |
+| Where | module path, with descriptor | module path, without descriptor | class path |
+| Name | from the descriptor | from the manifest or the file name | none |
+| Exports | what the descriptor says | all packages | all packages |
+| Reads | what the descriptor requires | all modules and the unnamed module | all modules |
+| Can be required by a named module | yes | yes | no |
+| Can read the unnamed module | no | yes | it is the unnamed module |
+
+## Migration to Modules
+
+**Rule: bottom-up migration gives descriptors to the libraries first and leaves the code that uses them on the class path; top-down migration moves everything to the module path at once, gives the application its descriptor first and lets the libraries be automatic modules until they get their own.**
+
+Take an application `app` that uses a library `lib`, which uses a library `base`.
+
+**Bottom-up.** Start where nothing else is needed: `base`.
+
+| Step | `base` | `lib` | `app` |
+| --- | --- | --- | --- |
+| 0 | class path | class path | class path |
+| 1 | named module, module path | class path | class path |
+| 2 | named module | named module, requires `base` | class path |
+| 3 | named module | named module | named module, requires `lib` |
+
+At every step the code that is still on the class path keeps working, because the unnamed module reads all named modules. For that, the launcher must be told to resolve them: `--add-modules base`, since nothing on the class path can require anything. This order is the one for the owner of all the code, or of the libraries.
+
+**Top-down.** Start with the application, and move all the JARs to the module path.
+
+| Step | `app` | `lib` | `base` |
+| --- | --- | --- | --- |
+| 0 | class path | class path | class path |
+| 1 | named module, requires `lib` by its automatic name | automatic module | automatic module |
+| 2 | named module | named module, requires `base` | automatic module |
+| 3 | named module | named module | named module |
+
+This is the order for an application whose libraries belong to others: there is no need to wait for them. The price is that the application's descriptor depends on automatic names, which change if a library's author later chooses another name.
+
+What stands in the way of either:
+
+- **Split packages.** The same package in two JARs works on the class path, where the first one found wins, and is forbidden between modules. The package must be merged into one JAR first.
+- **Cycles.** Two JARs that use each other cannot become two named modules.
+- **Use of JDK internals.** Code that calls classes such as `sun.misc.Unsafe` depends on packages that the JDK's modules do not export.
 
 ## Dependency Analysis with jdeps
 
-`jdeps` performs static analysis of class-file references. It cannot prove every reflective string lookup, native dependency, dynamically generated class, or runtime service choice.
+**Rule: `jdeps` reads class files and reports what they depend on; `-summary` gives one line per dependency between JARs or modules, `--print-module-deps` gives the comma-separated list of modules for `jlink`, and `--jdk-internals` finds uses of internal JDK classes.**
 
-Useful modes include:
+`jdeps` does not run the code. It is the tool for the questions that come before a migration: which modules does this JAR need, and does it touch anything it should not?
 
-| Option | Purpose |
-| --- | --- |
-| `--list-deps` | List module dependencies found for analysis roots. |
-| `--print-module-deps` | Print a reduced comma-separated module root set. |
-| `--jdk-internals` | Find unsupported JDK-internal API use. |
-| `--recursive` | Recursively traverse dependencies. |
-| `-s` | Print dependency summaries. |
-| `--class-path` | Supply class-path dependencies. |
-| `--module-path` | Supply module-path dependencies. |
-| `--multi-release n` | Select a multi-release JAR view. |
-| `--generate-module-info` | Suggest descriptors for non-modular JARs. |
-
-Generated descriptors are starting points. Static analysis cannot infer reflective access, intended exports, qualified openings, or service semantics completely. Review generated output.
-
-Compare `jdeps` output with descriptors. A descriptor can declare a dependency that bytecode barely uses, and static bytecode can reveal references that architecture did not intend.
-
-## JMOD Files
-
-JMOD sections can contain:
-
-```text
-classes/
-bin/
-conf/
-include/
-legal/
-lib/
-man/
+```sh
+jdeps -summary lib/report.jar
+jdeps --print-module-deps lib/report.jar
+jdeps --module-path mlib -summary --module deploy.app
+jdeps --module-path mlib --print-module-deps --module deploy.app
 ```
 
-`jmod create` accepts corresponding options such as `--class-path`, `--cmds`, `--config`, `--libs`, and `--legal-notices`.
+Expected output:
 
-Main operations are `create`, `list`, `describe`, `extract`, and `hash`. Hashes can record expected hashes of selected dependences and help detect replacement in tightly controlled graphs.
+```text
+report.jar -> java.base
+java.base
+deploy.app -> java.base
+deploy.app -> order.api
+deploy.app -> shipping.rules
+java.base,shipping.rules
+```
 
-JMODs may contain native and platform-specific material, so they are unsuitable as general application library exchange artifacts. The Java launcher does not accept them for execution. Use modular JARs for ordinary application modules and JMODs where linking inputs need richer sections.
+The last line is shorter than the summary above it: `order.api` is left out, because `shipping.rules` requires it transitively. The list holds what must be named for the rest to follow.
+
+| Option | Prints |
+| --- | --- |
+| none | every package, with the package and module it depends on |
+| `-summary`, `-s` | one line per pair of archives or modules |
+| `--list-deps` | the modules needed, one per line; for JDK internals, also the package |
+| `--print-module-deps` | the same as one line, separated by commas |
+| `--jdk-internals`, `-jdkinternals` | uses of internal JDK classes, with a suggested replacement where there is one |
+| `--module-path`, `-cp` | where to find what the code depends on |
+| `--generate-module-info dir` | writes a first `module-info.java` for a JAR |
+
+Without options, the report on `lib/report.jar` goes down to packages:
+
+```text
+report.jar -> java.base
+   tools.report      -> java.io            java.base
+   tools.report      -> java.lang          java.base
+   tools.report      -> java.lang.invoke   java.base
+   tools.report      -> tools.text         report.jar
+   tools.text        -> java.lang          java.base
+```
 
 ## Runtime Images with jlink
 
-`jlink` consumes explicit modules from JARs, JMODs, and the JDK's module set. It resolves from `--add-modules` roots and writes a self-contained runtime layout.
+**Rule: `jlink --module-path ... --add-modules ... --output folder` builds a folder with a JVM and exactly the named modules and those they require; every module in it must be a named module.**
 
-Important options include:
+A program packed as JARs needs a Java installation where it runs. A runtime image brings its own, cut down to the modules in use.
 
-| Option | Effect |
-| --- | --- |
-| `--add-modules` | Select root modules. |
-| `--module-path` | Locate application, library, and JDK modules. |
-| `--launcher` | Create a named platform launcher. |
-| `--bind-services` | Resolve service providers and their dependencies. |
-| `--strip-debug` | Remove debug information. |
-| `--compress` | Compress image resources. |
-| `--no-header-files` | Exclude native headers. |
-| `--no-man-pages` | Exclude manual pages. |
-| `--limit-modules` | Restrict the observable module universe. |
-
-The output directory must not already exist. Link from clean, verified modular artifacts.
-
-If an application uses `ServiceLoader`, `--bind-services` can include observable providers. Verify the image because service availability depends on roots, descriptors, and the linking configuration.
-
-An image is platform-specific. Build and test it for each target operating system and architecture. Do not build on one platform and assume the output is a universal archive.
-
-## Runtime Image Contents
-
-A linked image commonly contains:
-
-```text
-bin/
-conf/
-legal/
-lib/
-release
+```sh
+jlink --module-path mlib --add-modules deploy.app --output image
+image/bin/java --module deploy.app
 ```
 
-It includes `java` because `java.base` is fundamental. It does not include development tools such as `javac` unless modules such as `jdk.compiler` are deliberately linked.
+Expected output:
 
-A runtime image is not a full JDK by default. Its purpose is to run a selected graph with fewer unused modules and a controlled runtime version.
+```text
+release=41.0 channel=training module=deploy.app
+orders=2 subtotal=14500 shipping=1700 total=16200
+O-4101 zone=LOCAL shipping=500 total=9400
+O-4102 zone=NATIONAL shipping=1200 total=6800
+```
 
-Do not calculate security from image size alone. Smaller images reduce unused surface, but patching, configuration, permissions, signatures, and dependency provenance remain operational responsibilities.
+The second command runs the `java` of the image, not the one of the JDK, and it needs no `--module-path`: the application's modules are part of the image. `image/bin/java --list-modules` shows all there is, with your JDK's version numbers:
 
-## jpackage and Native Distribution
+```text
+deploy.app@41.0
+java.base@21.0.2
+java.logging@21.0.2
+order.api@41.0
+shipping.rules@41.0
+```
 
-`jpackage` creates platform-specific application images and native packages. It can consume modular or class-path applications and can use a custom runtime image.
+Five modules, of the roughly seventy of a JDK. `java.logging` is there because `shipping.rules` requires it.
 
-Typical outputs depend on the host platform and available native packaging tools. A command that creates an MSI on Windows does not create a macOS PKG or Linux DEB.
-
-Common concepts include:
-
-| Option | Purpose |
+| Option | Meaning |
 | --- | --- |
-| `--type app-image` | Create an unpackaged application directory. |
-| `--runtime-image` | Reuse a linked runtime. |
-| `--module` | Name a modular entry point. |
-| `--main-jar` / `--main-class` | Name a class-path entry point. |
-| `--name` | Set the application name. |
-| `--app-version` | Set package-facing version metadata. |
-| `--icon` | Supply a platform-appropriate icon. |
+| `--module-path`, `-p` | where the application's modules are; the JDK's own modules are found without it |
+| `--add-modules` | the root modules; what they require is added |
+| `--output` | the folder to create; it must not exist yet |
+| `--launcher name=module/class` | also create a start script `bin/name`; the class may be left out if the module records one |
+| `--strip-debug`, `--no-header-files`, `--no-man-pages`, `--compress` | make the image smaller |
 
-`jpackage` does not compile source or repair descriptors. The input application and runtime must already be correct. Validate an application image before producing an installer around it.
+What to know about images:
 
-## Signing and Integrity
+- An image is built for one operating system and processor. One built on Linux does not run on Windows.
+- `jlink` accepts named modules only. An automatic module is refused: "automatic module cannot be used with jlink". An application with one library that is not yet modular cannot be linked.
+- The image has no `javac` unless `jdk.compiler` is added. It is a runtime.
+- `java --list-modules` on any `java` shows what that runtime contains.
 
-`jarsigner` signs JAR entries using keys managed through Java security tooling such as `keytool`. Verification checks signatures and certificate chains; it does not certify that application behavior is trustworthy.
+## Beyond the Exam
 
-Updating a signed JAR can invalidate or partially alter signature coverage. Sign final reproducible artifacts, verify them in release automation, protect private keys outside source control, and define certificate renewal procedures.
+Four more things belong to packaging and are not asked:
 
-Module hashes, JAR signatures, checksums, and transport security answer different integrity questions. Choose controls for the actual distribution threat model.
+- **JMOD files** are a second archive format for modules, made by the `jmod` tool. They can hold native libraries and configuration files next to classes. The JDK's own modules are delivered as JMOD files. They can be linked by `jlink` and cannot be put on a module path to run.
+- **`jpackage`** wraps a runtime image into an installer of the platform: `.msi`, `.pkg`, `.deb`.
+- **Multi-release JARs** hold, under `META-INF/versions/21/`, variants of classes for newer Java versions next to the baseline in the root.
+- **Signing** with `jarsigner` adds signatures to `META-INF`, by which a receiver can tell who packed the JAR and that it was not changed.
 
-## Comparison Tables
+## Exam Traps
 
-### Artifact Roles
+Each trap is a folder in [`traps/`](traps) with source files and a `Case.txt`. Its lines that start with `// $` are the commands, to be run in that folder; the expectation is about the last of them. The corrected version is next to it, as `Trap01Fixed`.
 
-| Artifact | Contains | Launcher input | Portable across platforms |
-| --- | --- | --- | --- |
-| Class directory | Classes/resources | Class path or module path | Usually, for compatible Java runtimes. |
-| JAR | Classes/resources/metadata | `java` | Usually, for compatible runtimes. |
-| JMOD | Module plus optional native sections | `jlink`, not `java` | Not necessarily. |
-| Runtime image | Runtime plus resolved modules | Included launcher | No. |
-| Native installer | Application/runtime/install metadata | Platform installer | No. |
+**Trap 1: `java -jar` on a JAR without a main class.**
 
-### Launch Modes
+```text
+$ jar --create --file report.jar -C out .
+$ java -jar report.jar
+no main manifest attribute, in report.jar
+```
 
-| Command shape | Dependency model | Entry point source |
-| --- | --- | --- |
-| `java -cp ... p.Main` | Class path / unnamed module | Command line |
-| `java -jar app.jar` | Executable JAR / manifest class path | `Main-Class` |
-| `java -p ... -m m/p.Main` | Named modules | Command line |
-| `java -p ... -m m` | Named modules | Module main-class metadata |
-| Image launcher | Frozen image graph | `jlink --launcher` metadata |
+Fix: add `--main-class tools.report.Main` when packing, or start with `java -cp report.jar tools.report.Main`.
 
-### Module Kinds
+**Trap 2: `--module` with a module name alone.**
 
-| Kind | Name | Exports | Readability |
-| --- | --- | --- | --- |
-| Explicit | Descriptor | Declared exports | Declared requires plus mandated rules. |
-| Automatic | Manifest or filename | All packages | Broad migration readability. |
-| Unnamed | No declarable name | Class-path compatibility | Reads all observable named modules. |
+```text
+$ jar --create --file mlib/report.app.jar -C out/report.app .
+$ java --module-path mlib --module report.app
+module report.app does not have a ModuleMainClass attribute, use -m <module>/<main-class>
+```
 
-### Tool Ownership
+Fix: `--module report.app/report.app.Main`, or pack with `--main-class`.
 
-| Tool | Primary responsibility |
+**Trap 3: requiring an automatic module by its package name.**
+
+The JAR is `text-tools-2.1.jar`, and its one package is `tools.text`.
+
+```java
+module report.app {
+    requires tools.text;
+}
+```
+
+```text
+error: module not found: tools.text
+```
+
+Fix: the name comes from the file, `requires text.tools;`.
+
+**Trap 4: a named module and a library on the class path.**
+
+```text
+$ javac -cp auto/text-tools-2.1.jar -d out/app --module-source-path src -m report.app
+error: package tools.text does not exist
+```
+
+The code of `report.app` is in a named module, and a named module does not read the unnamed module, whatever is on the class path. Fix: put the JAR on the module path and require it.
+
+**Trap 5: a modular JAR on the class path, started as a module.**
+
+```text
+$ java -cp mlib/report.app.jar --module report.app/report.app.Main
+java.lang.module.FindException: Module report.app not found
+```
+
+On the class path the JAR is not a module. Fix: `--module-path mlib`.
+
+**Trap 6: linking an automatic module.**
+
+```text
+$ jlink --module-path auto --add-modules report.app --output image
+Error: automatic module cannot be used with jlink: text.tools
+```
+
+Fix: give the library a descriptor. The corrected version does that and runs the image.
+
+**Trap 7: packing the folder in place of its content.**
+
+```text
+$ jar --create --file report.jar --main-class tools.report.Main out
+$ java -jar report.jar
+Error: Could not find or load main class tools.report.Main
+```
+
+The archive contains `out/tools/report/Main.class`. Fix: `-C out .`.
+
+**Trap 8: `-cp` together with `-jar`.**
+
+```text
+$ java -cp text.jar -jar report.jar
+Exception in thread "main" java.lang.NoClassDefFoundError: tools/text/Words
+```
+
+With `-jar`, the class path is the JAR and what its manifest lists; `-cp` is ignored without a word. Fix: `java -cp report.jar:text.jar tools.report.Main`, or a `Class-Path` entry in the manifest.
+
+**Trap 9: deriving the name from the file when the manifest gives one.**
+
+The JAR is `text-tools-2.1.jar`, and its manifest has `Automatic-Module-Name: acme.text`.
+
+```java
+module report.app {
+    requires text.tools;
+}
+```
+
+```text
+error: module not found: text.tools
+```
+
+Fix: the manifest entry wins, `requires acme.text;`.
+
+## Worked Trace
+
+The six commands of Run This Unit:
+
+| Command | What it does |
 | --- | --- |
-| `javac` | Compile source to class files. |
-| `jar` | Create and inspect JAR archives. |
-| `jdeps` | Analyze class and module dependencies. |
-| `jmod` | Create and inspect rich linking modules. |
-| `jlink` | Assemble a runtime image. |
-| `jpackage` | Create platform application images/installers. |
-| `jarsigner` | Sign and verify JAR entries. |
-
-## Boundary and Failure Cases
-
-### Resource Omitted
-
-Compilation and JAR creation succeed, but `ReleaseMetadata.load()` fails because the packaging command included classes only.
-
-### Wrong `-C` Root
-
-The archive contains `mods/deploy.app/deploy/app/Main.class` instead of `deploy/app/Main.class`. The launcher cannot find the binary name.
-
-### Missing Main Class
-
-`java -jar` reports no main manifest attribute, or module launch without `/Main` fails because no module main class was recorded.
-
-### Main Class Has Wrong Signature
-
-The class exists but lacks `public static void main(String[])`. Launch fails after artifact discovery.
-
-### Class Path Used for Modules
-
-Explicit module JARs placed only on the class path lose named-module resolution for that launch. Descriptor boundaries are not applied as intended.
-
-### Module Path Used for Legacy JAR
-
-The JAR becomes automatic. Its package exposure and readability differ from class-path behavior.
-
-### Filename-Derived Name Changes
-
-Renaming a non-modular JAR changes its derived module name. A requiring descriptor no longer resolves.
-
-### Duplicate Module Names
-
-Two observable artifacts claim one module name. Resolution or tooling rejects ambiguity rather than selecting the newest version.
-
-### Split Package
-
-Two resolved named modules contain the same package. The configuration is invalid even when class-path ordering previously hid the collision.
-
-### Missing Transitive Modifier
-
-An exported shipping API exposes `OrderSnapshot`, but downstream consumers do not read `order.api`. They cannot compile against that signature without another readability edge.
-
-### Static Analysis Misses Reflection
-
-`jdeps` does not see a class name assembled from configuration and loaded reflectively. The linked image omits a needed module unless roots or service binding include it.
-
-### Automatic Module Passed to jlink
-
-Linking fails because automatic modules are not accepted as stable image modules. Migrate the dependency to an explicit descriptor.
-
-### Existing Image Directory
-
-`jlink` refuses to overwrite its output. Remove the previous generated image intentionally and relink.
-
-### Full-JDK Assumption
-
-Code dynamically reaches an unlinked JDK module. It worked on a development JDK but fails in the reduced image.
-
-### Development Tool Assumption
-
-An application invokes `javac`, but the runtime image does not contain `jdk.compiler` or the compiler launcher.
-
-### Cross-Platform Assumption
-
-An image built for one operating system or architecture is copied to another and cannot run.
-
-### Stale Updated JAR
-
-`jar --update` leaves a removed class in the artifact. Clean reconstruction would have omitted it.
-
-### Secret Packaged as Resource
-
-A credential is included in the JAR and is trivially extracted. Compression is not secrecy.
-
-### Unreviewed Generated Descriptor
-
-`jdeps --generate-module-info` suggests a descriptor that lacks intended exports, reflection openings, or service directives. Treat suggestions as analysis, not design authority.
-
-## Exam-Level Combinations
-
-### Executable Is Not Necessarily Modular
-
-`Main-Class` makes `java -jar` possible. It does not create `module-info.class`. A JAR can be executable, modular, both, or neither.
-
-### Automatic Is Not Explicit
-
-A non-modular JAR gains a name only when placed on the module path. It still lacks an explicit descriptor and cannot be linked by `jlink`.
-
-### Module Version Is Not Selection
-
-Recording `@41.0` aids inspection. JPMS does not scan duplicate versions and choose the largest semantic version.
-
-### Transitive Readability Is Not Repackaging
-
-`requires transitive order.api` lets downstream readers access exported order API. It does not copy order classes into `shipping.rules.jar`.
-
-### jdeps Is Not Resolution
-
-`jdeps` statically analyzes class files. The launcher and `jlink` resolve descriptors and roots. Reduced dependency output can omit modules reached from another printed root.
-
-### jlink Is Not Compilation
-
-`jlink` consumes compiled explicit modules. It does not compile source, invent descriptors, or accept an arbitrary class-path application as a root.
-
-### Image Java Is Not a Full JDK
-
-The linked image can run the application while lacking `javac`, `jar`, and unrelated JDK modules.
-
-### Manifest Class-Path Is Not Module Path
-
-The manifest `Class-Path` supports executable-JAR class-path dependencies. It does not declare JPMS `requires` edges.
-
-### Observable Is Not Resolved
-
-An automatic JAR may sit beside modular artifacts on the module path but remain outside the graph because no root or dependency reaches it.
-
-### Static Requires and Linking
-
-`requires static` makes a dependency optional at runtime. If code reaches behavior needing that module, deployment must still make it observable and resolved appropriately.
-
-## Practical Design Tradeoffs
-
-### Thin JARs or One Bundled Artifact
-
-Separate modular JARs preserve ownership and descriptors. Bundled class-path artifacts simplify copying but can merge packages, resources, signatures, and service files incorrectly. Use tooling designed for the chosen model.
-
-### JAR Distribution or Runtime Image
-
-JARs are compact and broadly portable but require a compatible runtime. Images pin the runtime and module graph but are larger and platform-specific.
-
-### Automatic Modules or Delayed Modularization
-
-Automatic modules permit top-down progress but expose every package. Keeping an application unnamed permits bottom-up progress but postpones an explicit application boundary.
-
-### Resource Conventions or Generated Configuration
-
-Plain resources are easy to inspect and override in a build. Generated configuration can validate earlier but introduces another generation stage. In both cases, test packaged lookup.
-
-### Minimal Image or Operational Tools
-
-Aggressive reduction saves space. Diagnostics, locale data, management modules, cryptographic providers, or service implementations may be operational requirements. Measure and test production workflows, not only startup.
-
-### Build-Time Linking or Install-Time Runtime
-
-Linking during release yields a tested runtime artifact. Depending on a machine-installed Java reduces artifact size but increases environmental variance.
-
-### Native Installer or Portable Archive
-
-Installers integrate menus, file associations, upgrades, and uninstall behavior. Archives are simpler and easier to inspect. Target-user operations should decide.
-
-### Update In Place or Rebuild Cleanly
-
-Updating can be fast for local experiments. Clean rebuilds avoid stale entries and support reproducibility, signing, and reliable provenance.
+| `javac ... -d out/main --module-source-path src -m deploy.app` | Compiles `deploy.app` and, because it requires them, `shipping.rules` and `order.api`. Three folders appear under `out/main`, one per module, each with a `module-info.class`. |
+| `mkdir mlib` | The folder for the JARs. `jar` does not create it. |
+| `jar --create --file mlib/order.api.jar --module-version 41.0 -C out/main/order.api .` | One module into one JAR. The version goes into the descriptor inside the JAR. |
+| the same for `shipping.rules` | |
+| `jar ... --main-class deploy.app.Main -C out/main/deploy.app . -C resources/deploy.app .` | Two `-C` parts: the classes, and a properties file from another folder, which lands in the package `deploy/app` next to the class that reads it. The main class is recorded in the descriptor. |
+| `java --module-path mlib --module deploy.app` | The folder `mlib` stands for its three modular JARs. The module name is enough, since the main class is recorded. |
+
+And the output:
+
+| Line | Why |
+| --- | --- |
+| `release=41.0 channel=training module=deploy.app` | Version and channel are read from `release.properties`, which the class finds as a resource in its own package inside the JAR. The class is in the named module `deploy.app`. |
+| `orders=2 subtotal=14500 shipping=1700 total=16200` | `deploy.app` uses `ShippingPlanner` from `shipping.rules` and `OrderSnapshot` from `order.api`. It requires only the first; the second comes through `requires transitive`. |
+| `O-4101 ...`, `O-4102 ...` | One line for each order. |
+
+Later sections reuse the result: `jdeps` reads `mlib`, and `jlink` links from it.
 
 ## Quiz
 
-1. Which artifact is explicitly modular?
+Every question but the fifth has a folder in [`quiz/`](quiz). Its `Case.txt` lists the commands and states what the last one does. In the commands, `tools/text/Words.java` is a class `tools.text.Words` without a module that counts the words of a text.
 
-   - [ ] A. Any archive with `Main-Class`
-   - [ ] B. A JAR containing `module-info.class`
-   - [ ] C. Every ZIP file on the class path
-   - [ ] D. Every runtime image launcher
+1. A JAR without a module descriptor is named `order-utils-3.2.1.jar` and is on the module path. Its manifest has no `Automatic-Module-Name`. Which line completes the descriptor, and what does the program print? (Objective: Packaging and Deploying Java Code)
 
-<details>
-<summary>Show answer</summary>
+```java
+module report.app {
+    // here
+}
+```
 
-B. The compiled descriptor makes a JAR an explicit module.
+`src/report.app/report/app/Main.java`:
 
-[Read more](#jar-anatomy)
+```java
+package report.app;
 
-</details>
+import tools.text.Words;
 
-<br>
+public class Main {
+    public static void main(String[] args) {
+        Module library = Words.class.getModule();
+        System.out.println(library.getName() + " " + library.getDescriptor().isAutomatic() + " "
+                + library.isExported("tools.text") + " " + Main.class.getModule().getDescriptor().isAutomatic());
+    }
+}
+```
 
-2. What does `jar -C mods/deploy.app .` accomplish?
+- [ ] A. `requires order.utils;` and `order.utils true true false`
+- [ ] B. `requires order.utils;` and `order.utils true false false`
+- [ ] C. `requires order-utils;` and `order-utils true true false`
+- [ ] D. `requires order.utils.3.2.1;` and `order.utils.3.2.1 true true false`
+- [ ] E. `requires tools.text;` and `tools.text true true false`
 
-   - [ ] A. It compiles source in that directory.
-   - [ ] B. It changes the input root before adding entries.
-   - [ ] C. It creates a module readability edge.
-   - [ ] D. It compresses only C source files.
+<details><summary>Show answer</summary>
 
-<details>
-<summary>Show answer</summary>
-
-B. Entries are added relative to the selected directory, preserving correct package paths.
-
-[Read more](#jar-anatomy)
-
-</details>
-
-<br>
-
-3. Choose two. Which statements about `legacy-report.jar` are correct?
-
-   - [ ] A. `java -jar` uses its `Main-Class`.
-   - [ ] B. On the module path it uses its `Automatic-Module-Name`.
-   - [ ] C. It contains an explicit module descriptor.
-   - [ ] D. `jlink` treats it as an explicit linkable module.
-
-<details>
-<summary>Show answer</summary>
-
-A and B. Its manifest supports executable and automatic-module use, but it has no explicit descriptor.
+A. The version is cut off at the first hyphen followed by a digit, and the remaining hyphen becomes a dot: `order.utils`. The module is automatic and exports all its packages. `report.app` has a descriptor and is not automatic. B denies the export. C keeps the hyphen, which is not even legal in a module name. D keeps the version. E takes the package name for the module name.
 
 [Read more](#automatic-modules)
-
 </details>
 
 <br>
 
-4. Why can `deploy.app` compile references to `OrderSnapshot` without `requires order.api`?
+2. The program is started with `java -cp report.jar tools.report.Main`. What does it print? (Objective: Packaging and Deploying Java Code)
 
-   - [ ] A. Every module reads every application module.
-   - [ ] B. `shipping.rules` uses `requires transitive order.api`.
-   - [ ] C. JAR packaging copies order classes into the application.
-   - [ ] D. `java.logging` exports order types.
+`tools/report/Main.java`:
 
-<details>
-<summary>Show answer</summary>
+```java
+package tools.report;
 
-B. Transitive requires propagates readability to modules that require `shipping.rules`.
+public class Main {
+    public static void main(String[] args) {
+        Module module = Main.class.getModule();
+        System.out.println(module.isNamed() + " " + module.getName() + " " + (module.getDescriptor() == null) + " "
+                + module.canRead(String.class.getModule()) + " " + module.isExported("tools.report"));
+    }
+}
+```
 
-[Read more](#module-metadata-in-jars)
+- [ ] A. `false null true true true`
+- [ ] B. `false null true false true`
+- [ ] C. `true report false true false`
+- [ ] D. `false unnamed true true true`
+- [ ] E. `false null true true false`
 
+<details><summary>Show answer</summary>
+
+A. Code on the class path is in the unnamed module: not named, the name is `null`, and there is no descriptor. It reads every module, `java.base` among them, and exports all its packages. B denies that it reads `java.base`. C treats the JAR as an automatic module, which it would be on the module path. D invents a name. E denies the export.
+
+[Read more](#the-unnamed-module)
 </details>
 
 <br>
 
-5. Which tool reports static class and module dependencies?
+3. `extra.Upper` is packed into `lib/extra.jar`. `tools.text.Words`, which calls `Upper`, is packed into `auto/text-tools.jar`. Neither JAR has a descriptor. `report.app` is a named module. What is the result of the last command? (Objective: Packaging and Deploying Java Code)
 
-   - [ ] A. `jdeps`
-   - [ ] B. `jlink`
-   - [ ] C. `jpackage`
-   - [ ] D. `keytool`
+`text/tools/text/Words.java`:
 
-<details>
-<summary>Show answer</summary>
+```java
+package tools.text;
 
-A. `jdeps` analyzes compiled dependencies; it does not build the runtime image.
+import extra.Upper;
 
-[Read more](#dependency-analysis-with-jdeps)
+public class Words {
+    private Words() {
+    }
 
+    public static String first(String text) {
+        return Upper.of(text.strip().split(" ")[0]);
+    }
+}
+```
+
+`src/report.app/module-info.java`:
+
+```java
+module report.app {
+    requires text.tools;
+}
+```
+
+`src/report.app/report/app/Main.java`:
+
+```java
+package report.app;
+
+import tools.text.Words;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Words.first("ship it today") + " " + Words.class.getModule().getName());
+    }
+}
+```
+
+```text
+$ javac --module-path auto -d out/app --module-source-path src -m report.app
+$ java --class-path lib/extra.jar --module-path auto:out/app --module report.app/report.app.Main
+```
+
+- [ ] A. `SHIP text.tools`
+- [ ] B. `SHIP null`
+- [ ] C. A `NoClassDefFoundError` for `extra/Upper`
+- [ ] D. The `javac` command fails: `text.tools` uses a class that is not on the module path.
+- [ ] E. The `java` command fails: `--class-path` and `--module-path` cannot be combined.
+
+<details><summary>Show answer</summary>
+
+A. `text-tools.jar` on the module path is the automatic module `text.tools`. An automatic module reads the unnamed module, so `Words` finds `Upper` on the class path. B puts `Words` into the unnamed module. C would be right if `Words` were in a named module. D is wrong: the compiler checks `report.app`, which names only `Words`. E is wrong: the two paths are used together all through a migration.
+
+[Read more](#automatic-modules)
 </details>
 
 <br>
 
-6. Why might `--print-module-deps` omit `order.api` from its text while a correct image still includes it?
+4. The compiled classes are in the folder `out`, in the packages `tools.text` and `tools.report`. After which command does `java -jar report.jar` print `words: 3`? (Objective: Packaging and Deploying Java Code)
 
-   - [ ] A. The command prints reduced roots, and resolution follows dependencies from those roots.
-   - [ ] B. `order.api` is copied into `java.base`.
-   - [ ] C. Module versions hide dependency names.
-   - [ ] D. `jlink` ignores descriptors.
+`tools/report/Main.java`:
 
-<details>
-<summary>Show answer</summary>
+```java
+package tools.report;
 
-A. Reduced output is sufficient to reproduce the closure; it is not a flat inventory of every resolved module.
+import tools.text.Words;
 
-[Read more](#dependency-analysis-with-jdeps)
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("words: " + Words.count("ship it today"));
+    }
+}
+```
 
+- [ ] A. `jar --create --file report.jar --main-class tools.report.Main -C out .`
+- [ ] B. `jar --create --file report.jar --main-class tools.report.Main out`
+- [ ] C. `jar --create --file report.jar -C out .`
+- [ ] D. `jar --create --file report.jar --module tools.report.Main -C out .`
+- [ ] E. `jar --create --main-class tools.report.Main -C out . report.jar`
+
+<details><summary>Show answer</summary>
+
+A. `-C out .` packs the content of `out`, so that the entries are package paths, and `--main-class` writes the manifest entry that `-jar` needs. B packs the folder itself: the entries start with `out/`, and the class is not found. C records no main class. D uses an option that `jar` does not have. E names no archive with `--file`.
+
+[Read more](#jar-files)
 </details>
 
 <br>
 
-7. Which statement about JMOD files is correct?
+5. An application consists of `app.jar`, which uses `lib.jar`, which uses `base.jar`. All three are on the class path. You own `app.jar` only; the other two come from other companies and have no descriptors. Which first step of a migration works? This question has no folder. (Objective: Packaging and Deploying Java Code)
 
-   - [ ] A. `java -jar library.jmod` is the standard launch form.
-   - [ ] B. They can contain classes and native sections for linking.
-   - [ ] C. They are source files consumed by `javac`.
-   - [ ] D. They are platform-neutral executable JARs.
+- [ ] A. Add a descriptor to `app.jar` with `requires lib;`, and put all three JARs on the module path.
+- [ ] B. Add a descriptor to `app.jar` with `requires lib;`, put `app.jar` on the module path and leave the other two on the class path.
+- [ ] C. Add a descriptor to `app.jar` without any `requires`, and leave the other two on the class path.
+- [ ] D. Put `lib.jar` and `base.jar` on the module path and leave `app.jar`, unchanged, on the class path; this is the top-down order.
+- [ ] E. Wait: a module cannot be written before all the JARs it uses are named modules.
 
-<details>
-<summary>Show answer</summary>
+<details><summary>Show answer</summary>
 
-B. JMODs are rich linking inputs and are not accepted by the Java launcher.
+A. That is top-down migration: the application becomes a named module, and the libraries on the module path become automatic modules that it can require by the names derived from their files. B fails: `lib` on the class path is in the unnamed module, and a `requires` cannot find it. C fails for the same reason; a named module cannot use the class path at all. D changes nothing that helps, and top-down starts with the application. E is what automatic modules were made to avoid.
 
-[Read more](#jmod-files)
-
+[Read more](#migration-to-modules)
 </details>
 
 <br>
 
-8. Choose two. Which properties describe a `jlink` runtime image?
+6. What does the last command print? (Objective: Packaging and Deploying Java Code)
 
-   - [ ] A. It contains the resolved modules selected from roots.
-   - [ ] B. It is platform-specific.
-   - [ ] C. It always includes every JDK development tool.
-   - [ ] D. It can directly link arbitrary source files.
+`src/report.app/module-info.java`:
 
-<details>
-<summary>Show answer</summary>
+```java
+module report.app {
+    requires java.logging;
+}
+```
 
-A and B. Linking assembles a selected compiled graph for a target platform.
+`src/report.app/report/app/Main.java`:
+
+```java
+package report.app;
+
+import java.util.logging.Logger;
+
+public class Main {
+    public static void main(String[] args) {
+        Logger logger = Logger.getLogger("report");
+        System.out.println(ModuleLayer.boot().modules().stream().map(Module::getName).sorted().toList() + " "
+                + logger.getName());
+    }
+}
+```
+
+```text
+$ jar --create --file mlib/report.app.jar --main-class report.app.Main -C out/report.app .
+$ jlink --module-path mlib --add-modules report.app --output image
+$ image/bin/java --module report.app
+```
+
+- [ ] A. `[java.base, java.logging, report.app] report`
+- [ ] B. `[report.app] report`
+- [ ] C. `[java.logging, report.app] report`
+- [ ] D. A list of all the modules of the JDK, then `report`
+- [ ] E. Nothing: the last command fails, because it has no `--module-path`.
+
+<details><summary>Show answer</summary>
+
+A. The image holds the root module and everything it requires: `java.logging`, and `java.base`, which every module requires. B forgets both. C forgets the implicit one. D is what the full JDK would have; the point of `jlink` is to leave the rest out. E is wrong: the application module is part of the image, and its main class is recorded in the JAR.
 
 [Read more](#runtime-images-with-jlink)
-
 </details>
 
 <br>
 
-9. A properties file works from source tooling but is missing from the JAR. What is the root cause?
+7. The class is packed into `report.jar`. What does `jdeps --print-module-deps report.jar` print? (Objective: Packaging and Deploying Java Code)
 
-   - [ ] A. `javac` does not automatically package arbitrary resources.
-   - [ ] B. Properties require `java.sql`.
-   - [ ] C. JPMS deletes every non-class entry.
-   - [ ] D. Records cannot read resources.
+`tools/report/Main.java`:
 
-<details>
-<summary>Show answer</summary>
+```java
+package tools.report;
 
-A. Resource inclusion is a packaging responsibility and must be verified from the artifact.
+import java.net.http.HttpClient;
+import java.util.List;
+import java.util.logging.Logger;
 
-[Read more](#resources-and-reproducibility)
+public class Main {
+    public static void main(String[] args) {
+        Logger logger = Logger.getLogger("report");
+        HttpClient client = HttpClient.newHttpClient();
+        System.out.println(List.of(logger.getName(), client.version()));
+    }
+}
+```
 
-</details>
+- [ ] A. `java.base,java.logging,java.net.http`
+- [ ] B. `java.logging,java.net.http`
+- [ ] C. `java.util,java.util.logging,java.net.http`
+- [ ] D. `report.jar -> java.base`, `report.jar -> java.logging`, `report.jar -> java.net.http`, on three lines
+- [ ] E. `java.base`
 
-<br>
+<details><summary>Show answer</summary>
 
-10. What is the safest interpretation of `jdeps --generate-module-info` output?
-
-   - [ ] A. A complete architectural design that needs no review
-   - [ ] B. A starting suggestion based on static analysis
-   - [ ] C. A signed production descriptor
-   - [ ] D. A runtime image
-
-<details>
-<summary>Show answer</summary>
-
-B. Static analysis cannot infer all exports, reflection, services, and design intent.
+A. The option prints module names in one line, separated by commas, ready for `jlink --add-modules`. `Logger` is in `java.logging`, `HttpClient` in `java.net.http`, `List` in `java.base`. B leaves out `java.base`, which the tool lists. C gives package names. D is the form of `-summary`. E sees only the `java.util` import.
 
 [Read more](#dependency-analysis-with-jdeps)
-
 </details>
 
-## Debugging
+<br>
 
-Debug from earlier artifacts toward later ones. Do not relink repeatedly when the JAR is already wrong.
+8. `Words` is packed into `lib/text-tools.jar`, a JAR without a descriptor. What is the result of the last command? (Objective: Packaging and Deploying Java Code)
 
-1. **Compilation:** Confirm package paths, source roots, release level, descriptors, readability, and exports.
-2. **Exploded output:** Check that each module directory contains `module-info.class` and expected class paths.
-3. **Resource staging:** Verify every non-code file at the exact package-relative path used by lookup.
-4. **JAR entries:** Run `jar --list`; look for wrong directory prefixes, stale classes, missing resources, and duplicate metadata.
-5. **Manifest:** Inspect `META-INF/MANIFEST.MF`; verify final formatting, entry point, class path, and automatic module name.
-6. **Module descriptor:** Run `jar --describe-module`; distinguish explicit from automatic output and inspect main class/version.
-7. **Launch mode:** State whether the command uses class path, executable-JAR semantics, module path, or an image launcher.
-8. **Dependencies:** Use `jdeps --list-deps`, `--print-module-deps`, and `--jdk-internals`; remember static-analysis limits.
-9. **Resolution:** Use `java --show-module-resolution` before blaming business code.
-10. **JMOD:** Use `jmod describe` and `jmod list`; do not try to launch it.
-11. **Image:** Use the image's own `java --list-modules`, then run its generated launcher and exercise resource-dependent paths.
-12. **Platform:** Confirm operating system, architecture, filesystem permissions, and native packaging prerequisites.
+`src/report.app/module-info.java`:
 
-Useful controlled failures:
+```java
+module report.app {
+}
+```
 
-- Omit `-C resources/deploy.app .`; the JAR builds but application resource loading fails.
-- Remove `--main-class`; `-m deploy.app/deploy.app.Main` works, but `-m deploy.app` lacks its recorded entry point.
-- Put only `mlib/deploy.app.jar` on the module path; resolution reports the missing `shipping.rules` module.
-- Rename a JAR whose automatic name comes only from its filename; inspect the changed derived name.
-- Try to link `legacy.report`; `jlink` rejects the automatic module.
-- Run the full-JDK and image launchers and compare boot-layer module counts.
+`src/report.app/report/app/Main.java`:
 
-Treat each failure as evidence about one stage. Preserve the first relevant diagnostic before changing commands.
+```java
+package report.app;
+
+import tools.text.Words;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("words: " + Words.count("ship it today"));
+    }
+}
+```
+
+```text
+$ javac --class-path lib/text-tools.jar -d out/app --module-source-path src -m report.app
+```
+
+- [ ] A. It compiles.
+- [ ] B. It compiles, with a warning about an automatic module.
+- [ ] C. It fails: package `tools.text` does not exist.
+- [ ] D. It fails: module not found: `text.tools`.
+- [ ] E. It fails: `--class-path` is not allowed together with `--module-source-path`.
+
+<details><summary>Show answer</summary>
+
+C. `Main` is in the named module `report.app`. The JAR is on the class path, so `Words` is in the unnamed module, and a named module cannot read that. For the compiler the package is simply not there. A and B treat the class path as if it were visible. D would need a `requires text.tools;`, which the descriptor does not have. E invents a restriction.
+
+[Read more](#the-unnamed-module)
+</details>
+
+<br>
+
+9. `stock.core` is packed into `lib/stock.core.jar`. What is the result? (Objective: Packaging and Deploying Java Code)
+
+`src/stock.core/module-info.java`:
+
+```java
+module stock.core {
+    exports stock.api;
+}
+```
+
+`audit/Peek.java`:
+
+```java
+package audit;
+
+import stock.api.Stock;
+import stock.internal.Counter;
+
+public class Peek {
+    public static void main(String[] args) {
+        System.out.println(Counter.count("KB-21") + " " + Stock.class.getModule().isNamed() + " "
+                + (Stock.class.getModule() == Peek.class.getModule()));
+    }
+}
+```
+
+```text
+$ javac --class-path lib/stock.core.jar -d out/audit audit/Peek.java
+$ java --class-path out/audit:lib/stock.core.jar audit.Peek
+```
+
+- [ ] A. `35 false true`
+- [ ] B. `35 true false`
+- [ ] C. The `javac` command fails: package `stock.internal` is not visible.
+- [ ] D. The `java` command throws `IllegalAccessError`.
+- [ ] E. The `javac` command fails: a modular JAR cannot be on the class path.
+
+<details><summary>Show answer</summary>
+
+A. On the class path the descriptor is ignored. `Stock`, `Counter` and `Peek` are all in the unnamed module, where every public class can be used: the hidden package is reached, the module is not named, and it is the same module as that of `Peek`. B takes the JAR for a named module. C and D apply the module's rules, which hold only on the module path. E invents a restriction.
+
+[Read more](#the-unnamed-module)
+</details>
+
+<br>
+
+10. `auto/text-tools-2.1.jar` has no descriptor. `report.app` requires `text.tools`, compiles, and is packed into `auto/report.app.jar` with a main class. What is the result of the last command? (Objective: Packaging and Deploying Java Code)
+
+```text
+$ jlink --module-path auto --add-modules report.app --output image
+```
+
+- [ ] A. An image with the modules `java.base`, `report.app` and `text.tools`
+- [ ] B. An image with `java.base` and `report.app`; `text.tools` must be put on the class path when the image is run
+- [ ] C. It fails: automatic module cannot be used with jlink.
+- [ ] D. It fails: module not found: `text.tools`.
+- [ ] E. An image with all the modules of the JDK, because an automatic module reads them all
+
+<details><summary>Show answer</summary>
+
+C. `jlink` links named modules only. An automatic module has no descriptor from which the tool could tell what it needs. A is what happens once the library has a descriptor. B invents a mixed form. D is wrong: the module is found, and that is the trouble. E turns the reading rule into a linking rule.
+
+[Read more](#runtime-images-with-jlink)
+</details>
 
 ## Practice Lab
 
-Create a release candidate without changing the business output.
+Ship a small program twice: first with a library that is not a module, then as a runtime image. Work in a folder of your own.
 
-1. Add a fourth explicit module, `promotion.rules`, required by `deploy.app`. Package it separately and prove `jdeps` and the image include it.
-2. Add `promotion.properties` as a module resource. First omit it intentionally, record the packaged-runtime failure, then repair the `jar` command.
-3. Record module version `41.1` and implementation version `41.1`. Inspect where each appears and explain why neither selects the newest duplicate automatically.
-4. Create a second legacy JAR without `Automatic-Module-Name`. Inspect its derived name, rename the file, and inspect again.
-5. Run `jdeps --generate-module-info` on that legacy JAR. Review the suggestion, then write an intentional descriptor with only required exports.
-6. Prove the automatic JAR launches on the module path but cannot become a `jlink` root. Replace it with the explicit modular version and link successfully.
-7. Build two images: a diagnostic image and a compressed release image. Compare module inventories and sizes without assuming the same byte counts on every platform.
-8. Use the release image's `java`, not the system JDK, for all final verification.
-9. If native packaging prerequisites are available on the current platform, create a `jpackage --type app-image` from the verified runtime and test it before considering an installer.
-10. Produce a release inventory listing every source input, class directory, JAR entry point, module descriptor, resource, dependency report, image module, and verification command.
+1. Write a library class `geo.distance.Distance` with `static int km(int x1, int y1, int x2, int y2)`: the straight distance between two points on a flat map, rounded to whole kilometres. Put its source in a folder `geo`, outside any module. `Math.hypot` helps.
+2. Compile it and pack it into `auto/geo-distance-1.0.jar`, without a descriptor.
+3. Write a module `route.app` under `src`, with a class `Main`. Decide what its descriptor requires. Write the name down before you compile.
+4. `Main` holds the stops (0, 0), (30, 40), (30, 100) and back to (0, 0). It prints one line for each leg, such as `leg 1: 50 km`, and the sum as `route: ... km`.
+5. On a last line, `Main` prints the name of the library's module, `automatic=` and whether it is automatic, and `modules=` with the sorted names of the modules in `ModuleLayer.boot()` whose names do not start with `j`.
+6. Compile the module with the library on the module path and run it. This is stage 1.
+7. Try `jlink --module-path auto:out/app --add-modules route.app --output image`, and read the message.
+8. Stage 2: make the library a named module. Move its source under `src/geo.distance` and write its descriptor. Does `route.app` have to change?
+9. Compile, and pack both modules into `mlib`, with version 1.0, and with a main class for the application.
+10. Run `jdeps --module-path mlib --print-module-deps --module route.app`. Then link an image and start the program with the image's own `java`. Which line of the output differs from stage 1?
 
-Finish with a transformation diagram:
+Try it before you open the model solutions in [`solution/Stage1Automatic`](solution/Stage1Automatic) and [`solution/Stage2Image`](solution/Stage2Image). Each has its commands and the expected output in `Case.txt`.
 
-```text
-source + resources
-       |
-       v javac
-exploded modules
-       |
-       v jar
-versioned modular JARs -----> jdeps reports
-       |
-       +--------------------> jmod inspection artifact
-       |
-       v jlink
-platform runtime image
-       |
-       v optional jpackage
-application image or native installer
-```
+## What Next
 
-For each arrow, state what is transformed, what metadata is added, and how the resulting artifact is executed or inspected.
+[Unit 41](../41-annotations-and-logging/unit-41.md) leaves packaging: annotations, and the logging API of the JDK.

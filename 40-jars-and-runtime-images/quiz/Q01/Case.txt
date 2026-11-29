@@ -1,0 +1,7 @@
+// expect: output
+// $ javac -d out/text text/tools/text/Words.java
+// $ mkdir auto
+// $ jar --create --file auto/order-utils-3.2.1.jar -C out/text .
+// $ javac --module-path auto -d out/app --module-source-path src -m report.app
+// $ java --module-path auto:out/app --module report.app/report.app.Main
+// > order.utils true true false
