@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -72,6 +73,7 @@ public class Verify {
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*?)\\s*#*\\s*$");
 
     private static final String CASE_FILE = "Case.txt";
+    private static final String EXAM_PREFIX = "exam-";
     private static final String ALONE_MARKER = ".verify-alone";
     private static final int JOBS = Math.max(1,
             Integer.getInteger("verify.jobs", Runtime.getRuntime().availableProcessors() / 2));
@@ -174,7 +176,9 @@ public class Verify {
             String label = name + (blocks.size() > 1 ? " (block " + number + ")" : "");
             checks.add(new Check(label, false, () -> runAndCompare(unit, block)));
         }
-        String reason = blocks.isEmpty() ? "no javac/java command block followed by an expected output" : null;
+        // A unit of mock exams has no commands in its lesson; its questions are what is checked.
+        String reason = blocks.isEmpty() && examFolders(unit).isEmpty()
+                ? "no javac/java command block followed by an expected output" : null;
         return new UnitChecks(name, reason, checks, new ArrayList<>());
     }
 
@@ -233,7 +237,9 @@ public class Verify {
      */
     private static List<Check> statedFiles(Path unit) throws IOException {
         List<Check> checks = new ArrayList<>();
-        for (String folder : List.of("traps", "quiz", "solution")) {
+        List<String> folders = new ArrayList<>(List.of("traps", "quiz", "solution"));
+        folders.addAll(examFolders(unit));
+        for (String folder : folders) {
             Path directory = unit.resolve(folder);
             if (!Files.isDirectory(directory)) {
                 continue;
@@ -248,8 +254,87 @@ public class Verify {
                 checks.add(new Check(label, true,
                         () -> Files.isDirectory(file) ? statedCaseProblem(file) : statedProblem(file)));
             }
+            if (folder.startsWith(EXAM_PREFIX)) {
+                checks.add(new Check(unit.getFileName() + "/" + folder + " (keys and blueprint)", false,
+                        () -> examProblem(unit, folder, files)));
+            }
         }
         return checks;
+    }
+
+    /** The folders of a unit that hold the questions of a mock exam: exam-1, exam-2 and so on. */
+    private static List<String> examFolders(Path unit) throws IOException {
+        try (Stream<Path> children = Files.list(unit)) {
+            return children.filter(Files::isDirectory).map(child -> child.getFileName().toString())
+                    .filter(name -> name.startsWith(EXAM_PREFIX)).sorted().toList();
+        }
+    }
+
+    /**
+     * A mock exam is a folder exam-N of question files next to two pages, exam-N.md with the
+     * questions and exam-N-answers.md with the keys. Each question file states, besides what its
+     * code does, the key and the objective:
+     *
+     * <pre>
+     *     // objective: Handling Exceptions
+     *     // key: B, D
+     * </pre>
+     *
+     * This check confirms that the answers page gives the same key for every question, and that the
+     * exam has as many questions for each objective as the table under the heading "Blueprint" in
+     * the unit's lesson says.
+     */
+    private static String examProblem(Path unit, String folder, List<Path> questions) throws IOException {
+        List<String> problems = new ArrayList<>();
+        Path answersFile = unit.resolve(folder + "-answers.md");
+        if (!Files.exists(answersFile)) {
+            return "no " + answersFile.getFileName();
+        }
+        Map<Integer, String> answers = new TreeMap<>();
+        Matcher answer = Pattern.compile("(?m)^## Question (\\d+)\\s+\\*\\*Answer:\\*\\* *([A-F, ]+)$")
+                .matcher(read(answersFile));
+        while (answer.find()) {
+            answers.put(Integer.parseInt(answer.group(1)), answer.group(2).strip());
+        }
+        Map<String, Integer> tally = new TreeMap<>();
+        for (Path question : questions) {
+            String name = question.getFileName().toString();
+            Path source = Files.isDirectory(question) ? question.resolve(CASE_FILE) : question;
+            List<String> lines = read(source).lines().toList();
+            String key = stated(lines, "// key:").stream().findFirst().orElse(null);
+            String objective = stated(lines, "// objective:").stream().findFirst().orElse(null);
+            Matcher number = Pattern.compile("Q(\\d+)").matcher(name);
+            if (key == null || objective == null || !number.lookingAt()) {
+                problems.add(name + ": needs a name like Q07, a '// key:' and an '// objective:' line");
+                continue;
+            }
+            tally.merge(objective, 1, Integer::sum);
+            String keyed = answers.remove(Integer.parseInt(number.group(1)));
+            if (!key.equals(keyed)) {
+                problems.add(name + ": the file says " + key + ", the answers page says " + keyed);
+            }
+        }
+        answers.keySet().forEach(left -> problems.add("question " + left + " of the answers page has no file"));
+
+        Path lesson = unit.resolve("unit-" + unit.getFileName().toString().substring(0, 2) + ".md");
+        String text = read(lesson);
+        int start = text.indexOf("\n## Blueprint");
+        Map<String, Integer> blueprint = new TreeMap<>();
+        if (start >= 0) {
+            int end = text.indexOf("\n## ", start + 1);
+            Matcher row = Pattern.compile("(?m)^\\| *([^|]+?) *\\| *(\\d+) *\\|")
+                    .matcher(text.substring(start, end < 0 ? text.length() : end));
+            while (row.find()) {
+                blueprint.put(row.group(1), Integer.parseInt(row.group(2)));
+            }
+        }
+        if (blueprint.isEmpty()) {
+            problems.add("the lesson has no table of objectives and numbers under a heading 'Blueprint'");
+        } else if (!blueprint.equals(tally)) {
+            problems.add("questions per objective differ from the blueprint:\n      blueprint " + blueprint
+                    + "\n      exam      " + tally);
+        }
+        return problems.isEmpty() ? null : String.join("\n", problems);
     }
 
     private static List<String> stated(List<String> lines, String prefix) {
