@@ -1,107 +1,66 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [40 JARs, Dependency Analysis, and Runtime Images](../40-jars-and-runtime-images/unit-40.md) | Next: [42 Exam Simulation](../42-exam-simulation/unit-42.md)
 
 # Annotations and Java Logging
 
+| | |
+| --- | --- |
+| Exam objective | Oracle's topic list ends with two things that candidates are expected to know besides the numbered objectives: to use the annotations `@Override`, `@FunctionalInterface`, `@Deprecated`, `@SuppressWarnings` and `@SafeVarargs`, and to understand the basics of the Java Logging API. Writing annotation processors is not an exam topic; one section at the end describes it. |
+| Prerequisites | [Unit 13](../13-inheritance-and-polymorphism/unit-13.md) (overriding), [Unit 25](../25-deques-and-wildcard-generics/unit-25.md) (generics, raw types, unchecked warnings) and [Unit 26](../26-functional-interfaces-and-lambdas/unit-26.md) (functional interfaces, `Supplier`). |
+| Study time | About 5 hours: 2 hours of reading, 1.5 hours for the quiz, 1.5 hours for the lab. |
+
 ## Goal
 
-Declare custom annotation metadata, process it during compilation with JSR 269, process it again at runtime with reflection, generate Java source, issue compiler diagnostics, invoke discovered behavior, and configure Java Util Logging so levels, parameters, formatting, handlers, and failures remain observable and controlled.
+After this unit you can say for each of the five standard annotations what it makes the compiler do, where it may be written, and which compile error it leads to when misused. You can read any use of an annotation, with its elements, defaults and shorthand forms, and tell a legal use from an illegal one. For a piece of logging code you can say which records are printed: you know the seven levels in order, the two places where a level is checked, how a logger gets its level from its parent, and when a message is built and when not.
 
-## Vocabulary and Purpose
+The unit has two halves that can be studied on different days: annotations first, then logging.
 
-An **annotation** attaches structured metadata to a declaration, type use, or another permitted program element. It does not execute by itself. A compiler, tool, framework, or runtime reader gives the metadata meaning.
+## First Mental Model
 
-A **meta-annotation** annotates an annotation declaration. `@Target` controls legal locations, `@Retention` controls how long metadata survives, `@Inherited` affects class annotation lookup, and `@Repeatable` permits repeated logical annotations through a container.
+**Annotations.** An annotation is a note attached to a piece of a program: a class, a method, a field, a parameter. It starts with `@`. It is not a statement and it does nothing. It is information, and somebody else reads it and acts:
 
-A **logger** creates `LogRecord` objects under a hierarchical name. A **level** expresses importance. A **handler** publishes accepted records, a **formatter** converts records to text, and a **filter** can apply additional acceptance logic.
+- the compiler, for the five annotations of this unit: it checks more, or warns less;
+- a tool that runs during compilation, such as a code generator;
+- a framework that inspects the classes while the program runs.
 
-An **annotation processor** is a compiler plug-in that receives a language-model view of source declarations during compilation. It can validate declarations, issue diagnostics, and generate new source, class, or resource files. A **runtime annotation processor** is ordinary application code that reads runtime-retained metadata, builds a model, and performs behavior such as registration, validation, or invocation.
+So the question to ask about an annotation is never "what does it do" but "who reads it, and what does that reader do".
 
-This unit models checkout diagnostics:
+**Logging.** `System.out.println` writes a line, always, to one place. A logger separates three decisions that `println` mixes:
 
-| Type | Responsibility |
+- **How important is this message?** The code that writes it says so, with a level: `SEVERE`, `INFO`, `FINE`.
+- **Which messages are wanted today?** A setting, changed without touching the code: only warnings in production, everything while hunting an error.
+- **Where do they go?** To the console, a file, a network address. That is the work of handlers.
+
+A message that is not wanted costs almost nothing, which is why logging statements stay in the code for good.
+
+## Vocabulary
+
+| Term | Meaning |
 | --- | --- |
-| `BusinessRule` | Repeatable runtime method annotation. |
-| `BusinessRules` | Container annotation used for repetition. |
-| `StoreComponent` | Inherited runtime class annotation. |
-| `RuleSeverity` | Legal enum-valued annotation element type. |
-| `PriceRule` | Compiler-verified functional interface. |
-| `CheckoutRequest` | Validated checkout input. |
-| `CheckoutResult` | Immutable successful result. |
-| `BaseCheckoutProcessor` | Annotated base service contract. |
-| `CheckoutProcessor` | Applies rules, overrides behavior, and logs outcomes. |
-| `BusinessRuleProcessor` | Validates methods and generates a Java rule index during compilation. |
-| `GeneratedBusinessRuleIndex` | Compiler-generated source compiled into the application. |
-| `RuntimeBusinessRuleRegistry` | Builds the corresponding index from runtime reflection. |
-| `RuntimeCheckoutFramework` | Discovers and invokes the annotated checkout operation. |
-| `CollectingLogHandler` | Filters and stores accepted records. |
-| `DeterministicLogFormatter` | Formats records without timestamps. |
-| `CheckoutDiagnosticsApplication` | Configures logging and reads runtime metadata. |
+| annotation | A note of the form `@Name` or `@Name(...)` attached to a declaration. |
+| element | A named value of an annotation, as `since` in `@Deprecated(since = "9")`. |
+| marker annotation | An annotation used without elements, as `@Override`. |
+| meta-annotation | An annotation on the declaration of an annotation, as `@Target`. |
+| retention | How long an annotation is kept: in the source only, in the class file, or until run time. |
+| heap pollution | A variable of a generic type that refers to an object of another type, as a `List<String>` variable pointing at a list of integers. |
+| logger | The object that code hands its messages to; it has a name. |
+| level | The importance of a message, and the threshold of a logger or handler. |
+| log record | One message on its way: level, text, parameters, time, the exception if any. |
+| handler | The object that writes records somewhere. |
+| formatter | The object that turns a record into text for a handler. |
+| root logger | The logger with the empty name, parent of all others. |
 
-## Run This Unit Independently
+## Run This Unit
 
-Annotation processors must already be compiled before the compiler can execute them. First create clean output directories using the commands for your shell.
-
-**PowerShell:**
-
-```powershell
-Remove-Item -Recurse -Force build -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force build/processor, build/classes, build/generated | Out-Null
-```
-
-**Command Prompt:**
-
-```bat
-if exist build rmdir /s /q build
-mkdir build\processor build\classes build\generated
-```
-
-**POSIX-compatible shell such as bash/zsh:**
+Open a terminal in this folder. The main example is a checkout that logs what it does and carries annotations of its own, which are read twice: by an annotation processor while the code is compiled, and by reflection while it runs. The processor must be compiled first, since the second compilation runs it.
 
 ```sh
-rm -rf build
-mkdir -p build/processor build/classes build/generated
-```
-
-The remaining compilation and launch commands are the same in PowerShell, Command Prompt, bash, and zsh. `@application-sources.txt` is a Java compiler argument file, not shell syntax.
-
-```text
+mkdir build/processor build/classes build/generated
 javac --release 21 -Xlint:all -Werror -d build/processor BusinessRuleProcessor.java
 javac --release 21 -Xlint:all -Werror -cp build/processor -processorpath build/processor -processor BusinessRuleProcessor -s build/generated -d build/classes @application-sources.txt
 java -cp build/classes CheckoutDiagnosticsApplication
 ```
 
-Inspect the generated source using the command for your shell.
-
-**PowerShell:**
-
-```powershell
-Get-Content build/generated/GeneratedBusinessRuleIndex.java
-```
-
-**Command Prompt:**
-
-```bat
-type build\generated\GeneratedBusinessRuleIndex.java
-```
-
-**POSIX-compatible shell such as bash/zsh:**
-
-```sh
-cat build/generated/GeneratedBusinessRuleIndex.java
-```
-
-The second compilation prints NOTE diagnostics for both rules and generates this method:
-
-```java
-public static List<String> rules() {
-    return List.of(
-            "CheckoutProcessor#process:non-negative-total:INFO",
-            "CheckoutProcessor#process:audited-checkout:WARNING"
-    );
-}
-```
-
-The application output is:
+Expected output:
 
 ```text
 Failure propagated: negative checkout total
@@ -112,1561 +71,1429 @@ Result: CheckoutResult[orderId=O-1301, totalCents=3000]
 Logs: [INFO|Processing order O-1301, INFO|Completed order O-1301 total 3000, INFO|Processing order O-1302, WARNING|Checkout failed for O-1302|IllegalStateException]
 ```
 
-Compile the deliberately invalid fixture. Failure is the expected result:
+`@application-sources.txt` hands `javac` a file with the names of the source files, one in each line. In PowerShell, write `mkdir build/processor, build/classes, build/generated`. The second `javac` command also prints two notes that the processor writes. The last line of the output is the exam's part of this example; the [Worked Trace](#worked-trace) explains it. The smaller examples of the unit are single files in this folder.
 
-```text
-javac --release 21 -cp build/classes -processorpath build/processor -processor BusinessRuleProcessor -d build/invalid invalid/InvalidBusinessRule.java
-```
+## @Override
 
-The processor reports `Business-rule methods must not be private` and prevents successful compilation.
+**Rule: `@Override` on a method makes it a compile error if the method does not override or implement a method of a supertype; it changes nothing else.**
 
-Inspect emitted metadata and generated bytecode:
-
-```text
-javap -v -classpath build/classes BusinessRule StoreComponent CheckoutProcessor
-javap -public -classpath build/classes GeneratedBusinessRuleIndex
-```
-
-Remove the `build` directory after validation.
-
-**PowerShell:**
-
-```powershell
-Remove-Item -Recurse -Force build
-```
-
-**Command Prompt:**
-
-```bat
-rmdir /s /q build
-```
-
-**POSIX-compatible shell such as bash/zsh:**
-
-```sh
-rm -rf build
-```
-
-## Minimal Runnable Example
-
-Declare runtime method metadata:
+The annotation is a request to the compiler: "I mean this to be an override. Tell me if it is not." Without it, a method that misses the inherited one by a parameter type is silently a new method, an overload.
 
 ```java
-@Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.METHOD)
-public @interface BusinessRule {
-    String value();
-    RuleSeverity severity() default RuleSeverity.INFO;
+static class Loose {
+    // An overload: Object.equals takes an Object. No @Override, so nothing warns.
+    public boolean equals(Loose other) {
+        return other != null && code.equals(other.code);
+    }
+}
+
+static class Strict {
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Strict strict && code.equals(strict.code);
+    }
+```
+
+`List.contains` calls `equals(Object)`. `Loose` has not overridden that, so the list compares by identity.
+
+```sh
+javac --release 21 -Xlint:all -Werror OverrideRule.java
+java OverrideRule
+```
+
+Expected output:
+
+```text
+true
+false
+true
+Strict KB
+```
+
+Where `@Override` is legal and where not:
+
+| On | Result |
+| --- | --- |
+| a method that overrides a superclass method | fine |
+| a method that implements an interface method | fine |
+| a method that redeclares a public method of `Object` in an interface | fine |
+| a method with the same name and other parameter types | error: it is an overload |
+| a method with the name of a private superclass method | error: private methods are not inherited |
+| a static method with the signature of a static superclass method | error: static methods are hidden, not overridden |
+| a field, a constructor, a class | error: the annotation is for methods only |
+
+The annotation is never required. Leaving it out of a correct override changes nothing.
+
+## @FunctionalInterface
+
+**Rule: `@FunctionalInterface` makes it a compile error if the interface does not have exactly one abstract method; default methods, static methods and the public methods of `Object` do not count.**
+
+```java
+@FunctionalInterface
+interface Discount {
+    int apply(int cents);
+
+    default Discount then(Discount next) {
+        return cents -> next.apply(apply(cents));
+    }
+
+    static Discount none() {
+        return cents -> cents;
+    }
+
+    // Declared by Object too, so it does not count as a second abstract method.
+    @Override
+    String toString();
 }
 ```
 
-Use JUL with parameterized data and an attached failure:
+Like `@Override`, it only checks. An interface with one abstract method can be the target of a lambda with or without it:
+
+```java
+// Comparator carries the annotation; Comparable is functional without it.
+System.out.println(Comparator.class.isAnnotationPresent(FunctionalInterface.class) + " "
+        + Comparable.class.isAnnotationPresent(FunctionalInterface.class));
+Comparable<String> byLength = other -> 3 - other.length();
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror FunctionalRule.java
+java FunctionalRule
+```
+
+Expected output:
+
+```text
+1700
+2000
+true
+true false
+1
+```
+
+Counting the abstract methods:
+
+| Interface | Abstract methods that count | Functional |
+| --- | --- | --- |
+| one abstract method | 1 | yes |
+| one abstract method, three default methods | 1 | yes |
+| one abstract method and `boolean equals(Object)` | 1 | yes |
+| no abstract method, one default method | 0 | no |
+| two abstract methods | 2 | no |
+| extends a functional interface and adds an abstract method | 2 | no |
+| extends a functional interface and adds nothing, or redeclares the same method | 1 | yes |
+
+The annotation is for interfaces only. On a class, an enum or an annotation it is an error.
+
+## @Deprecated
+
+**Rule: `@Deprecated` marks something that should no longer be used; the compiler warns where other code uses it, with a `deprecation` warning, or with a `removal` warning if `forRemoval = true`.**
+
+```java
+class Prices {
+    /**
+     * @deprecated use {@link #gross(int, int)}, which takes the tax rate.
+     */
+    @Deprecated(since = "2.0")
+    static int gross(int cents) {
+        return gross(cents, 20);
+    }
+
+    /**
+     * @deprecated rounding was wrong; will be removed.
+     */
+    @Deprecated(since = "1.5", forRemoval = true)
+    static int oldGross(int cents) {
+        return cents * 12 / 10;
+    }
+```
+
+The annotation has two elements, both optional:
+
+| Element | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `since` | `String` | `""` | the version in which it was deprecated |
+| `forRemoval` | `boolean` | `false` | `true`: it will be deleted in a later version |
+
+What the compiler prints for a call from another class:
+
+```text
+warning: [removal] oldGross(int) in Prices has been deprecated and marked for removal
+Note: DeprecatedRule.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+```
+
+The two kinds are treated differently. A use of something marked for removal gets a full warning by default. An ordinary deprecated use gets only the note at the end, unless `-Xlint:deprecation` or `-Xlint:all` asks for details. Each kind has its own name for `@SuppressWarnings`:
+
+```java
+@SuppressWarnings("deprecation")
+static int callDeprecated() {
+    return Prices.gross(1000);
+}
+
+@SuppressWarnings("removal")
+static int callForRemoval() {
+    return Prices.oldGross(1000);
+}
+```
+
+`"deprecation"` does not silence a removal warning.
+
+More to know:
+
+- A deprecated method works exactly as before. The annotation changes no behaviour.
+- There is no warning for a use inside the same top-level class as the declaration. That is why `Prices` is a class of its own in the example.
+- The Javadoc tag `@deprecated`, with a small d, is the place for the explanation and the replacement. The annotation is what the compiler reads. Use both.
+- `@Deprecated` can stand on nearly every declaration: classes, methods, constructors, fields, parameters, modules.
+- It is kept until run time, so reflection can read it, as the last lines of the example do.
+
+```sh
+javac --release 21 -Xlint:all -Werror DeprecatedRule.java
+java DeprecatedRule
+```
+
+Expected output:
+
+```text
+1200 1200 1070
+since 2.0, forRemoval false
+since 1.5, forRemoval true
+false
+```
+
+## @SuppressWarnings
+
+**Rule: `@SuppressWarnings` tells the compiler not to report the named kinds of warnings inside the annotated declaration; it never suppresses an error, and it does not change what the code does.**
+
+Its one element is `String[] value()`: one name, or several in braces.
+
+```java
+@SuppressWarnings({"rawtypes", "unchecked"})
+static void fill(List codes) {
+    codes.add("KB-21");
+    codes.add("MS-10");
+}
+```
+
+The names that matter:
+
+| Name | Silences |
+| --- | --- |
+| `"unchecked"` | operations whose generic type safety the compiler cannot check |
+| `"rawtypes"` | the use of a generic type without type arguments |
+| `"deprecation"` | uses of deprecated code |
+| `"removal"` | uses of code deprecated for removal |
+| `"serial"`, `"fallthrough"`, `"varargs"`, `"try"` | the lint categories of those names |
+
+A name that the compiler does not know is ignored, without an error.
+
+Put the annotation on the smallest declaration that contains the warning: a local variable before a method, a method before a class.
+
+```java
+// The annotation on a local variable covers this one statement only.
+@SuppressWarnings("unchecked")
+List<String> codes = legacyCodes();
+```
+
+It can stand on a class, a method, a constructor, a field, a parameter, a local variable declaration and a module. It cannot stand on a statement that is not a declaration, such as an assignment or a method call.
+
+The example ends with what the silenced warning was about:
+
+```java
+@SuppressWarnings("unchecked")
+List<Integer> numbers = legacyCodes();
+System.out.println(numbers.size());
+try {
+    Integer first = numbers.get(0);
+```
+
+The list holds strings. The assignment compiles and runs, the size is 2, and the first read as an `Integer` throws `ClassCastException`. Suppressing a warning is a statement by the programmer that the code is right all the same. Here the statement is false.
+
+```sh
+javac --release 21 -Xlint:all -Werror SuppressRule.java
+java SuppressRule
+```
+
+Expected output:
+
+```text
+[KB-21, MS-10]
+2
+ClassCastException
+```
+
+## @SafeVarargs
+
+**Rule: `@SafeVarargs` is the author's promise that a method does nothing unsafe with its varargs parameter of a generic type; it removes the unchecked warnings at the declaration and at every call, and it is allowed only on methods that cannot be overridden: constructors, static methods, final methods and private methods.**
+
+For `T... items` or `List<String>... lists` the compiler must create an array of a generic type, and such arrays cannot be checked at run time (Unit 25). So it warns twice: "possible heap pollution" at the method, and "unchecked generic array creation" at each call. If the method only reads the array, nothing can go wrong, and the author says so:
+
+```java
+// Safe: the method only reads the array that the compiler made for the arguments.
+@SafeVarargs
+static <T> List<T> listOf(T... items) {
+```
+
+The four places where it may stand, all in the example:
+
+```java
+@SafeVarargs
+Basket(T... first) {
+
+@SafeVarargs
+final void addAll(T... more) {
+
+@SafeVarargs
+private int countOf(T... wanted) {
+```
+
+| On | Result |
+| --- | --- |
+| a static varargs method | fine |
+| a constructor with varargs | fine |
+| a final instance method with varargs | fine |
+| a private instance method with varargs | fine, since Java 9 |
+| an instance method that can be overridden | error: neither final nor private |
+| an abstract method, a method of an interface that is not static or private | error |
+| a method without varargs | error: not a varargs method |
+
+The reason for the restriction: the promise is about one method body. An overriding method would have another body, and the promise would not cover it.
+
+The compiler does not check the promise. The last method of the example breaks it:
+
+```java
+// Not safe, and the annotation is a lie: the method writes into the array.
+@SafeVarargs
+@SuppressWarnings("varargs")
+static String firstOfFirst(List<String>... lists) {
+    Object[] array = lists;
+    array[0] = List.of(42);
+    return lists[0].get(0);
+}
+```
+
+An array of lists is an `Object[]` too, and at run time a list of integers is as good a `List` as any. The store succeeds. The `ClassCastException` comes one line later, where a `String` is expected.
+
+Compared with `@SuppressWarnings("unchecked")` on the method: that would silence the warning at the declaration only, and every caller would still be warned. `@SafeVarargs` settles it for the callers too.
+
+```sh
+javac --release 21 -Xlint:all -Werror SafeVarargsRule.java
+java SafeVarargsRule
+```
+
+Expected output:
+
+```text
+[[KB-21], [MS-10, HD-5]]
+1
+ClassCastException
+```
+
+The five annotations together:
+
+| Annotation | Stands on | Elements | Effect in the compiler |
+| --- | --- | --- | --- |
+| `@Override` | methods | none | error if nothing is overridden |
+| `@FunctionalInterface` | interfaces | none | error unless exactly one abstract method |
+| `@Deprecated` | nearly all declarations | `since`, `forRemoval` | warnings where it is used |
+| `@SuppressWarnings` | declarations | `value`: the warning names | fewer warnings |
+| `@SafeVarargs` | constructors; static, final, private methods | none | no unchecked warnings for the varargs parameter |
+
+## Annotation Use Syntax
+
+**Rule: an annotation is written as `@Name`, as `@Name(value)` if its only element given is named `value`, or as `@Name(element = value, ...)`; every element without a default must be given, and values must be constants.**
+
+The five standard annotations already show the three forms: `@Override`, `@SuppressWarnings("unchecked")`, `@Deprecated(since = "9", forRemoval = true)`. To read annotated code with confidence, it helps to see where the elements come from. An annotation is declared with `@interface`, and its elements look like methods without parameters:
+
+```java
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.TYPE, ElementType.METHOD})
+@interface Audit {
+    String value();
+
+    int level() default 1;
+
+    String[] tags() default {};
+
+    Risk risk() default Risk.LOW;
+}
+```
+
+Uses of it:
+
+```java
+@Audit("orders")
+static class Orders {
+    @Audit(value = "cancel", level = 3, tags = {"money", "mail"}, risk = Risk.HIGH)
+    void cancel() {
+    }
+
+    @Slow
+    @Audit(value = "export", tags = "files")
+    void export() {
+    }
+```
+
+The rules, each of which is a source of exam questions:
+
+| Rule | Legal | Not legal |
+| --- | --- | --- |
+| An element without a default must be given. | `@Audit("a")` | `@Audit(level = 2)` |
+| The name `value` may be left out only if it is the one element given. | `@Audit("a")` | `@Audit("a", level = 2)` |
+| With several elements, each is written as `name = value`, in any order. | `@Audit(level = 2, value = "a")` | |
+| An array element takes braces; for one value they may be left out. | `tags = {"x", "y"}`, `tags = "x"`, `tags = {}` | `tags = "x", "y"` |
+| A value is a constant expression, an enum constant, a class literal or another annotation. | `level = 1 + 1` | `level = compute()` |
+| `null` is never a value. | | `value = null` |
+| An annotation without elements, or with defaults for all, needs no parentheses. | `@Slow`, `@Slow()` | |
+
+An element can have one of these types and no other: a primitive type, `String`, `Class`, an enum, another annotation, or a one-dimensional array of one of these. `Integer`, `Object` or `List<String>` are not allowed.
+
+```sh
+javac --release 21 -Xlint:all -Werror AnnotationSyntax.java
+java AnnotationSyntax
+```
+
+Expected output:
+
+```text
+orders level=1 tags=[] risk=LOW
+cancel level=3 tags=[money, mail] risk=HIGH
+export level=1 tags=[files] risk=LOW
+true false null
+```
+
+The program reads the annotations by reflection: `getAnnotation` returns an object whose methods are the elements, or `null` if the annotation is not there.
+
+## Annotations on Annotations
+
+**Rule: `@Target` says where an annotation may be written, and `@Retention` says how long it is kept; without `@Retention(RetentionPolicy.RUNTIME)` an annotation cannot be seen by reflection.**
+
+The declaration of `Audit` above carries two annotations itself. There are five such meta-annotations in `java.lang.annotation`:
+
+| Meta-annotation | Says | If absent |
+| --- | --- | --- |
+| `@Target({ElementType.TYPE, ...})` | on which kinds of declaration the annotation may stand | on every kind of declaration |
+| `@Retention(RetentionPolicy.X)` | `SOURCE`: dropped by the compiler. `CLASS`: in the class file, not at run time. `RUNTIME`: readable by reflection. | `CLASS` |
+| `@Inherited` | a subclass counts as annotated if its superclass is; for annotations on classes only | not inherited |
+| `@Repeatable(Container.class)` | the annotation may stand more than once on one declaration | once only |
+| `@Documented` | Javadoc shows the annotation | not shown |
+
+Common values of `ElementType`: `TYPE` (class, interface, enum, record), `FIELD`, `METHOD`, `PARAMETER`, `CONSTRUCTOR`, `LOCAL_VARIABLE`, `ANNOTATION_TYPE`, `PACKAGE`, `MODULE`, `TYPE_USE`.
+
+How the five standard annotations are declared explains what was said about them:
+
+| Annotation | Target | Retention |
+| --- | --- | --- |
+| `@Override` | `METHOD` | `SOURCE` |
+| `@SuppressWarnings` | types, fields, methods, parameters, constructors, local variables, modules | `SOURCE` |
+| `@FunctionalInterface` | `TYPE` | `RUNTIME` |
+| `@Deprecated` | nearly everything | `RUNTIME` |
+| `@SafeVarargs` | `CONSTRUCTOR`, `METHOD` | `RUNTIME` |
+
+The example `MetaAnnotations` declares three annotations that differ only in retention, an inherited one and a repeatable one:
+
+```java
+@Draft
+@Reviewed
+@Released
+@Component("base")
+static class Base {
+}
+
+@Role("admin")
+@Role("auditor")
+static class Child extends Base {
+}
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror MetaAnnotations.java
+java MetaAnnotations
+```
+
+Expected output:
+
+```text
+false false true
+base false
+role admin
+role auditor
+false true
+```
+
+- First line: of `@Draft` (`SOURCE`), `@Reviewed` (no `@Retention`, so `CLASS`) and `@Released` (`RUNTIME`), only the last is visible to the running program.
+- Second line: `Child` has `@Component` through `@Inherited`, and does not have `@Released`, which is not inherited.
+- Last line: two `@Role` annotations are stored as one `@Roles` container that holds both. Asking for `Role` directly finds nothing; `getAnnotationsByType` looks into the container.
+
+## Loggers and Levels
+
+**Rule: a record is written only if its level is at least the level of the logger, and then only by handlers whose own level it also reaches; the levels from high to low are `SEVERE`, `WARNING`, `INFO`, `CONFIG`, `FINE`, `FINER`, `FINEST`.**
+
+The API is in the package `java.util.logging` and in the module `java.logging`. A logger is obtained by name, and has one method for each level:
+
+```java
+Logger logger = Logger.getLogger("shop.orders");
+
+logger.severe("disk full");
+logger.warning("disk almost full");
+logger.info("order shipped");
+logger.config("region is EU");
+logger.fine("3 lines in order");
+logger.finer("entering total()");
+logger.finest("line 1 is KB-21");
+```
+
+| Level | Number | Meant for |
+| --- | --- | --- |
+| `SEVERE` | 1000 | failures |
+| `WARNING` | 900 | possible problems |
+| `INFO` | 800 | messages for the operator |
+| `CONFIG` | 700 | settings in effect |
+| `FINE` | 500 | tracing for developers |
+| `FINER` | 400 | more detail |
+| `FINEST` | 300 | most detail |
+
+Two more constants serve as thresholds only: `Level.OFF`, above all, lets nothing pass; `Level.ALL`, below all, lets everything pass. There are no levels named `ERROR`, `DEBUG` or `TRACE`; those belong to other logging libraries.
+
+A level set on a logger is a threshold: `setLevel(Level.FINE)` lets `FINE` and everything above it through. A record that passes goes to the logger's handlers, and each handler has a threshold of its own.
+
+Without any setup, logging works like this: the root logger has the level `INFO` and one `ConsoleHandler`, which also has the level `INFO` and writes to `System.err`, with date, time, class and method in front. A new logger has no level of its own and takes the root's. So out of the box, `info` and above appear, and `config` and below do not.
+
+The examples of this unit must print the same text on every run. So each of them cuts its logger off from the root's handler with `setUseParentHandlers(false)` and adds a small handler of its own that prints level and message to `System.out`:
+
+```java
+static class Printer extends Handler {
+    @Override
+    public void publish(LogRecord record) {
+        if (isLoggable(record)) {
+            System.out.println(name + " " + record.getLevel() + ": " + record.getMessage());
+        }
+    }
+```
+
+A handler made this way has the level `ALL`. The example then logs the seven messages four times, with different thresholds:
+
+```sh
+javac --release 21 -Xlint:all -Werror LogLevels.java
+java LogLevels
+```
+
+Expected output:
+
+```text
+-- logger level not set, handler ALL
+out SEVERE: disk full
+out WARNING: disk almost full
+out INFO: order shipped
+-- logger FINE, handler ALL
+out SEVERE: disk full
+out WARNING: disk almost full
+out INFO: order shipped
+out CONFIG: region is EU
+out FINE: 3 lines in order
+-- logger FINE, handler WARNING
+out SEVERE: disk full
+out WARNING: disk almost full
+-- logger OFF
+1000 900 800 700 500 400 300
+```
+
+- First block: the logger has no level, so the root's `INFO` applies.
+- Second block: the logger's own `FINE`.
+- Third block: the logger passes five records on, and the handler writes two.
+- Fourth block: nothing.
+
+Both thresholds must be low enough. Lowering the logger's level alone shows nothing new on the default console, whose handler stays at `INFO`.
+
+## Messages, Parameters and Suppliers
+
+**Rule: `log(Level, String, ...)` takes the level as an argument and can carry parameters for `{0}`, `{1}` or an exception; a message given as a `Supplier<String>` is built only if the record passes the logger's level.**
+
+The general method is `log`. The methods named after levels are short forms of it.
+
+| Call | Use |
+| --- | --- |
+| `logger.info("text")`, `logger.log(Level.INFO, "text")` | a fixed text |
+| `logger.log(Level.INFO, "order {0} shipped", "O-17")` | one parameter |
+| `logger.log(Level.INFO, "order {0} has {1} lines", new Object[] {"O-17", 3})` | several parameters, as an array |
+| `logger.log(Level.WARNING, "payment failed", exception)` | a message and the exception that caused it |
+| `logger.fine(() -> "text " + costly())`, `logger.log(Level.FINE, () -> ...)` | a message that is built on demand |
+| `logger.isLoggable(Level.FINE)` | asks whether a record of that level would pass |
+
+The placeholders are numbered from zero, in braces. They are not `%s`, and the methods are not `printf`: `logger.info("order %s", id)` does not compile, since `info` takes one argument. The parameters are put into the text by the formatter, at the end of the record's way, and not by the logger.
+
+The exception in the fourth form travels inside the record. Handlers print its stack trace. Never write `logger.warning("failed: " + exception)` when the exception itself can be passed on.
+
+The example shows the cost of an unwanted message:
+
+```java
+// FINE is below the logger's level. The text is built all the same, and then thrown away.
+logger.fine("eager: " + report());
+// A supplier is asked only if the record will be logged.
+logger.fine(() -> "lazy: " + report());
+logger.info(() -> "lazy: " + report());
+System.out.println("report() ran " + reports + " times");
+```
+
+Java evaluates the arguments of a call before the call. In the first line `report()` runs, the strings are joined, and then `fine` finds that nobody wants the result. The lambda in the second line is only an object; its body never runs. The third is wanted, and runs.
+
+```sh
+javac --release 21 -Xlint:all -Werror LogMessages.java
+java LogMessages
+```
+
+Expected output:
+
+```text
+INFO: plain message
+INFO: order O-17 shipped
+INFO: order O-17 has 3 lines
+WARNING: payment failed [java.lang.IllegalStateException: card declined]
+INFO: lazy: report 2
+report() ran 2 times
+false true true
+```
+
+## Logger Names and Parents
+
+**Rule: logger names form a tree by their dots; a logger without a level of its own uses the level of the nearest ancestor that has one, and a record that a logger accepts is handed to its own handlers and to the handlers of all its ancestors.**
+
+`Logger.getLogger("shop.orders")` returns the same object every time it is called with that name. By convention the name is the name of the class or package that logs. The parent of `shop.orders.mail` is `shop.orders`, if such a logger exists, or else the next existing one upwards; the root logger, with the name `""`, is on top.
+
+```java
+shop.setLevel(Level.WARNING);
+System.out.println(mail.getLevel() + " " + mail.isLoggable(Level.INFO) + " " + mail.isLoggable(Level.WARNING));
+
+mail.info("not logged");
+mail.warning("mail server slow");
+
+orders.setLevel(Level.FINE);
+mail.fine("now logged");
+shop.fine("still not logged");
+```
+
+```sh
+javac --release 21 -Xlint:all -Werror LogHierarchy.java
+java LogHierarchy
+```
+
+Expected output:
+
+```text
+true
+shop.orders shop []
+null false true
+orders handler got WARNING from shop.orders.mail: mail server slow
+shop handler got WARNING from shop.orders.mail: mail server slow
+orders handler got FINE from shop.orders.mail: now logged
+shop handler got FINE from shop.orders.mail: now logged
+```
+
+- `mail.getLevel()` is `null`: nothing was set on it. Its effective level is `WARNING`, from `shop`, two steps up.
+- The warning from `mail` reaches the handler of `orders` and then the handler of `shop`. `mail` itself has no handler.
+- After `orders.setLevel(Level.FINE)`, the nearest ancestor of `mail` with a level is `orders`. The `FINE` record passes, and it reaches the handler of `shop` as well, although the level of `shop` is `WARNING`. The level check happens once, at the logger that is called. On the way up, only the handlers' own levels count.
+- `shop.fine` is checked against the level of `shop` and dropped.
+
+`setUseParentHandlers(false)` on a logger stops the way up at that logger. The example sets it on `shop`, so that nothing reaches the root's console handler.
+
+The way of a record, in one list:
+
+1. The logger that is called compares the record's level with its effective level. Too low: the end. A supplier is not even asked.
+2. The logger hands the record to each of its own handlers.
+3. Each handler compares the level with its own, and if it passes, formats and writes the record.
+4. If the logger uses parent handlers, which is the default, the same happens with the handlers of its parent, and so on up to the root.
+
+## Handlers and Formatters
+
+**Rule: a handler decides where records go and has a level and a formatter of its own; the JDK's `ConsoleHandler` writes to `System.err`.**
+
+| Handler | Writes to | Default level | Default formatter |
+| --- | --- | --- | --- |
+| `ConsoleHandler` | `System.err` | `INFO` | `SimpleFormatter` |
+| `FileHandler` | a file, or a set of rotating files | `ALL` | `XMLFormatter` |
+| `StreamHandler` | any `OutputStream` | `INFO` | `SimpleFormatter` |
+
+| Formatter | Produces |
+| --- | --- |
+| `SimpleFormatter` | one or two lines of text: date, time, source, level, message, stack trace |
+| `XMLFormatter` | an XML element for each record |
+
+The methods that connect the parts: `logger.addHandler(handler)`, `handler.setLevel(level)`, `handler.setFormatter(formatter)`, `logger.setUseParentHandlers(false)`.
+
+In a real program these settings are usually not made in code. They come from a properties file, named with `-Djava.util.logging.config.file=...`, with lines such as `.level = INFO` and `shop.orders.level = FINE`. That is the second of the three decisions from the start of this unit: which messages are wanted is settled outside the program.
+
+## Beyond the Exam: Who Else Reads Annotations
+
+The main example has annotations of its own, `@BusinessRule` and `@StoreComponent`, and shows the two other kinds of reader. The exam asks about neither.
+
+**At compile time: an annotation processor.** `BusinessRuleProcessor` is a class that the compiler loads and calls while it compiles the application. That is why the processor is compiled first, and why the second `javac` command names it with `-processor` and `-processorpath`. The compiler hands it every method that carries `@BusinessRule`. The processor does two things. It checks: a rule on a private method is reported as an error, and the compilation fails. And it generates: it writes a new source file, `GeneratedBusinessRuleIndex.java`, into `build/generated`, with the list of all rules it has seen; the compiler compiles that file together with the rest. Libraries that write code for you, for mapping records to JSON or for dependency injection, work this way. The annotation needs no more than `SOURCE` retention for it.
+
+**At run time: reflection.** `RuntimeBusinessRuleRegistry` finds the same rules while the program runs, with `getAnnotationsByType`, as the examples of this unit did. That needs `RUNTIME` retention, and costs time at every start, but no extra step in the build.
+
+The `Processing:` line of the output prints both lists and shows that they are equal.
+
+## Exam Traps
+
+Each trap is a file in [`traps/`](traps) that states at its top what must happen; the corrected version is next to it. Run one with `java traps/Trap01.java`.
+
+**Trap 1: `@Override` on an overload.**
+
+```java
+@Override
+public boolean equals(Item other) {
+```
+
+```text
+error: method does not override or implement a method from a supertype
+```
+
+Here the annotation does its work: without it, the mistake would compile. Fix: the parameter type `Object`.
+
+**Trap 2: `@FunctionalInterface` with two abstract methods.**
+
+```java
+@FunctionalInterface
+interface Rule {
+    boolean test(int cents);
+
+    String name();
+}
+```
+
+```text
+error: Unexpected @FunctionalInterface annotation
+  Rule is not a functional interface
+    multiple non-overriding abstract methods found in interface Rule
+```
+
+Fix: make one of them a default method.
+
+**Trap 3: `@SafeVarargs` on a method that can be overridden.**
+
+```java
+@SafeVarargs
+<T> String join(T... items) {
+```
+
+```text
+error: Invalid SafeVarargs annotation. Instance method <T>join(T...) is neither final nor private.
+```
+
+Fix: `final`, `private` or `static`.
+
+**Trap 4: `@SafeVarargs` without varargs.**
+
+```java
+@SafeVarargs
+static <T> T first(List<T> items) {
+```
+
+```text
+error: Invalid SafeVarargs annotation. Method <T>first(List<T>) is not a varargs method.
+```
+
+A generic parameter is not enough. Fix: remove the annotation, or take `T...`.
+
+**Trap 5: leaving out an element that has no default.**
+
+```java
+@Audit(level = 2)
+```
+
+```text
+error: annotation @Audit is missing a default value for the element 'value'
+```
+
+Fix: `@Audit(value = "orders", level = 2)`.
+
+**Trap 6: the `value` shorthand together with another element.**
+
+```java
+@Audit("orders", level = 2)
+```
+
+```text
+error: annotation values must be of the form 'name=value'
+```
+
+Fix: write `value = "orders"`.
+
+**Trap 7: an annotation where its `@Target` does not allow it.**
+
+```java
+@Target(ElementType.METHOD)
+@interface Audit {
+```
+
+```java
+@Audit("orders")
+static class Orders {
+```
+
+```text
+error: annotation interface not applicable to this kind of declaration
+```
+
+Fix: add `ElementType.TYPE` to the target, or annotate a method.
+
+**Trap 8: lowering the handler's level only.**
+
+```java
+printer.setLevel(Level.FINE);
+logger.addHandler(printer);
+logger.fine("stock of KB-21 is 4");
+```
+
+Compiles and prints nothing. The logger has no level of its own, the root's `INFO` applies, and the record never reaches the handler. Fix: `logger.setLevel(Level.FINE)` as well. The opposite mistake, lowering the logger and not the handler, fails the same way on the default console.
+
+**Trap 9: building a message that nobody wants.**
+
+```java
+logger.fine("stock: " + countStock());
+```
+
+`countStock()` runs although `FINE` is not logged. Fix: `logger.fine(() -> "stock: " + countStock());`.
+
+## Worked Trace
+
+The last line of the main example's output, and how it comes about. `main` configures the logger:
+
+```java
+Logger logger = Logger.getLogger("store.checkout");
+logger.setUseParentHandlers(false);
+logger.setLevel(Level.ALL);
+var handler = new CollectingLogHandler();
+handler.setLevel(Level.INFO);
+handler.setFormatter(new DeterministicLogFormatter());
+logger.addHandler(handler);
+```
+
+The logger lets everything pass; the handler takes `INFO` and above, formats each record as level, a bar and the message, and keeps the texts in a list. Then two orders are processed by this method:
 
 ```java
 logger.log(Level.INFO, "Processing order {0}", request.orderId());
-
-try {
-    processCheckout();
+logger.fine(() -> "Rule count " + rules.size());
+...
+    logger.log(Level.INFO, "Completed order {0} total {1}",
+            new Object[] {request.orderId(), Integer.toString(total)});
+...
 } catch (RuntimeException exception) {
-    logger.log(Level.WARNING, "Checkout failed", exception);
+    logger.log(Level.WARNING, "Checkout failed for " + request.orderId(), exception);
     throw exception;
 }
 ```
 
-The annotation supplies metadata. The logger creates diagnostic records. Neither feature replaces the checkout control flow.
-
-Write a source-time processor that claims annotation names:
-
-```java
-@SupportedAnnotationTypes({"BusinessRule", "BusinessRules", "StoreComponent"})
-@SupportedSourceVersion(SourceVersion.RELEASE_21)
-public final class BusinessRuleProcessor extends AbstractProcessor {
-    @Override
-    public boolean process(
-        Set<? extends TypeElement> annotations,
-        RoundEnvironment roundEnvironment) {
-    // Inspect compiler elements, report diagnostics, and create files.
-    return true;
-    }
-}
-```
-
-Write runtime code that turns metadata into dispatch:
-
-```java
-List<Method> operations = Arrays.stream(component.getClass().getMethods())
-    .filter(method -> method.getAnnotationsByType(BusinessRule.class).length > 0)
-    .filter(method -> Arrays.equals(
-        method.getParameterTypes(), new Class<?>[] {CheckoutRequest.class}))
-    .toList();
-
-CheckoutResult result = (CheckoutResult) operations.getFirst()
-    .invoke(component, request);
-```
-
-The annotation remains passive metadata. The compile-time processor, runtime framework, and logging calls are ordinary Java code that read it and choose what to do.
-
-## Reading the Example
-
-Read the feature in this order:
-
-1. `RuleSeverity` supplies legal enum constants for annotation elements.
-2. `BusinessRule` declares required `value` and defaulted `severity` elements, plus runtime retention, method target, and repeatability.
-3. `BusinessRules` supplies the annotation-array container required by `@Repeatable`.
-4. `StoreComponent` targets types, survives at runtime, and participates in inherited class lookup.
-5. `PriceRule` uses `@FunctionalInterface`, asking the compiler to preserve one abstract method.
-6. `BaseCheckoutProcessor` carries `@StoreComponent("checkout")`.
-7. `CheckoutProcessor` uses `@Override`, two `@BusinessRule` instances, and a deprecated compatibility method.
-8. `BusinessRuleProcessor` runs inside `javac`, validates method shape, expands the repeatable container, and generates `GeneratedBusinessRuleIndex`.
-9. `invalid/InvalidBusinessRule` proves that a processor ERROR prevents compilation even when Java syntax and `@Target` are otherwise legal.
-10. `RuntimeBusinessRuleRegistry` reads the same repeated metadata from loaded `Class` and `Method` objects.
-11. `RuntimeCheckoutFramework` uses `StoreComponent` and `BusinessRule` metadata to select and invoke the checkout operation.
-12. `CheckoutProcessor.process` emits parameterized INFO records, one deferred FINE record, and a WARNING record with its Throwable.
-13. `CollectingLogHandler` applies handler-level filtering before delegating text conversion to the formatter.
-14. `CheckoutDiagnosticsApplication` compares compile-time and runtime indexes, configures logging, and drives success and failure paths through the runtime framework.
-
-## Step-by-Step Execution Trace
-
-### Stage One: Compile the Processor
-
-1. The first `javac` invocation compiles only `BusinessRuleProcessor.java`.
-2. Compiler API types such as `AbstractProcessor`, `Element`, and `Filer` come from the JDK's `java.compiler` module.
-3. `BusinessRuleProcessor.class` is written to `build/processor`.
-4. No application annotation is processed yet; this invocation builds the compiler plug-in itself.
-5. The processor can now be loaded by a later compiler invocation.
-
-### Stage Two: Run the Processor
-
-1. The second `javac` receives the application source files.
-2. `-processorpath build/processor` tells the compiler where processor implementations live.
-3. `-processor BusinessRuleProcessor` selects this processor explicitly.
-4. The compiler parses source and enters symbols before processing begins.
-5. The processor receives language-model elements, not loaded application `Class` objects.
-6. It walks roots and enclosed declarations and finds the repeated rule container on `process`.
-7. It expands both nested annotation mirrors and reads explicit plus defaulted values.
-8. It verifies that the target is a non-private method with exactly one parameter.
-9. `Messager` emits one NOTE diagnostic for each indexed rule.
-10. `Filer.createSourceFile` writes `GeneratedBusinessRuleIndex.java` under `build/generated`.
-11. The generated source causes another processing round.
-12. No new business rules appear, so the processor does not create another index.
-13. The compiler compiles original and generated sources into `build/classes`.
-
-### Compile-Time Failure Path
-
-1. A separate compilation presents `invalid/InvalidBusinessRule.java` to the processor.
-2. The annotation is on a method, so its `@Target` rule is satisfied.
-3. The custom framework contract is still invalid because the method is private.
-4. `Messager.printMessage(ERROR, ...)` attaches a diagnostic to that method.
-5. `javac` exits unsuccessfully and does not produce a usable application class.
-6. The failure occurs before runtime because the custom rule was moved into compilation.
-
-### Runtime Discovery and Invocation
-
-1. The application creates a `CheckoutProcessor` object.
-2. `RuntimeCheckoutFramework.run` obtains its runtime `Class`.
-3. `getAnnotation(StoreComponent.class)` follows the inherited class annotation and verifies component kind `checkout`.
-4. `getMethods()` supplies public candidate methods.
-5. The framework retains methods carrying one or more runtime `BusinessRule` annotations.
-6. It checks parameter and return types explicitly.
-7. Exactly one method remains, so the framework calls `Method.invoke`.
-8. Successful invocation returns `CheckoutResult` after a checked cast.
-9. Failed invocation arrives wrapped in `InvocationTargetException`.
-10. The framework unwraps and rethrows the original runtime failure so callers see checkout behavior rather than reflection plumbing.
-
-### Logger Configuration
-
-1. The application obtains logger `store.checkout.unit39`.
-2. `setUseParentHandlers(false)` prevents records from also reaching ancestor console handlers.
-3. The logger level becomes `ALL`, allowing every standard level past the logger gate.
-4. `CollectingLogHandler` is assigned level `INFO`.
-5. `DeterministicLogFormatter` is assigned to that handler.
-6. The handler is added to the logger.
-
-### Successful Checkout
-
-1. The processor logs INFO with order ID `O-1301` as parameter `{0}`.
-2. The processor requests a FINE supplier message.
-3. The logger permits FINE, but the handler rejects it because FINE is below INFO.
-4. The shipping rule adds 500 cents to 2500.
-5. The total remains non-negative.
-6. A second INFO record carries ID and explicit cents text as parameters.
-7. The processor returns total 3000.
-
-### Failed Checkout
-
-1. The processor logs INFO for `O-1302`.
-2. Its rule returns -1.
-3. The processor throws `IllegalStateException`.
-4. The catch block logs WARNING and passes the exception as the record's Throwable.
-5. The same exception is rethrown; logging does not swallow it.
-6. The application catches it only to keep the demonstration running.
-
-### Annotation Lookup
-
-1. `CheckoutProcessor` does not directly declare `StoreComponent`.
-2. Its superclass does, and the annotation type has `@Inherited`.
-3. Class lookup therefore yields component value `checkout`.
-4. Method lookup obtains `process(CheckoutRequest)`.
-5. `getAnnotationsByType(BusinessRule.class)` expands the repeatable container.
-6. The two rule annotations appear with default INFO and explicit WARNING severity.
-
-## Annotation Declaration Syntax
-
-An annotation type uses `@interface`:
-
-```java
-public @interface BusinessRule {
-    String value();
-    RuleSeverity severity() default RuleSeverity.INFO;
-}
-```
-
-Its parameterless declarations are **elements**, not ordinary methods. Elements may declare defaults. An element without a default is required at every use.
-
-Legal element types are limited to:
-
-- Primitive types except `void`.
-- `String`.
-- `Class` or parameterized Class forms such as `Class<? extends Service>`.
-- Enum types.
-- Annotation types.
-- One-dimensional arrays of legal element types.
-
-Wrapper types, arbitrary domain objects, multidimensional arrays, method parameters, type parameters, and `throws` clauses are not legal annotation-element forms.
-
-Defaults must be compile-time-compatible annotation values. `null` is not a legal annotation element value or default.
-
-## Annotation Use Syntax
-
-Supply named elements with `name = value`:
-
-```java
-@BusinessRule(value = "audited-checkout", severity = RuleSeverity.WARNING)
-```
-
-When the only supplied element is named `value`, omit its name:
-
-```java
-@StoreComponent("checkout")
-```
-
-The shorthand does not apply to an arbitrary element name. If more than one element is supplied, name each one.
-
-Array-valued elements accept braces:
-
-```java
-@RolesAllowed({"operator", "auditor"})
-```
-
-A one-element array may omit braces:
-
-```java
-@RolesAllowed("operator")
-```
-
-Element values must satisfy compile-time annotation-value rules. A runtime variable cannot supply an annotation element.
-
-## Annotation Locations
-
-Java distinguishes declaration annotations from type-use annotations.
-
-A declaration annotation can target classes, methods, fields, parameters, constructors, local variables, packages, modules, annotation types, record components, or type parameters according to `ElementType`.
-
-A `TYPE_USE` annotation may appear wherever a type is used:
-
-```java
-List<@NonEmpty String> names;
-@Readonly CheckoutResult result;
-```
-
-Its meaning still depends on a consumer. Merely placing `@NonEmpty` does not create validation.
-
-`@Target` with no elements, written `@Target({})`, makes an annotation usable only as a member inside another annotation. Omitting `@Target` allows the annotation wherever annotations are otherwise syntactically permitted, except some type contexts governed specifically by `TYPE_USE` and `TYPE_PARAMETER`.
-
-## Retention Policies
-
-`@Retention` accepts one `RetentionPolicy`:
-
-| Policy | Source file | Class file | Runtime reflection |
+| Call | Logger, level `ALL` | Handler, level `INFO` | In the list |
 | --- | --- | --- | --- |
-| `SOURCE` | Yes | No | No |
-| `CLASS` | Yes | Yes | No |
-| `RUNTIME` | Yes | Yes | Yes |
+| `log(INFO, "Processing order {0}", "O-1301")` | passes | passes | `INFO\|Processing order O-1301` |
+| `fine(() -> "Rule count ...")` | passes; the supplier runs | dropped | nothing |
+| `log(INFO, "Completed order {0} total {1}", ...)` | passes | passes | `INFO\|Completed order O-1301 total 3000` |
+| `log(INFO, "Processing order {0}", "O-1302")` | passes | passes | `INFO\|Processing order O-1302` |
+| `fine(...)` | passes; the supplier runs | dropped | nothing |
+| `log(WARNING, "Checkout failed for O-1302", exception)` | passes | passes | `WARNING\|Checkout failed for O-1302\|IllegalStateException` |
 
-`CLASS` is the default when `@Retention` is absent.
+Two details. The supplier of the `fine` call does run, because the logger's level is `ALL`; the record is dropped one step later, by the handler. A supplier saves work only when the logger's own level stops the record. And the total is passed as `Integer.toString(total)` and not as a number: a number in a `{1}` placeholder is formatted for the default locale, and 3000 would come out as `3,000` or `3.000`.
 
-Use SOURCE for compiler or source-tool hints that need not enter bytecode. Use CLASS when bytecode tools need metadata but runtime lookup does not. Use RUNTIME only when running code genuinely consumes the annotation.
+The other lines:
 
-Runtime retention makes metadata available; it does not automatically scan classes or invoke behavior.
-
-`javap -v` distinguishes runtime-visible and runtime-invisible annotation attributes in class files.
-
-## Target Compatibility
-
-The repeatable annotation and its container need compatible target declarations. If `BusinessRule` targets methods, `BusinessRules` must be legal at least everywhere the repeated annotation is legal.
-
-Several meta-annotation relationships are checked by the compiler. A malformed repeatable pair can fail because its retention is shorter, its target is too narrow, or its `value` element is not the correct annotation array.
-
-Choose the narrowest target matching intended use. A method-only business rule should not silently become valid on fields and packages.
-
-Record component annotations can propagate to generated field, accessor, or constructor parameter locations when their declared targets permit those locations.
-
-## Repeatable Annotations
-
-`@Repeatable` names a container annotation:
-
-```java
-@Repeatable(BusinessRules.class)
-public @interface BusinessRule {
-    String value();
-}
-
-public @interface BusinessRules {
-    BusinessRule[] value();
-}
-```
-
-Source code may repeat the contained annotation:
-
-```java
-@BusinessRule("non-negative-total")
-@BusinessRule("audited-checkout")
-public CheckoutResult process(...) { ... }
-```
-
-The class file represents repetition through the container form. Reflection methods differ:
-
-- `getAnnotation(BusinessRule.class)` looks for a directly represented single annotation and may return null for the container form.
-- `getAnnotationsByType(BusinessRule.class)` understands repeatable annotations and expands the container.
-- `getDeclaredAnnotationsByType` limits lookup to directly declared metadata.
-
-Explicitly writing the container and simultaneously repeating its contained annotation can create illegal or confusing forms. Prefer one style.
-
-## Inherited Annotations
-
-`@Inherited` affects runtime lookup of class annotations through superclass inheritance:
-
-```java
-@Inherited
-@Target(ElementType.TYPE)
-@Retention(RetentionPolicy.RUNTIME)
-public @interface StoreComponent { ... }
-```
-
-It does not generally propagate annotations through:
-
-- Implemented interfaces.
-- Annotated methods.
-- Annotated fields.
-- Constructor declarations.
-- Parameter declarations.
-
-`Class.getAnnotation` and related lookup methods honor inherited class annotations. `getDeclaredAnnotation` asks only about the current class and therefore does not.
-
-An annotation on an overridden superclass method is not inherited onto the overriding method merely because the annotation type has `@Inherited`.
-
-## Built-In `@Override`
-
-`@Override` asks the compiler to verify that a method overrides a superclass method or implements an interface method:
-
-```java
-@Override
-public CheckoutResult process(CheckoutRequest request) { ... }
-```
-
-Without it, a misspelled name or changed parameter could create an unrelated overload. With it, the mismatch is a compile error.
-
-The annotation is SOURCE-retained. Runtime reflection does not need it because method relationships are already encoded by class structure.
-
-Use it consistently, including interface method implementations. It documents intent and converts signature drift into immediate feedback.
-
-## Built-In `@FunctionalInterface`
-
-`@FunctionalInterface` asks the compiler to verify exactly one abstract method after language rules are applied:
-
-```java
-@FunctionalInterface
-public interface PriceRule {
-    int apply(int subtotalCents);
-}
-```
-
-Default, static, and private methods do not add abstract-method requirements. Public methods matching Object methods do not count toward the functional descriptor.
-
-A functional interface may inherit its one effective abstract method. Compatible inherited declarations can represent one descriptor; incompatible abstract methods make the interface non-functional.
-
-The annotation is optional for lambda compatibility. A structurally functional interface works without it, but the annotation protects the intended contract from future abstract-method additions.
-
-## Built-In `@Deprecated`
-
-`@Deprecated` marks an API callers should avoid:
-
-```java
-@Deprecated(since = "39", forRemoval = false)
-public int legacyTotal(int subtotalCents) { ... }
-```
-
-`since` is descriptive text, not a numeric comparison. `forRemoval = true` communicates stronger intent that removal is planned. Neither value automatically removes or blocks the API.
-
-Use documentation to identify the replacement and migration behavior. The compiler can issue deprecation or removal warnings at call sites.
-
-Deprecation is a compatibility tool, not an implementation substitute. Keep the old path correct while consumers migrate.
-
-## Built-In `@SuppressWarnings`
-
-`@SuppressWarnings` asks tools to suppress named warning categories in its scope:
-
-```java
-@SuppressWarnings("deprecation")
-void compatibilityTest() {
-    processor.legacyTotal(1000);
-}
-```
-
-It does not change bytecode behavior or make unsafe code safe. Warning names are compiler and tool conventions; common javac keys include `deprecation`, `unchecked`, `rawtypes`, and `serial`.
-
-Use the smallest scope containing the understood warning. A class-wide `@SuppressWarnings("all")` can hide unrelated regressions.
-
-Prefer repairing the cause. Suppress only when the operation is intentional, verified, and cannot be expressed without the warning.
-
-## Built-In `@SafeVarargs`
-
-`@SafeVarargs` is a programmer assertion about generic or parameterized varargs array use. It is permitted on static, final, private methods and constructors, where overriding cannot invalidate the promise.
-
-A safe implementation neither stores incompatible values into the varargs array nor exposes it to code that might do so. The annotation suppresses relevant declaration and call-site warnings; the JVM does not enforce the promise.
-
-It is not needed for reifiable element types such as `String...`. It does not belong on an ordinary overridable instance method.
-
-Generic varargs and heap pollution were developed in Unit 25. Here, the annotation belongs in the broader family of compiler-facing contracts.
-
-## Other Standard Meta-Annotations
-
-`@Documented` asks documentation tools such as Javadoc to include uses of an annotation in generated API documentation.
-
-`@Native` marks a constant field whose value may be referenced from native code tools.
-
-Meta-annotations affect tooling and lookup rules, not domain behavior by themselves. Document who consumes each custom annotation and what happens when it is absent or malformed.
-
-## An Annotation Has No Behavior by Itself
-
-This declaration does not register, validate, construct, persist, log, or invoke anything:
-
-```java
-@StoreComponent("checkout")
-public abstract class BaseCheckoutProcessor {
-}
-```
-
-It contributes metadata to a program element. Behavior appears only when another program reads that metadata.
-
-There are three common consumers:
-
-| Consumer time | Representation | Typical work |
-| --- | --- | --- |
-| Source or compilation time | Syntax trees or `javax.lang.model` elements | Validate source, generate source/resources, issue diagnostics. |
-| Class-file tool time | Bytecode attributes | Index classes, transform bytecode, build documentation. |
-| Runtime | `Class`, `Method`, `Field`, `Constructor`, annotation proxies | Register components, map fields, build routes, invoke methods. |
-
-An annotation-driven tool is therefore a pipeline:
-
-```mermaid
-flowchart LR
-    A[Annotated declaration] --> B[Metadata reader]
-    B --> C[Validated model]
-    C --> D[Generated artifact or runtime action]
-```
-
-When behavior seems hidden, find B. Ask which API reads the annotation, when it runs, how it discovers classes, and what ordinary Java operation it performs afterward.
-
-## Compile-Time and Runtime Processing
-
-The unit deliberately processes `BusinessRule` twice.
-
-The compile-time processor sees source declarations through the compiler model. It rejects unsupported method shapes and generates a strongly typed index. The generated class becomes ordinary application bytecode.
-
-The runtime registry sees loaded classes through reflection. It reads runtime-retained annotation instances and builds an index in memory. The runtime framework then selects a method and calls `Method.invoke`.
-
-The output compares both indexes:
-
-```text
-generated=[CheckoutProcessor#process:non-negative-total:INFO, ...]
-runtime=[CheckoutProcessor#process:non-negative-total:INFO, ...]
-equal=true
-```
-
-Agreement is not automatic. Both consumers implement their own interpretation of defaults, repetition, inheritance, ordering, and method shape. A real system should define one contract and test every implementation against it.
-
-## JSR 269 Processing Model
-
-JSR 269 is Java's standard annotation-processing API. Its main packages are:
-
-- `javax.annotation.processing` for processor lifecycle, rounds, diagnostics, and generated files.
-- `javax.lang.model` for declarations and types represented by the compiler.
-- `javax.tools` for file objects, locations, and diagnostics shared by compiler tools.
-
-A processor normally extends `AbstractProcessor`:
-
-```java
-public final class BusinessRuleProcessor extends AbstractProcessor {
-    @Override
-    public boolean process(
-            Set<? extends TypeElement> annotations,
-            RoundEnvironment roundEnvironment) {
-        return true;
-    }
-}
-```
-
-`processingEnv` is initialized by the compiler before processing. It exposes:
-
-| Service | Purpose |
+| Line | Why |
 | --- | --- |
-| `getElementUtils()` | Declaration names, documentation, packages, defaults, and element operations. |
-| `getTypeUtils()` | Type equality, assignability, subtyping, erasure, and type operations. |
-| `getFiler()` | Create generated source, class, and resource files. |
-| `getMessager()` | Attach NOTE, WARNING, or ERROR diagnostics to source elements. |
-| `getOptions()` | Read processor options supplied with `-Akey=value`. |
-| `getSourceVersion()` | Read the source version selected for this compilation. |
-
-This is a supported compiler plug-in API. It does not require parsing source text with regular expressions.
-
-## Why the Processor Compiles First
-
-The compiler cannot execute Java source as a processor. It must load an already compiled processor class.
-
-That creates two build roles:
-
-```text
-BusinessRuleProcessor.java
-    -> first javac
-    -> build/processor/BusinessRuleProcessor.class
-
-application .java files
-    -> second javac loads BusinessRuleProcessor.class
-    -> generated source plus application classes
-```
-
-Large builds usually place annotations and processors in separate modules or artifacts. An application depends on the annotation API, while its compiler processor path contains the processor implementation. This separation also prevents the processor's compiler dependencies from becoming accidental runtime dependencies.
-
-Compiling every file with one `javac *.java` command does not make the source processor available early enough to process that same compilation. Build tools hide the stages, but they cannot remove the dependency ordering.
-
-## Processor Discovery
-
-This unit selects the processor explicitly:
-
-```text
--processorpath build/processor -processor BusinessRuleProcessor
-```
-
-Packaged processors are commonly discovered through the service-provider resource:
-
-```text
-META-INF/services/javax.annotation.processing.Processor
-```
-
-The resource contains the processor's fully qualified class name. `javac` searches the processor path, uses service loading, and instantiates providers.
-
-Explicit selection is valuable while learning because processor activation is visible. Service discovery is valuable for reusable processor JARs. Build tools may also expose dedicated processor dependency configurations.
-
-The class path resolves types used by application source. The processor path loads compiler plug-ins. They can contain overlapping artifacts, but they answer different questions and should be configured intentionally.
-
-## Supported Annotation Types
-
-The processor declares which annotation names it understands:
-
-```java
-@SupportedAnnotationTypes({"BusinessRule", "BusinessRules", "StoreComponent"})
-```
-
-The names are canonical annotation type names. A packaged annotation would use a value such as `com.example.BusinessRule`. The wildcard `"*"` claims interest in every annotation and is usually too broad for one focused processor.
-
-`@SupportedSourceVersion(RELEASE_21)` reports the language version understood by the processor. A processor may instead override `getSupportedSourceVersion`.
-
-The `annotations` argument to `process` contains annotation types present in the current round that match supported names. `RoundEnvironment` answers which program elements participate.
-
-Returning `true` means this processor claims the matched annotations so later processors are not asked to process them. Returning `false` leaves them unclaimed. Claiming coordinates processors; it does not remove metadata from source or bytecode.
-
-With strict processing lint, a custom annotation left unclaimed can produce a warning. Unit 41 claims `StoreComponent` even though this processor generates indexes only for business rules, making ownership explicit for this compilation.
-
-## Compiler Elements Are Not Reflection Objects
-
-During source processing, application classes may not exist yet. Loading them with `Class.forName` is therefore the wrong model.
-
-The compiler exposes `Element` declarations:
-
-| Element kind | Common specialized interface |
-| --- | --- |
-| Class, interface, enum, record, annotation | `TypeElement` |
-| Method or constructor | `ExecutableElement` |
-| Field, enum constant, parameter, local variable | `VariableElement` |
-| Module | `ModuleElement` |
-| Package | `PackageElement` |
-| Record component | `RecordComponentElement` |
-
-Types are represented by `TypeMirror`, with forms such as declared, primitive, array, wildcard, executable, type variable, intersection, union, null, and no type.
-
-Use `Elements` and `Types` for semantic questions:
-
-```java
-TypeMirror expected = elements.getTypeElement("CheckoutRequest").asType();
-boolean accepted = types.isSameType(parameter.asType(), expected);
-```
-
-Comparing `toString()` output is suitable for display, not robust semantic type validation. Names can be imported, nested, generic, or unresolved in ways that text comparison mishandles.
-
-## RoundEnvironment and Roots
-
-Processing occurs in rounds. `roundEnvironment.getRootElements()` returns top-level declarations compiled in the current round. Generated source can become a root in a later round.
-
-Useful queries include:
-
-```java
-roundEnvironment.getElementsAnnotatedWith(annotationType)
-roundEnvironment.getRootElements()
-roundEnvironment.processingOver()
-roundEnvironment.errorRaised()
-```
-
-The unit recursively walks each root's enclosed elements because it wants to explain direct mirror inspection, including the repeatable container representation.
-
-Do not assume every interesting declaration is a top-level root. Methods, fields, nested classes, parameters, and record components appear below roots.
-
-`processingOver()` identifies the final round. Generating source in that final round is too late for normal subsequent processing. Generate as soon as required inputs are available.
-
-## Processing Rounds
-
-Suppose round 1 sees `CheckoutProcessor` and generates `GeneratedBusinessRuleIndex`.
-
-```text
-round 1 roots: application source
-round 1 output: GeneratedBusinessRuleIndex.java
-
-round 2 roots: GeneratedBusinessRuleIndex
-round 2 output: none
-
-final round: processingOver = true
-```
-
-Another processor could annotate its generated type and trigger further work. Processing continues until a round produces no new source or class files, followed by a final round.
-
-A processor must be round-aware. Unit 41 uses a `generated` flag and returns immediately after creating one index. Without that guard, it could attempt to recreate the same file and receive `FilerException`.
-
-Do not assume all relevant types are complete in the first round when processors cooperate through generated source. Delay only the work that truly depends on later generated declarations.
-
-## AnnotationMirror and AnnotationValue
-
-Source-time annotation data appears as `AnnotationMirror`, not as a runtime annotation proxy.
-
-```java
-for (AnnotationMirror mirror : element.getAnnotationMirrors()) {
-    TypeMirror annotationType = mirror.getAnnotationType();
-}
-```
-
-`mirror.getElementValues()` returns only explicitly supplied values. The unit uses:
-
-```java
-processingEnv.getElementUtils().getElementValuesWithDefaults(mirror)
-```
-
-That distinction explains why `@BusinessRule("non-negative-total")` still produces severity INFO. The default belongs to the annotation declaration and must be included by the consumer when its model requires complete values.
-
-An `AnnotationValue` can hold a primitive wrapper, String, type mirror, variable element for an enum constant, annotation mirror, or list of annotation values. Consumers must handle the declared element type rather than guessing from rendered text.
-
-The unit converts an enum constant `VariableElement` to its simple name. A richer generated model could preserve the enum type and emit a direct enum reference.
-
-## Repeatable Metadata in the Compiler Model
-
-Repeated source syntax is represented through its container annotation. A processor that checks only mirrors named `BusinessRule` can miss two repeated declarations represented as one `BusinessRules` mirror.
-
-The unit handles both forms:
-
-```java
-if (name.equals("BusinessRule")) {
-    addRule(element, mirror, entries, origins);
-} else if (name.equals("BusinessRules")) {
-    annotationArray(mirror).forEach(
-            repeated -> addRule(element, repeated, entries, origins));
-}
-```
-
-The container's `value` is an annotation array. In the compiler model, that becomes a list of `AnnotationValue`; each nested value contains an `AnnotationMirror`.
-
-Runtime reflection offers `getAnnotationsByType` to flatten this representation. JSR 269 consumers must understand the compiler API methods they select and should test direct, repeated, and explicit-container forms.
-
-## Validation with Messager
-
-An annotation target can be legal Java while still violating a framework contract. `@BusinessRule` permits methods generally, but this processor requires one non-private method parameter.
-
-```java
-processingEnv.getMessager().printMessage(
-        Diagnostic.Kind.ERROR,
-        "Business-rule methods must not be private",
-        method);
-```
-
-Attaching the diagnostic to an element lets the compiler show a source location. Overloads can attach diagnostics to a particular annotation mirror or value for greater precision.
-
-Diagnostic kinds include:
-
-| Kind | Effect |
-| --- | --- |
-| `NOTE` | Informational compiler message. |
-| `WARNING` | Warning not tied to a mandatory language rule. |
-| `MANDATORY_WARNING` | Warning the compiler must report under applicable rules. |
-| `ERROR` | Compilation failure. |
-| `OTHER` | Tool-defined diagnostic. |
-
-Throwing an unchecked exception from a processor usually produces a poor compiler failure. Report user-correctable source problems through `Messager`; reserve exceptions for processor defects or unrecoverable infrastructure failures.
-
-The invalid fixture is important because a validator is not proven by valid input alone.
-
-## Generation with Filer
-
-`Filer` owns files created by processors:
-
-```java
-JavaFileObject source = processingEnv.getFiler().createSourceFile(
-        "GeneratedBusinessRuleIndex", originatingElements);
-```
-
-Processors can create:
-
-- Source files with `createSourceFile`.
-- Class files with `createClassFile`.
-- Resources with `createResource` in supported locations.
-
-Prefer generated source over hand-written bytecode unless bytecode generation has a clear need. Generated Java is inspectable, debuggable, and checked by the compiler.
-
-Use the Writer or output stream exactly once and close it. The generated source must be valid for the active source level and package structure.
-
-The Filer prevents arbitrary overwrite behavior. A processor should not edit user source or recreate the same generated path in one compilation. Standard JSR 269 is additive: validate declarations and create new artifacts.
-
-## Originating Elements and Build Correctness
-
-The optional elements passed to `createSourceFile` state which source declarations caused generation. The unit passes each annotated method as an origin.
-
-Build tools can use origins to understand dependencies between source and generated output. That matters for incremental compilation: changing or deleting an annotated declaration must invalidate the generated index that depended on it.
-
-One aggregate file derived from many origins is harder to update incrementally than one generated file per origin. Production processor design should choose an aggregation strategy that matches the build tool's incremental model.
-
-Generated output belongs in build directories, not beside hand-written source. A clean build must be able to delete and recreate it completely.
-
-## Generated Source Becomes Ordinary Code
-
-After generation, there is no special runtime status:
-
-```java
-List<String> generatedRules = GeneratedBusinessRuleIndex.rules();
-```
-
-The application calls a normal static method in a normal class file. The source processor does not need to run in production, and reflection is not required to read this index.
-
-This approach can move work from startup to compilation, improve runtime type safety, and reduce scanning. Its cost is a more complex build and generated API that must remain synchronized with source semantics.
-
-Generated code should be deterministic. Stable ordering and formatting avoid noisy builds and make outputs testable. Do not include timestamps or machine-specific paths unless they are required inputs.
-
-## Processor Options
-
-Processors can declare supported options and receive values passed as `-Akey=value`:
-
-```text
-javac -AruleIndexClass=StoreRuleIndex ...
-```
-
-Override `getSupportedOptions` or use `@SupportedOptions`. Unknown or unclaimed options can trigger lint warnings.
-
-Options are strings. Parse and validate them explicitly, report invalid values clearly, and give deterministic defaults. Avoid making generated output depend silently on ambient machine state.
-
-Options can choose naming, strictness, or output policy. They should not become an untyped replacement for a coherent processor contract.
-
-## Processor Packaging and Modules
-
-A reusable processor is commonly packaged separately from its annotation API:
-
-```text
-annotation-api
-    BusinessRule.class
-
-annotation-processor
-    BusinessRuleProcessor.class
-    META-INF/services/javax.annotation.processing.Processor
-
-application
-    CheckoutProcessor.java
-```
-
-With JPMS, a processor module can provide `javax.annotation.processing.Processor` using a `provides ... with ...` directive. Build tools still need to put that provider where compiler processing can discover it.
-
-Do not force application runtime code to carry compiler implementation classes unless runtime behavior genuinely uses them. The compile-time processor belongs to the build path; runtime registries belong to the runtime path.
-
-## What Standard Processors Cannot Do
-
-Standard JSR 269 processors can inspect the language model, issue diagnostics, and create files. They do not have a standard supported API for rewriting an existing method body or injecting fields directly into a user class.
-
-Tools that appear to modify existing classes may use compiler-specific syntax-tree APIs, bytecode transformation, Java agents, build plug-ins, or generated subclasses and proxies. Those mechanisms have different portability and lifecycle tradeoffs.
-
-When examining an annotation tool, identify its mechanism precisely:
-
-- Source generation.
-- Bytecode generation or transformation.
-- Reflection.
-- Dynamic proxies.
-- Subclass generation.
-- Build-time indexing.
-- Runtime scanning.
-
-The annotation syntax alone does not reveal which one is used.
-
-## Runtime Annotation Registry
-
-`RuntimeBusinessRuleRegistry` performs ordinary reflective scanning:
-
-```java
-for (Method method : componentType.getDeclaredMethods()) {
-    for (BusinessRule rule : method.getAnnotationsByType(BusinessRule.class)) {
-        entries.add(componentType.getSimpleName() + "#" + method.getName()
-                + ":" + rule.value() + ":" + rule.severity());
-    }
-}
-```
-
-The registry sorts methods because reflection does not promise source declaration order. It copies the result so callers cannot mutate internal state.
-
-Runtime scanning requires a discovery boundary. Reflection does not provide one global `find every class carrying this annotation` operation. A framework needs known classes, configured packages plus a classpath scanner, a module graph, generated indexes, service loading, or another registration mechanism.
-
-The unit passes `CheckoutProcessor.class` directly. The compile-time generated index illustrates another discovery strategy.
-
-## Runtime Annotation-Driven Invocation
-
-`RuntimeCheckoutFramework` turns metadata into behavior through five explicit steps:
-
-1. Accept an existing component object.
-2. Verify its inherited `StoreComponent` metadata.
-3. Enumerate public methods.
-4. Filter by rule metadata and Java signature.
-5. Invoke exactly one matching operation.
-
-The framework rejects zero or multiple candidates. That validation prevents arbitrary reflective choice when metadata is ambiguous.
-
-`Method.invoke` takes an object receiver followed by arguments and returns Object. The framework must cast the result. Reflection moves some compile-time checks into runtime framework code, so validation quality matters.
-
-Access checks still apply. Public methods are used here. Deep access to non-public members can require `setAccessible`, package openness under JPMS, or generated access code, each with security and encapsulation consequences.
-
-## Reflective Failure Semantics
-
-Reflection distinguishes framework failures from invoked-business failures:
-
-| Failure | Meaning |
-| --- | --- |
-| `IllegalAccessException` | Framework cannot access the selected member. |
-| `IllegalArgumentException` | Receiver or arguments do not match invocation requirements. |
-| `InvocationTargetException` | Selected method ran and threw; original failure is its cause. |
-
-The unit unwraps `InvocationTargetException`:
-
-```java
-Throwable cause = exception.getCause();
-if (cause instanceof RuntimeException runtimeException) {
-    throw runtimeException;
-}
-```
-
-Without unwrapping, callers would see reflection plumbing instead of `IllegalStateException("negative checkout total")`. A larger framework may translate failures, but it must preserve the cause and define that policy explicitly.
-
-Do not catch every reflective failure and return null. That erases the distinction between no result, configuration defects, access defects, and business exceptions.
-
-## Compile-Time Versus Runtime Tradeoffs
-
-| Concern | Compile-time processing | Runtime processing |
-| --- | --- | --- |
-| Input model | `Element` and `TypeMirror` | Loaded `Class` and reflective members |
-| Retention needed | SOURCE can be enough | RUNTIME required |
-| Error timing | Compilation | Startup or first use |
-| Output | Diagnostics, generated source/class/resource | Objects, registrations, proxies, invocation |
-| Discovery cost | Paid during build | Paid during runtime scanning or lookup |
-| Dynamic class availability | Limited to compilation inputs | Can react to runtime class path and configuration |
-| Type safety | Generated code is compiler-checked | Framework validates reflective assumptions |
-| Deployment need | Processor can be absent | Runtime engine must be present |
-
-Many systems combine both. A source processor or build-time index records candidates, while runtime code loads configuration, creates objects, and invokes behavior.
-
-## How Larger Frameworks Use These Mechanics
-
-A dependency-injection tool can be decomposed into ordinary steps:
-
-1. Discover classes marked as components.
-2. Build definitions describing constructors and dependencies.
-3. Validate duplicate names and missing dependencies.
-4. Order construction by dependency relationships.
-5. Invoke constructors or factory methods.
-6. Store instances in a map keyed by name or type.
-7. Return or inject those instances at requested points.
-
-A persistence mapper can likewise be decomposed:
-
-1. Discover classes marked as entities.
-2. Read table, identifier, and column metadata.
-3. Validate identifiers and supported field types.
-4. Build a mapping model.
-5. Generate or assemble SQL.
-6. Bind object values to JDBC parameters.
-7. Execute SQL.
-8. Read result columns.
-9. Construct and populate objects.
-10. Track identity and changes if the design requires it.
-
-Annotations contribute names and options to these algorithms. Object construction still uses constructors, factories, reflection, method handles, or generated code. Persistence still uses SQL and JDBC. Logging still creates records and publishes them through handlers.
-
-Unit 43 will make these steps visible in two deliberately small processors, `springboot-mini` and `jpa-mini`, inside the complete application. Unit 41 supplies the mechanics needed to read that code without treating annotation-driven behavior as unexplained magic.
-
-## Designing Custom Annotation Contracts
-
-Start from the processor's model, not from decorative syntax.
-
-Ask:
-
-1. What declarations are meaningful targets?
-2. Which element values are required, and which defaults remain safe as the API evolves?
-3. Which consumer reads the metadata, and at what phase?
-4. What invalid states can be rejected during compilation?
-5. What must remain runtime-configurable?
-6. Is repetition meaningful, and how are repeated values combined?
-7. Does inheritance match domain semantics or hide ownership?
-8. What generated or runtime model results?
-9. How are duplicate names and ambiguous matches handled?
-10. How will failures point back to the annotated declaration?
-
-Prefer small, orthogonal annotations over one annotation with many unrelated switches. Avoid defaults that silently change security, transaction, or persistence behavior.
-
-Document whether an annotation is declarative intent, validation input, generation input, runtime configuration, or merely documentation. The same syntax can serve very different contracts.
-
-## Logging Architecture
-
-Java Util Logging, JUL, centers on `java.util.logging`:
-
-```text
-application call
-    -> Logger level and Filter
-    -> LogRecord
-    -> each Handler level and Filter
-    -> Handler Formatter
-    -> destination
-```
-
-A logger decides whether a request becomes a record. Each attached or inherited handler independently decides whether to publish that record. A record accepted by the logger can still be rejected by every handler.
-
-Handlers include `ConsoleHandler`, `FileHandler`, `SocketHandler`, `MemoryHandler`, and custom handlers. A formatter controls text representation, while a filter returns true or false for one candidate record.
-
-Logging is an observability mechanism. Code must still recover, translate, retry, or propagate failures according to its contract.
-
-## Logger Names and Hierarchy
-
-Logger names conventionally use dot-separated namespaces:
-
-```java
-Logger.getLogger("store.checkout")
-Logger.getLogger("store.checkout.payment")
-```
-
-Named loggers form a hierarchy. `store.checkout.payment` has ancestors `store.checkout`, `store`, and the root logger named `""` when those nodes exist or are resolved by the logging manager.
-
-A logger with null level inherits its effective level from the nearest ancestor with a level. Handler levels do not inherit in the same manner; each handler has its configured threshold.
-
-By default, a record can propagate to parent handlers. `setUseParentHandlers(false)` stops that path for the logger, preventing duplicate console plus custom output when deliberate isolation is required.
-
-`Logger.getLogger` may return an existing logger with the same name. Reconfiguration code must avoid accidentally adding duplicate handlers on repeated initialization.
-
-## Standard Levels
-
-From highest conventional severity to lowest:
-
-| Level | Typical meaning |
-| --- | --- |
-| `SEVERE` | Major service or operation failure. |
-| `WARNING` | Problem requiring attention or degraded behavior. |
-| `INFO` | Significant normal lifecycle event. |
-| `CONFIG` | Static configuration detail. |
-| `FINE` | Diagnostic detail. |
-| `FINER` | More detailed tracing. |
-| `FINEST` | Most detailed tracing. |
-
-`OFF` disables logging and `ALL` permits every level at that gate. Levels have integer values, and filtering compares those values.
-
-Choose levels by operational meaning, not by how interesting a message was while writing code. Stable level policy lets production configurations separate routine events from actionable failures.
-
-## Logger and Handler Filtering
-
-In the unit:
-
-```java
-logger.setLevel(Level.ALL);
-handler.setLevel(Level.INFO);
-```
-
-The FINE request passes the logger threshold but fails the handler threshold. It appears nowhere because no other handler receives it.
-
-A custom `Filter` can inspect the complete `LogRecord`, including logger name, level, message pattern, parameters, source, and Throwable:
-
-```java
-handler.setFilter(record -> record.getLevel().intValue()
-        >= Level.WARNING.intValue());
-```
-
-Both level and filter must accept a record. Filters should be fast, deterministic, and free of logging recursion.
-
-For missing output, inspect every gate in order rather than raising all levels blindly.
-
-## Parameterized and Deferred Messages
-
-Parameterized logging separates a pattern from values:
-
-```java
-logger.log(Level.INFO, "Processing order {0}", orderId);
-logger.log(Level.INFO, "Completed order {0} total {1}", parameters);
-```
-
-JUL formatters commonly apply `MessageFormat`, whose numeric and date rendering can depend on locale. The unit converts cents to explicit text before supplying it so exact diagnostics remain locale-independent.
-
-Supplier overloads defer message construction until the logger accepts the level:
-
-```java
-logger.fine(() -> "Rule count " + rules.size());
-```
-
-A supplier can still run even when every handler later rejects the record, because logger and handler gates are separate. Avoid expensive or side-effecting suppliers and configure the logger threshold appropriately.
-
-String concatenation occurs before an ordinary logging call. Use parameters or suppliers when eager construction is material.
-
-## LogRecord and Throwable Preservation
-
-A `LogRecord` carries more than rendered text:
-
-- Level.
-- Logger name.
-- Message pattern.
-- Parameters.
-- Optional resource bundle information.
-- Timestamp and sequence information.
-- Optional source class and method.
-- Optional Throwable.
-
-Preserve an exception with a Throwable-aware overload:
-
-```java
-logger.log(Level.WARNING, "Checkout failed for " + orderId, exception);
-```
-
-Logging only `exception.getMessage()` discards exception type, cause chain, stack trace, and suppressed exceptions from the record.
-
-The deterministic formatter prints only the Throwable class for stable teaching output. A production formatter should retain enough context for diagnosis, commonly including the full stack trace.
-
-Never log and silently ignore a failure unless the surrounding contract explicitly defines that recovery.
-
-## Handlers and Formatters
-
-`CollectingLogHandler.publish` follows the custom-handler contract:
-
-```java
-@Override
-public void publish(LogRecord record) {
-    if (isLoggable(record)) {
-        messages.add(getFormatter().format(record));
-    }
-}
-```
-
-`isLoggable` applies the handler level and filter. The formatter then calls inherited `formatMessage(record)` to resolve JUL parameters.
-
-`flush` writes buffered destination state when applicable. This in-memory handler has none. `close` releases resources; the demonstration clears its list.
-
-File and socket handlers can fail during setup or publication. Configure them at application boundaries and define what happens if the diagnostic destination is unavailable.
-
-A formatter should not mutate business state or recursively log through the same configuration.
-
-## Configuration and Resource Bundles
-
-JUL can be configured programmatically or through logging configuration properties managed by `LogManager`. System properties can point to a configuration file or configuration class.
-
-Programmatic configuration is useful for the self-contained example. Larger applications often centralize startup configuration rather than letting each domain class create handlers.
-
-Logger methods can associate resource bundles with message keys. Localization then happens when a formatter resolves the record. Keep stable machine-searchable event identity separate from translated prose when operations depend on aggregation.
-
-Configuration behavior can be affected by launch settings and runtime environment. Tests that assert logs should install isolated handlers and restore or use unique logger names to avoid global-state leakage.
-
-## Sensitive Data and Log Quality
-
-Do not log passwords, secrets, access tokens, payment details, or unnecessary personal information. Parameterized logging does not make sensitive values safe.
-
-Prefer identifiers and bounded context over entire object dumps. An order ID can correlate events without exposing a complete request.
-
-Prevent log injection by controlling format and handling untrusted line breaks or delimiters according to the destination. Avoid allowing user input to become the message pattern when it should be a parameter.
-
-Logs should be actionable, rate-aware, and consistent. High-volume success events at WARNING reduce signal; expected validation failures at SEVERE can create false incidents.
-
-## Comparison Tables
-
-### Annotation Mechanisms
-
-| Mechanism | Question answered |
-| --- | --- |
-| `@Target` | Where may the annotation appear? |
-| `@Retention` | How long does it survive? |
-| `@Inherited` | Can class lookup see it through a superclass? |
-| `@Repeatable` | Can the logical annotation occur multiple times? |
-| `@Documented` | Should API documentation include its uses? |
-
-### Built-In Contracts
-
-| Annotation | Primary checker or consumer |
-| --- | --- |
-| `@Override` | Compiler verifies inherited method relationship. |
-| `@FunctionalInterface` | Compiler verifies one abstract descriptor. |
-| `@Deprecated` | Compiler/tools warn callers and expose migration status. |
-| `@SuppressWarnings` | Compiler/tool suppresses selected warning categories. |
-| `@SafeVarargs` | Compiler trusts author assertion about varargs-array safety. |
-
-### Processing Phases
-
-| Phase | API model | Can validate | Can generate | Can invoke application behavior |
-| --- | --- | --- | --- | --- |
-| JSR 269 compilation | `Element`, `TypeMirror`, `AnnotationMirror` | Yes, before class generation | Source, class, resources | No loaded application object is required or assumed. |
-| Class-file tooling | Bytecode and attributes | Yes, after compilation | Indexes or transformed bytecode | Usually not application execution. |
-| Runtime reflection | `Class`, `Method`, annotation proxies | Yes, after loading | In-memory models, proxies, runtime classes | Yes. |
-
-### Processor Services
-
-| Service | Use in a processor |
-| --- | --- |
-| `RoundEnvironment` | Find roots, annotated elements, final round, and prior errors. |
-| `Elements` | Read declarations, packages, names, docs, and defaulted annotation values. |
-| `Types` | Test type equality, subtyping, assignability, and erasure. |
-| `Messager` | Attach notes, warnings, and errors to source. |
-| `Filer` | Create managed generated artifacts. |
-
-### Logging Components
-
-| Component | Responsibility |
-| --- | --- |
-| Logger | Names source and performs first filtering gate. |
-| LogRecord | Carries structured event data. |
-| Handler | Filters and publishes to a destination. |
-| Formatter | Converts an accepted record to destination text. |
-| Filter | Applies custom acceptance logic. |
-| LogManager | Manages global logger configuration. |
-
-## Boundary and Failure Cases
-
-### Wrong Annotation Target
-
-Applying method-only `@BusinessRule` to a field fails at compile time.
-
-### Missing Required Element
-
-Using `@BusinessRule` without `value` fails because that element has no default.
-
-### Illegal Element Type
-
-Declaring `CheckoutRequest request();` as an annotation element fails because arbitrary domain objects are not legal element types.
-
-### Runtime Lookup of CLASS Metadata
-
-An annotation with CLASS retention can exist in the class file while ordinary runtime reflection returns no instance.
-
-### Misread `@Inherited`
-
-An annotation on an interface or method does not become inherited class metadata. The meta-annotation has narrow superclass semantics.
-
-### Repeatable Lookup Mismatch
-
-`getAnnotation` may not expand a repeated annotation container. Use `getAnnotationsByType` when repetition is part of the contract.
-
-### Logger Accepted, Handler Rejected
-
-A logger at ALL can create a FINE record that an INFO handler discards. Both gates matter.
-
-### Duplicate Records
-
-A child logger with its own handler can also publish to parent handlers. Disable parent propagation only when deliberate isolation is intended.
-
-### Lost Exception Context
-
-Logging only a message string drops the Throwable metadata. Pass the exception to an overload accepting it.
-
-### Locale-Dependent Rendering
-
-`MessageFormat` can localize Number and date parameters. Supply domain-stable text when logs require exact locale-independent representations.
-
-### Recursive Logging
-
-A handler, filter, or formatter that logs through the same path can recurse. Diagnostic infrastructure should avoid reentering itself.
-
-### Global Logger State
-
-Named loggers may outlive one test and retain handlers. Use unique names or restore configuration to prevent duplicate and order-dependent tests.
-
-### Processor Not Compiled Yet
-
-Putting processor source beside application source does not make it executable early enough in the same ordinary compilation. Compile or obtain the processor first, then place it on the processor path.
-
-### Processor Not Discovered
-
-A compiled processor does nothing unless selected with `-processor`, discovered as a service provider, or configured by the build tool. Annotation presence does not launch processors by itself.
-
-### Unsupported or Unclaimed Annotation
-
-A supported-type declaration that misses the annotation's canonical name prevents the intended processor from receiving it. Strict processing lint can reveal custom annotations that no processor claims.
-
-### Duplicate Generated File
-
-Calling `createSourceFile` twice for the same name in one compilation causes `FilerException`. Processors must understand rounds and generate each artifact once.
-
-### Missing Default Values
-
-`AnnotationMirror.getElementValues()` omits defaults. Use `Elements.getElementValuesWithDefaults` when a complete effective configuration is required.
-
-### Repeatable Container Ignored
-
-A processor that handles only the contained annotation mirror can miss repeated source syntax represented by the container. Test direct, repeated, and explicit-container forms.
-
-### Runtime Retention Missing
-
-A source processor can consume SOURCE retention, but a runtime registry cannot. If reflection drives behavior, RUNTIME metadata must survive class generation.
-
-### Ambiguous Runtime Operation
-
-Selecting the first reflective method is unstable and unsafe. Validate signatures and reject zero or multiple matches.
-
-### Wrapped Business Failure
-
-`Method.invoke` wraps a target exception in `InvocationTargetException`. A runtime framework must preserve or deliberately translate the cause.
-
-## Exam-Level Combinations
-
-For annotation questions, evaluate four layers separately:
-
-1. Is the declaration syntax legal?
-2. Does `@Target` permit this location?
-3. Does retention preserve metadata for the proposed consumer?
-4. Does the lookup method apply repetition or inheritance rules?
-
-Consider:
-
-```java
-@Inherited
-@Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.TYPE)
-@interface Marker {}
-
-@Marker class Parent {}
-class Child extends Parent {}
-```
-
-`Child.class.getAnnotation(Marker.class)` can find Marker. `Child.class.getDeclaredAnnotation(Marker.class)` cannot because Child does not declare it.
-
-For logging questions, trace the entire path:
-
-```text
-requested level
--> effective logger level
--> logger filter
--> local handlers
--> parent propagation
--> each handler level
--> each handler filter
--> formatter and destination
-```
-
-A message absent from output does not prove the logging method was never called.
-
-Distinguish parameterized and Throwable overloads. `logger.log(level, pattern, object)` treats the object as a message parameter; `logger.log(level, message, throwable)` attaches exception context when the static argument type selects that overload.
-
-For functional-interface questions, count effective abstract methods after excluding Object-equivalent methods and including inherited declarations. Do not count default or static methods.
-
-For source processors, keep these types separate:
-
-```text
-source declaration -> Element
-source type -> TypeMirror
-source annotation -> AnnotationMirror
-source annotation element value -> AnnotationValue
-runtime declaration -> Class, Method, Field, Constructor
-runtime annotation -> annotation proxy implementing its interface
-```
-
-For processing rounds, trace generated artifacts:
-
-```text
-round N roots + supported annotations
--> diagnostics
--> newly generated source/class files
--> round N+1 roots
--> final processingOver round
-```
-
-Returning true claims supported annotations; it does not indicate compilation success, runtime truth, or whether a file was generated.
-
-For framework questions, locate the actual consumer. If an annotation appears to construct an object, identify the scanner or generated index, metadata model, constructor selection, invocation mechanism, registry, and failure policy behind that behavior.
-
-## Practical Design Tradeoffs
-
-Use annotations for stable metadata consumed across a clear boundary. Prefer ordinary methods and data when behavior is local and direct; annotations can hide control flow when overused.
-
-Set the narrowest target and shortest retention that satisfy the consumer. Runtime retention increases availability, not correctness.
-
-Make annotation defaults conservative and versionable. Adding a required element breaks existing uses; adding a defaulted element is usually easier to evolve.
-
-Keep logging at application and service boundaries meaningful. Domain values should not depend on global logger configuration merely to exist.
-
-Centralize production handler configuration. A domain service can request a named Logger, while startup decides destinations, formats, filters, and levels.
-
-Preserve failures as Throwable records and continue the required control flow. Avoid duplicate logging at every layer; log where context and ownership are strongest.
-
-Treat logs as production data: stable enough to search, minimal enough to protect users, and structured enough to support diagnosis without relying on locale-sensitive incidental formatting.
-
-Move deterministic structural validation into source processing when early feedback justifies a compiler dependency. Keep environment-dependent choices such as credentials, active profiles, and live database availability at runtime.
-
-Generate inspectable deterministic artifacts. Stable generated source is easier to test and debug than opaque runtime scanning, but aggregate indexes require careful incremental-build invalidation.
-
-Keep annotation API, processor implementation, generated API, and runtime engine as distinct responsibilities. A tool may package them conveniently, but their lifecycle and dependency roles remain different.
-
-Do not use reflection as an excuse to skip contracts. Runtime engines must validate duplicate components, missing constructors, ambiguous methods, unsupported field types, access restrictions, and wrapped failures explicitly.
+| `Failure propagated: negative checkout total` | The second order's rule returns -1; the method logs the exception and throws it again. |
+| `Annotations: component=checkout inherited=true` | `@StoreComponent` stands on the superclass and is declared `@Inherited`. |
+| `Rules: non-negative-total/INFO, audited-checkout/WARNING` | The method carries `@BusinessRule` twice; the annotation is `@Repeatable`. The first use relies on the default of `severity`. |
+| `Processing: ... equal=true` | The list written by the processor at compile time and the list found by reflection at run time. |
+| `Result: CheckoutResult[orderId=O-1301, totalCents=3000]` | 2500 plus the shipping rule's 500. |
 
 ## Quiz
 
-1. Which retention policy is required for ordinary runtime reflection to read an annotation?
+Every question has a file in [`quiz/`](quiz) that states the result at its top. Decide on your answer before you run it. The class `Printer` in questions 7 and 8 is a handler that prints the message of each record it accepts, followed by a space.
 
-   - [ ] A. SOURCE
-   - [ ] B. CLASS
-   - [ ] C. RUNTIME
-   - [ ] D. NATIVE
+1. What does this code print? (Objective: `@Override`)
 
-<details>
-<summary>Show answer</summary>
+```java
+import java.util.ArrayList;
+import java.util.List;
 
-C. RUNTIME preserves annotation metadata for reflective lookup.
+public class Q01 {
+    static class Sku {
+        final String code;
 
-[Read more](#retention-policies)
+        Sku(String code) {
+            this.code = code;
+        }
 
+        public boolean equals(Sku other) {
+            return other != null && code.equals(other.code);
+        }
+
+        public int hashCode() {
+            return code.hashCode();
+        }
+    }
+
+    public static void main(String[] args) {
+        Sku first = new Sku("KB");
+        Sku second = new Sku("KB");
+        Object third = second;
+        List<Sku> list = new ArrayList<>(List.of(first));
+        list.remove(second);
+        System.out.println(first.equals(second) + " " + first.equals(third) + " " + list.contains(second) + " "
+                + list.size());
+    }
+}
+```
+
+- [ ] A. `true true true 0`
+- [ ] B. `true false false 1`
+- [ ] C. `true false true 0`
+- [ ] D. `false false false 1`
+- [ ] E. It does not compile, because `equals` lacks `@Override`.
+
+<details><summary>Show answer</summary>
+
+B. `equals(Sku)` is an overload, not an override. `first.equals(second)` has a `Sku` argument and calls it: `true`. `first.equals(third)` has an argument of static type `Object` and calls the inherited `Object.equals`: `false`. `List.remove` and `contains` call `equals(Object)` too, so nothing is removed and nothing found. A treats the method as an override. C lets the list find the overload. D forgets that the overload is chosen for a `Sku` argument. E is wrong: `@Override` is never required. With it, the compiler would have reported the mistake.
+
+[Read more](#override)
 </details>
 
 <br>
 
-2. Which annotation element declaration is legal?
+2. Which `@Override` makes this code fail to compile? (Objective: `@Override`)
 
-   - [ ] A. `Integer count();`
-   - [ ] B. `String[] roles();`
-   - [ ] C. `CheckoutRequest request();`
-   - [ ] D. `String[][] matrix();`
+```java
+public class Q02 {
+    interface Shape {
+        double area();
 
-<details>
-<summary>Show answer</summary>
+        static String unit() {
+            return "cm2";
+        }
+    }
 
-B. A one-dimensional array of a legal element type is permitted.
+    static class Base {
+        static String kind() {
+            return "base";
+        }
 
-[Read more](#annotation-declaration-syntax)
+        private int sides() {
+            return 0;
+        }
 
+        protected Object copy() {
+            return new Base();
+        }
+    }
+
+    static class Square extends Base implements Shape {
+        @Override
+        public double area() {
+            return 4.0;
+        }
+
+        @Override
+        public Square copy() {
+            return new Square();
+        }
+
+        @Override
+        public String toString() {
+            return "square";
+        }
+
+        @Override
+        int sides() {
+            return 4;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(new Square().copy() + " " + new Square().area());
+    }
+}
+```
+
+- [ ] A. The one on `area()`
+- [ ] B. The one on `copy()`
+- [ ] C. The one on `toString()`
+- [ ] D. The one on `sides()`
+- [ ] E. None; the code compiles and prints `square 4.0`.
+
+<details><summary>Show answer</summary>
+
+D. `Base.sides()` is private. It is not inherited, so the method in `Square` is a new method and overrides nothing. A is fine: implementing an interface method counts. B is fine: an override may return a subtype, here `Square` for `Object`. C overrides the method of `Object`. E would be right without the fourth annotation.
+
+[Read more](#override)
 </details>
 
 <br>
 
-3. Choose two. What does `@FunctionalInterface` permit?
+3. Choose two. Which of these interfaces do not compile? (Objective: `@FunctionalInterface`)
 
-   - [ ] A. One effective abstract method
-   - [ ] B. Default methods
-   - [ ] C. Two incompatible abstract methods
-   - [ ] D. No abstract method
+```java
+import java.util.function.Supplier;
 
-<details>
-<summary>Show answer</summary>
+public class Q03 {
+    @FunctionalInterface
+    interface Priced {
+        int cents();
 
-A and B. Default methods do not add to the single abstract method requirement.
+        boolean equals(Object other);
+    }
 
-[Read more](#built-in-functionalinterface)
+    @FunctionalInterface
+    interface Named extends Priced {
+        String name();
+    }
 
+    @FunctionalInterface
+    interface Marker {
+        default int cents() {
+            return 0;
+        }
+    }
+
+    @FunctionalInterface
+    interface Source<T> extends Supplier<T> {
+        static <T> Source<T> of(T value) {
+            return () -> value;
+        }
+    }
+
+    @FunctionalInterface
+    interface Offer extends Priced {
+        @Override
+        int cents();
+
+        default String label() {
+            return cents() + " cents";
+        }
+    }
+
+    public static void main(String[] args) {
+        Offer offer = () -> 500;
+        System.out.println(offer.label() + " " + Source.of("KB").get());
+    }
+}
+```
+
+- [ ] A. `Priced`
+- [ ] B. `Named`
+- [ ] C. `Marker`
+- [ ] D. `Source`
+- [ ] E. `Offer`
+
+<details><summary>Show answer</summary>
+
+B and C. `Named` inherits `cents()` and adds `name()`: two abstract methods. `Marker` has a default method and no abstract one. A is fine: `equals(Object)` is a public method of `Object` and does not count. D inherits its one abstract method, `get()`, from `Supplier`, and adds a static method. E redeclares the inherited `cents()`, which is still one method, and adds a default method.
+
+[Read more](#functionalinterface)
 </details>
 
 <br>
 
-4. Why is `BusinessRuleProcessor` compiled before the application sources?
+4. What does this code print? (Objective: `@Deprecated`)
 
-    - [ ] A. The compiler must load processor bytecode before it can execute the processor
-    - [ ] B. Annotations cannot appear in source
-    - [ ] C. Runtime reflection requires a database
-    - [ ] D. JUL compiles processor classes
+```java
+public class Q04 {
+    static class Rates {
+        @Deprecated
+        static int vat() {
+            return 19;
+        }
 
-<details>
-<summary>Show answer</summary>
+        @Deprecated(since = "9", forRemoval = true)
+        static int oldVat() {
+            return 16;
+        }
 
-A. Processor source is not executable; a later compilation loads its already compiled class.
+        static int reduced() {
+            return 7;
+        }
+    }
 
-[Read more](#why-the-processor-compiles-first)
+    public static void main(String[] args) throws NoSuchMethodException {
+        Deprecated plain = Rates.class.getDeclaredMethod("vat").getAnnotation(Deprecated.class);
+        Deprecated removal = Rates.class.getDeclaredMethod("oldVat").getAnnotation(Deprecated.class);
+        Deprecated none = Rates.class.getDeclaredMethod("reduced").getAnnotation(Deprecated.class);
+        System.out.println("[" + plain.since() + "] " + plain.forRemoval() + " [" + removal.since() + "] "
+                + removal.forRemoval() + " " + (none != null));
+    }
+}
+```
 
+- [ ] A. `[] false [9] true false`
+- [ ] B. `[null] false [9] true false`
+- [ ] C. `[] true [9] true false`
+- [ ] D. `[] false [9] true true`
+- [ ] E. A `NullPointerException` is thrown, because `@Deprecated` is not kept until run time.
+
+<details><summary>Show answer</summary>
+
+A. The defaults of the two elements are the empty string and `false`. The second use sets both. The third method has no annotation, so `getAnnotation` returns `null`. B thinks an element can be `null`; it never is. C makes removal the default. D finds an annotation that is not there. E is wrong: `@Deprecated` has `RUNTIME` retention.
+
+[Read more](#deprecated)
 </details>
 
 <br>
 
-5. What can cause another annotation-processing round?
+5. Choose two. Which uses of `@SafeVarargs` do not compile? (Objective: `@SafeVarargs`)
 
-    - [ ] A. A processor generates a new source or class file
-    - [ ] B. A logger rejects FINE
-    - [ ] C. Reflection calls `getMethods`
-    - [ ] D. A formatter renders a record
+```java
+import java.util.List;
 
-<details>
-<summary>Show answer</summary>
+public class Q05 {
+    static class Tools {
+        @SafeVarargs
+        static <T> int a(T... items) {
+            return items.length;
+        }
 
-A. Newly generated declarations become roots for a later round.
+        @SafeVarargs
+        final <T> int b(T... items) {
+            return items.length;
+        }
 
-[Read more](#processing-rounds)
+        @SafeVarargs
+        <T> int c(T... items) {
+            return items.length;
+        }
 
+        @SafeVarargs
+        private <T> int d(T... items) {
+            return items.length;
+        }
+
+        @SafeVarargs
+        static <T> int e(List<T> items) {
+            return items.size();
+        }
+
+        @SafeVarargs
+        Tools(List<String>... lists) {
+            System.out.println(lists.length + d("x"));
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(Tools.a(1, 2) + new Tools(List.of("KB")).b("x"));
+    }
+}
+```
+
+- [ ] A. The one on `a`
+- [ ] B. The one on `b`
+- [ ] C. The one on `c`
+- [ ] D. The one on `d`
+- [ ] E. The one on `e`
+- [ ] F. The one on the constructor
+
+<details><summary>Show answer</summary>
+
+C and E. `c` is an instance method that is neither final nor private, so a subclass could override it. `e` has no varargs parameter. A is static, B is final, D is private, and F is a constructor: none of them can be overridden, and all have a varargs parameter.
+
+[Read more](#safevarargs)
 </details>
 
 <br>
 
-6. Which compiler-model operation includes annotation defaults?
+6. Choose three. Which classes carry an annotation that does not compile? (Objective: annotation use)
 
-    - [ ] A. `AnnotationMirror.getElementValues()`
-    - [ ] B. `Elements.getElementValuesWithDefaults(mirror)`
-    - [ ] C. `Class.getDeclaredMethods()`
-    - [ ] D. `Logger.getHandlers()`
+```java
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 
-<details>
-<summary>Show answer</summary>
+public class Q06 {
+    @Retention(RetentionPolicy.RUNTIME)
+    @interface Audit {
+        String value();
 
-B. The Elements service combines explicit values with defaults from the annotation declaration.
+        int level() default 1;
 
-[Read more](#annotationmirror-and-annotationvalue)
+        String[] tags() default {};
+    }
 
+    @Audit("a")
+    static class One {
+    }
+
+    @Audit(value = "b", level = 2)
+    static class Two {
+    }
+
+    @Audit("c", level = 2)
+    static class Three {
+    }
+
+    @Audit(level = 2)
+    static class Four {
+    }
+
+    @Audit(value = "e", tags = "x")
+    static class Five {
+    }
+
+    @Audit(value = "f", level = "2")
+    static class Six {
+    }
+
+    public static void main(String[] args) {
+        System.out.println(One.class.getAnnotation(Audit.class).value());
+    }
+}
+```
+
+- [ ] A. `One`
+- [ ] B. `Two`
+- [ ] C. `Three`
+- [ ] D. `Four`
+- [ ] E. `Five`
+- [ ] F. `Six`
+
+<details><summary>Show answer</summary>
+
+C, D and F. `Three` uses the shorthand for `value` next to a named element. `Four` leaves out `value`, which has no default. `Six` gives a `String` for an `int` element. A uses the shorthand correctly, B names both elements, and E gives one string for an array element, which is allowed without braces.
+
+[Read more](#annotation-use-syntax)
 </details>
 
 <br>
 
-7. What is the result of `Messager` reporting `Diagnostic.Kind.ERROR`?
+7. What does this code print? (Objective: Java Logging API)
 
-    - [ ] A. The compiler ignores it
-    - [ ] B. The annotated method runs with a warning
-    - [ ] C. Compilation fails
-    - [ ] D. Runtime reflection removes the annotation
+```java
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
-<details>
-<summary>Show answer</summary>
+public class Q07 {
+    static class Printer extends Handler {
+        @Override
+        public void publish(LogRecord record) {
+            if (isLoggable(record)) {
+                System.out.print(record.getMessage() + " ");
+            }
+        }
 
-C. An ERROR diagnostic makes the compilation unsuccessful.
+        @Override
+        public void flush() {
+        }
 
-[Read more](#validation-with-messager)
+        @Override
+        public void close() {
+        }
+    }
 
+    public static void main(String[] args) {
+        Logger logger = Logger.getLogger("quiz.seven");
+        logger.setUseParentHandlers(false);
+        Handler printer = new Printer();
+        logger.addHandler(printer);
+
+        logger.setLevel(Level.FINE);
+        printer.setLevel(Level.INFO);
+        logger.severe("A");
+        logger.info("B");
+        logger.config("C");
+        logger.fine("D");
+
+        logger.setLevel(Level.WARNING);
+        printer.setLevel(Level.ALL);
+        logger.warning("E");
+        logger.info("F");
+        logger.finest("G");
+        System.out.println("end");
+    }
+}
+```
+
+- [ ] A. `A B C D E end`
+- [ ] B. `A B E end`
+- [ ] C. `A B E F G end`
+- [ ] D. `A E end`
+- [ ] E. `A B C D E F G end`
+
+<details><summary>Show answer</summary>
+
+B. In the first part the logger passes `FINE` and above, but the handler takes `INFO` and above: `A` and `B`. In the second part the handler takes everything, but the logger passes `WARNING` and above: `E` only. A ignores the handler's level in the first part. C ignores the logger's level in the second. D places `INFO` below the handler's threshold. E ignores all levels.
+
+[Read more](#loggers-and-levels)
 </details>
 
 <br>
 
-8. Why does the runtime framework unwrap `InvocationTargetException`?
+8. What does this code print? (Objective: Java Logging API)
 
-    - [ ] A. To recover the original exception thrown by the invoked checkout method
-    - [ ] B. To generate a source file
-    - [ ] C. To change CLASS retention to RUNTIME
-    - [ ] D. To discover annotation processors
+```java
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
-<details>
-<summary>Show answer</summary>
+public class Q08 {
+    static class Printer extends Handler {
+        @Override
+        public void publish(LogRecord record) {
+            if (isLoggable(record)) {
+                System.out.print(record.getMessage() + " ");
+            }
+        }
 
-A. Reflection wraps a target failure; unwrapping preserves the business failure and its cause chain.
+        @Override
+        public void flush() {
+        }
 
-[Read more](#reflective-failure-semantics)
+        @Override
+        public void close() {
+        }
+    }
 
+    public static void main(String[] args) {
+        Logger parent = Logger.getLogger("quiz.eight");
+        Logger child = Logger.getLogger("quiz.eight.child");
+        parent.setUseParentHandlers(false);
+        parent.setLevel(Level.WARNING);
+        parent.addHandler(new Printer());
+        child.addHandler(new Printer());
+
+        System.out.print(child.getLevel() + " " + (child.getParent() == parent) + " ");
+        child.info("A");
+        child.warning("B");
+        child.setLevel(Level.INFO);
+        child.info("C");
+        parent.info("D");
+        System.out.println("end");
+    }
+}
+```
+
+- [ ] A. `null true B B C C end`
+- [ ] B. `null true B C end`
+- [ ] C. `WARNING true B B C end`
+- [ ] D. `null true A A B B C C D end`
+- [ ] E. `null true B B C C D end`
+
+<details><summary>Show answer</summary>
+
+A. The child has no level of its own: `getLevel()` is `null`, and its effective level is the parent's `WARNING`. So `A` is dropped and `B` passes, and `B` goes to the child's handler and to the parent's handler: twice. After `child.setLevel(Level.INFO)`, `C` passes at the child and again goes to both handlers; the parent's level is not asked on the way up. `D` is logged on the parent itself, whose level is `WARNING`: dropped. B forgets the parent's handler. C reports the inherited level as the child's own, and stops `C` at the parent. D ignores the levels. E lets `D` pass.
+
+[Read more](#logger-names-and-parents)
 </details>
 
 <br>
 
-9. How should code preserve an exception's stack trace and cause in JUL?
+9. What does this code print? (Objective: Java Logging API)
 
-   - [ ] A. Log only `exception.getMessage()`
-   - [ ] B. Pass the Throwable to a logging overload
-   - [ ] C. Convert the Throwable to a level
-   - [ ] D. Add `@SuppressWarnings`
+```java
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 
-<details>
-<summary>Show answer</summary>
+public class Q09 {
+    static int calls = 0;
 
-B. The LogRecord then retains the Throwable and its complete diagnostic context.
+    static String text(String value) {
+        calls++;
+        return value;
+    }
 
-[Read more](#logrecord-and-throwable-preservation)
+    public static void main(String[] args) {
+        Logger logger = Logger.getLogger("quiz.nine");
+        logger.setUseParentHandlers(false);
+        logger.setLevel(Level.INFO);
+        logger.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                System.out.print(record.getMessage() + " | " + new SimpleFormatter().formatMessage(record) + " | ");
+            }
 
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+
+        logger.fine(text("a"));
+        logger.fine(() -> text("b"));
+        logger.log(Level.FINE, text("c"), text("d"));
+        logger.log(Level.INFO, "order {0} has {1} lines", new Object[] {"O-1", 2});
+        logger.config(() -> text("e"));
+        System.out.println(calls);
+    }
+}
+```
+
+- [ ] A. `order {0} has {1} lines | order O-1 has 2 lines | 3`
+- [ ] B. `order O-1 has 2 lines | order O-1 has 2 lines | 3`
+- [ ] C. `order {0} has {1} lines | order O-1 has 2 lines | 5`
+- [ ] D. `order {0} has {1} lines | order O-1 has 2 lines | 0`
+- [ ] E. `order {0} has {1} lines | order {0} has {1} lines | 3`
+
+<details><summary>Show answer</summary>
+
+A. The record keeps the message with its placeholders; `getMessage()` returns it unchanged. The formatter's `formatMessage` puts the parameters in. `text` is called for `a`, `c` and `d`: plain arguments are evaluated before the call, wanted or not. The suppliers for `b` and `e` are never asked, since `FINE` and `CONFIG` are below the logger's `INFO`. B thinks the logger fills in the parameters. C counts the suppliers. D thinks nothing is evaluated for a record that is dropped. E thinks nobody fills in the parameters.
+
+[Read more](#messages-parameters-and-suppliers)
 </details>
 
 <br>
 
-10. A logger accepts FINE, but its only handler has level INFO. What happens to a FINE record?
+10. What does this code print? (Objective: Java Logging API)
 
-    - [ ] A. The handler publishes it
-    - [ ] B. The handler rejects it
-    - [ ] C. Its level becomes INFO
-    - [ ] D. JUL throws an exception
+```java
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-<details>
-<summary>Show answer</summary>
+public class Q10 {
+    public static void main(String[] args) {
+        Logger logger = Logger.getLogger("quiz.ten");
+        logger.setLevel(Level.CONFIG);
+        System.out.print(logger.isLoggable(Level.INFO) + " ");
+        System.out.print(logger.isLoggable(Level.FINE) + " ");
+        System.out.print(logger.isLoggable(Level.CONFIG) + " ");
+        System.out.print((Level.SEVERE.intValue() < Level.WARNING.intValue()) + " ");
+        logger.setLevel(Level.ALL);
+        System.out.print(logger.isLoggable(Level.FINEST) + " ");
+        System.out.println(Logger.getLogger("").getLevel());
+    }
+}
+```
 
-B. Handler filtering is a separate gate after logger acceptance.
+- [ ] A. `true false true false true INFO`
+- [ ] B. `true true true false true INFO`
+- [ ] C. `true false false false true INFO`
+- [ ] D. `true false true true true INFO`
+- [ ] E. `true false true false true null`
 
-[Read more](#logger-and-handler-filtering)
+<details><summary>Show answer</summary>
 
+A. With the level `CONFIG`, `INFO` and `CONFIG` itself pass and `FINE` does not. `SEVERE` is the highest level, 1000 against 900 for `WARNING`, so the comparison is `false`. `ALL` lets `FINEST` pass. The root logger, with the empty name, has the level `INFO` unless a configuration says otherwise. B puts `FINE` above `CONFIG`. C excludes the threshold itself. D turns the order of the levels round. E gives the root no level.
+
+[Read more](#loggers-and-levels)
 </details>
-
-## Debugging
-
-For annotation failures, inspect declaration syntax, legal element values, target, retention, and the exact consumer. Use `javac -Xlint:all -Werror` for compiler contracts and `javap -v` to determine whether metadata entered the class file and whether it is runtime-visible.
-
-For a processor that does not run, verify the processor was compiled first, then inspect processor path, explicit `-processor` selection or service registration, canonical supported annotation names, source version, and build-tool processing settings.
-
-For wrong generated output, print round roots temporarily, inspect direct annotation mirrors, compare explicit values with values including defaults, flatten repeatable containers, and inspect the generated source under `-s`. Start every check from a clean build directory.
-
-For duplicate-file errors, find every generation path and processing round. Generate each path once, avoid final-round generation, and pass accurate originating elements.
-
-For unexpected runtime dispatch, print candidate classes and methods before invocation, validate complete signatures, reject ambiguity, and preserve `InvocationTargetException.getCause()`.
-
-For repeated or inherited lookup errors, compare `getAnnotation`, `getDeclaredAnnotation`, `getAnnotationsByType`, and `getDeclaredAnnotationsByType`. Verify that inheritance is through a superclass and repetition uses a compatible container.
-
-For missing logs, trace effective logger level, logger filter, handler attachment, parent propagation, each handler level, each handler filter, formatter, and destination. Do not add duplicate handlers before finding the failed gate.
-
-For unstable log assertions, remove timestamps, thread assumptions, environment-specific logger names, and locale-sensitive Number or date rendering. Install an isolated handler and assert structured record facts before rendered text when practical.
-
-For lost failure context, inspect `LogRecord.getThrown()`. Repair the logging overload rather than embedding only the exception message.
 
 ## Practice Lab
 
-Build a small annotation-driven command system with both a JSR 269 processor and a runtime dispatcher, then add production-oriented event logging.
+Write a stock audit in one file, `StockAudit.java`, that uses all five standard annotations and a logger.
 
-**Expected behavior:** source processing rejects malformed commands and generates a deterministic command index; runtime processing discovers and invokes valid commands; both models agree; logger output passes explicit logger and handler gates without duplicate or sensitive records.
+1. Declare a functional interface `StockRule` with `boolean accepts(int stock)` and a default method `and`. Annotate it.
+2. Declare a record `Item(String code, int stock)` whose `toString` returns the code only. Annotate the method.
+3. Write a handler class that prints each record it accepts to `System.out` as level, a colon, the formatted message and, if the record carries an exception, the exception in square brackets. `new SimpleFormatter().formatMessage(record)` puts the parameters in.
+4. Get a logger named `shop.stock.audit`. Cut it off from the root's handler, add yours, and set the logger's level to `CONFIG`.
+5. Write `static <R extends StockRule> int firstFailing(int stock, R... rules)`: the number of the first rule, counted from 1, that rejects the stock, or 0. It throws `IllegalArgumentException("negative stock")` for a negative stock. Compile with `-Xlint:all`, read the warning, and decide which annotation removes it and why it is allowed here.
+6. In a second top-level class in the same file, write a method `passes(int stock)`, deprecated since version 2.0, with a Javadoc comment that names the replacement. Call it from a method of `StockAudit`, read the warning, and silence it for that one method.
+7. Write `static String describe(Item item)` that counts its calls in a static field and returns a text such as `KB-21 has stock 3`.
+8. In `main`, check the items `KB-21` with stock 3, `MS-10` with stock -1 and `HD-5` with stock 40 against three rules: more than 0, at least 5, at most 500. For each item log at `FINE` a description, built by a supplier; then at `INFO` the text `checking {0} with {1} rules`, with parameters.
+9. If a rule fails, log at `WARNING` which one, and note the finding. If all pass, log at `CONFIG` `passed: ` and the description, built by a supplier. If the check throws, log at `SEVERE` with the exception, and note an error.
+10. Print the findings, the number of descriptions built, and the result of the old check for `KB-21`. Before you run it: how many descriptions are built, and which of the three `FINE` records appears?
 
-**Requirements:**
+Try it before you open the model solution in [`solution/StockAudit.java`](solution/StockAudit.java). The expected output is at its top.
 
-1. Write exact expected output before changing code.
-2. Declare runtime `@Command` and repeatable `@Permission` annotations with narrow targets and conservative defaults.
-3. Compile `CommandProcessor` in a separate first stage.
-4. Configure the second compilation with an explicit processor path and processor name.
-5. Use `TypeElement`, `ExecutableElement`, `TypeMirror`, and semantic `Types` checks rather than parsing source text.
-6. Read both explicit annotation values and declaration defaults.
-7. Flatten direct and container forms of the repeatable annotation.
-8. Reject private commands, wrong parameter types, duplicate names, and unsupported return types through element-attached ERROR diagnostics.
-9. Include invalid fixtures proving every diagnostic path.
-10. Generate a deterministic Java command index with accurate originating elements.
-11. Prove that generation happens once across processing rounds.
-12. Inspect generated source before running the application.
-13. Add a runtime registry that builds the equivalent model through reflection.
-14. Add a runtime dispatcher that rejects zero or multiple method matches.
-15. Invoke one command and unwrap `InvocationTargetException` without losing its cause.
-16. Compare generated and runtime indexes for equality.
-17. Add a CLASS-retained annotation and prove with `javap -v` that reflection cannot read it.
-18. Add a SOURCE-retained annotation and show that it does not enter the class file.
-19. Compare declared and inherited class lookup, including the fact that method annotations are not inherited onto overrides.
-20. Use `@Override`, `@FunctionalInterface`, `@Deprecated`, and one narrowly justified `@SuppressWarnings` use.
-21. Configure one logger with parent handlers disabled and two handlers at different levels.
-22. Add a filter that accepts records for one order ID without logging recursively.
-23. Use one parameterized message and one deferred supplier message.
-24. Log one invoked-command failure with its original Throwable, then propagate or translate by explicit policy.
-25. Redact a simulated sensitive field before any diagnostic call.
-26. Prevent locale-dependent numeric rendering in exact output.
-27. Compile with strict Java 21 lint settings and run repeatedly from a clean build directory.
-28. Delete generated output and prove the two-stage build recreates it.
+## What Next
 
-**Transfer question:** Sketch the processing pipelines for a component-injection tool and a persistence mapper. For each one, identify annotation discovery, metadata validation, generated versus runtime model, object construction or SQL/JDBC action, caching, failure translation, logging, and shutdown ownership. State which checks can happen during compilation and which require runtime configuration.
+[Unit 42](../42-exam-simulation/unit-42.md) is the exam simulation: questions across all the units, under exam conditions.

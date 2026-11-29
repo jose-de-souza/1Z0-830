@@ -9,7 +9,7 @@ public final class CheckoutDiagnosticsApplication {
     }
 
     public static void main(String[] args) throws NoSuchMethodException {
-        Logger logger = Logger.getLogger("store.checkout.unit39");
+        Logger logger = Logger.getLogger("store.checkout");
         logger.setUseParentHandlers(false);
         logger.setLevel(Level.ALL);
         var handler = new CollectingLogHandler();
