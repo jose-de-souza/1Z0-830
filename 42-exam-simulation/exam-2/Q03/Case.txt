@@ -1,0 +1,6 @@
+// objective: Using Object-Oriented Concepts in Java
+// key: A, B, E
+// expect: does not compile
+// message: stock is not public in Item; cannot be accessed from outside package
+// message: weight has protected access in Item
+// message: 2 errors

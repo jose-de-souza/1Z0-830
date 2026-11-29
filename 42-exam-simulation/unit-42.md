@@ -112,6 +112,7 @@ A way to read a question, in four passes:
 | Exam | Questions | Answers |
 | --- | --- | --- |
 | Mock exam 1 | [exam-1.md](exam-1.md) | [exam-1-answers.md](exam-1-answers.md) |
+| Mock exam 2 | [exam-2.md](exam-2.md) | [exam-2-answers.md](exam-2-answers.md) |
 
 Leave at least a few days between two exams, and use them for the drills below. Do not sit the same exam twice within a month; you would be testing your memory of the questions.
 
@@ -146,18 +147,18 @@ For every question you missed or guessed, also when the guess was right:
 
 After scoring, count your points for each objective. The table says which questions belong to it, and which units to repeat when you lost more than a third of them.
 
-| Objective | Units | Mock exam 1 |
-| --- | --- | --- |
-| Handling Date, Time, Text, Numeric and Boolean Values | 02 to 05, 31 | 2, 5, 32, 33, 39, 45 |
-| Controlling Program Flow | 06, 07, 17 | 14, 19, 36, 46 |
-| Using Object-Oriented Concepts in Java | 08 to 17 | 4, 6, 11, 13, 20, 22, 24, 29, 30, 43, 50 |
-| Handling Exceptions | 18, 19 | 3, 15, 26, 49 |
-| Working with Arrays and Collections | 20 to 25 | 12, 17, 35, 38, 48 |
-| Working with Streams and Lambda Expressions | 26 to 30 | 9, 10, 28, 31, 34, 37, 42 |
-| Packaging and Deploying Java Code | 38 to 40 | 1, 7, 27, 47 |
-| Managing Concurrent Code Execution | 36, 37 | 18, 21, 40, 41 |
-| Using Java I/O API | 33 to 35 | 8, 16, 44 |
-| Implementing Localization | 32 | 23, 25 |
+| Objective | Units | Mock exam 1 | Mock exam 2 |
+| --- | --- | --- | --- |
+| Handling Date, Time, Text, Numeric and Boolean Values | 02 to 05, 31 | 2, 5, 32, 33, 39, 45 | 4, 10, 17, 18, 30, 31 |
+| Controlling Program Flow | 06, 07, 17 | 14, 19, 36, 46 | 12, 33, 39, 40 |
+| Using Object-Oriented Concepts in Java | 08 to 17 | 4, 6, 11, 13, 20, 22, 24, 29, 30, 43, 50 | 3, 7, 8, 20, 21, 23, 26, 28, 29, 32, 44 |
+| Handling Exceptions | 18, 19 | 3, 15, 26, 49 | 13, 16, 43, 47 |
+| Working with Arrays and Collections | 20 to 25 | 12, 17, 35, 38, 48 | 2, 22, 24, 25, 34 |
+| Working with Streams and Lambda Expressions | 26 to 30 | 9, 10, 28, 31, 34, 37, 42 | 1, 6, 27, 38, 45, 46, 48 |
+| Packaging and Deploying Java Code | 38 to 40 | 1, 7, 27, 47 | 14, 19, 36, 42 |
+| Managing Concurrent Code Execution | 36, 37 | 18, 21, 40, 41 | 11, 15, 41, 49 |
+| Using Java I/O API | 33 to 35 | 8, 16, 44 | 9, 35, 50 |
+| Implementing Localization | 32 | 23, 25 | 5, 37 |
 
 A drill for one objective: do the quiz of each of its units again, on paper, ten questions in 24 minutes. Then, for each trap of those units, cover the corrected version and say what is wrong before you look.
 
