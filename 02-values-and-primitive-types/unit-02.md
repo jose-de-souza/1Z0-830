@@ -454,10 +454,18 @@ Fix: `aisle += 1;` or `aisle++;`, which both contain the hidden cast and leave `
 **Trap 8: comparing floating-point results with `==`.**
 
 ```java
-System.out.println(0.1 + 0.2 == 0.3);
+double first = 0.1;
+double second = 0.2;
+System.out.println(first + second == 0.3);
+System.out.println(first + second);
 ```
 
-This prints `false`. Fix: calculate in whole cents with `long`, where `10 + 20 == 30` is `true`.
+```text
+false
+0.30000000000000004
+```
+
+Fix: calculate in whole cents with `long`, where `10 + 20 == 30` is `true`.
 
 ## Worked Trace
 
