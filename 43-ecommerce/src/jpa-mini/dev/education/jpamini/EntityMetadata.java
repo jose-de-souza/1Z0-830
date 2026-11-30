@@ -35,7 +35,20 @@ final class EntityMetadata<T> {
     private final RecordComponent version;
     private final Constructor<T> constructor;
 
-    EntityMetadata(Class<T> type) {
+    private static final ClassValue<EntityMetadata<?>> CACHE = new ClassValue<>() {
+        @Override
+        protected EntityMetadata<?> computeValue(Class<?> type) {
+            return new EntityMetadata<>(type);
+        }
+    };
+
+    /** The annotations of a class do not change, so they are read once for each entity class. */
+    @SuppressWarnings("unchecked")
+    static <T> EntityMetadata<T> of(Class<T> type) {
+        return (EntityMetadata<T>) CACHE.get(type);
+    }
+
+    private EntityMetadata(Class<T> type) {
         if (!type.isAnnotationPresent(Entity.class) || !type.isRecord()) {
             throw new IllegalArgumentException(type.getName() + " must be an @Entity record");
         }
@@ -128,11 +141,10 @@ final class EntityMetadata<T> {
             RecordComponent component = components.get(index);
             OneToMany oneToMany = component.getAnnotation(OneToMany.class);
             if (oneToMany != null) {
+                Object owner = rows.getObject(idColumn());
                 arguments[index] = oneToMany.fetch() == FetchType.EAGER
-                        ? session.findBy(oneToMany.targetEntity(), oneToMany.mappedBy(), rows.getObject(idColumn()))
-                        : List.of();
-            } else if (component.isAnnotationPresent(ManyToMany.class)) {
-                arguments[index] = List.of();
+                        ? session.findBy(oneToMany.targetEntity(), oneToMany.mappedBy(), owner)
+                        : session.lazy(oneToMany.targetEntity(), oneToMany.mappedBy(), owner);
             } else if (component.isAnnotationPresent(Transient.class)) {
                 arguments[index] = defaultValue(component.getType());
             } else if (component.isAnnotationPresent(Embedded.class)) {
@@ -183,8 +195,7 @@ final class EntityMetadata<T> {
 
     private List<Property> properties(RecordComponent component) {
         if (component.isAnnotationPresent(Transient.class)
-                || component.isAnnotationPresent(OneToMany.class)
-                || component.isAnnotationPresent(ManyToMany.class)) {
+                || component.isAnnotationPresent(OneToMany.class)) {
             return List.of();
         }
         Embedded embedded = component.getAnnotation(Embedded.class);
@@ -218,7 +229,11 @@ final class EntityMetadata<T> {
         OneToOne oneToOne = property.outer().getAnnotation(OneToOne.class);
         Class<?> target = manyToOne != null ? manyToOne.targetEntity() : oneToOne == null ? null : oneToOne.targetEntity();
         if (target != null) {
-            EntityMetadata<?> targetMetadata = new EntityMetadata<>(target);
+            if (oneToOne != null) {
+                // A one-to-one partner belongs to one row only.
+                definition.append(" UNIQUE");
+            }
+            EntityMetadata<?> targetMetadata = EntityMetadata.of(target);
             definition.append(" REFERENCES ").append(targetMetadata.table()).append('(')
                     .append(targetMetadata.idColumn()).append(')');
         }
@@ -234,7 +249,12 @@ final class EntityMetadata<T> {
     private int bind(PreparedStatement statement, T entity, List<Property> bound, int start) throws SQLException {
         int parameter = start;
         for (Property property : bound) {
-            statement.setObject(parameter++, databaseValue(property, property.value(entity)));
+            Object value = property.value(entity);
+            if (property.outer() == version && value == null) {
+                // A new entity may leave its version empty; the first version is 0.
+                value = convertNumber(0, version.getType());
+            }
+            statement.setObject(parameter++, databaseValue(property, value));
         }
         return parameter;
     }
@@ -307,6 +327,8 @@ final class EntityMetadata<T> {
         Column column = component.getAnnotation(Column.class);
         if (column != null && !column.columnDefinition().isBlank()) return column.columnDefinition();
         Class<?> valueType = component.getType();
+        Enumerated enumerated = component.getAnnotation(Enumerated.class);
+        if (valueType.isEnum() && enumerated != null && enumerated.value() == EnumType.ORDINAL) return "INTEGER";
         if (valueType == String.class || valueType.isEnum()) return "VARCHAR(" + (column == null ? 255 : column.length()) + ")";
         if (valueType == Long.class || valueType == long.class) return "BIGINT";
         if (valueType == Integer.class || valueType == int.class) return "INTEGER";

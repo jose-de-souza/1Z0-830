@@ -11,14 +11,31 @@ import java.util.Optional;
 
 public final class Session {
     private final Connection connection;
+    private final Database database;
 
-    Session(Connection connection) {
+    Session(Connection connection, Database database) {
         this.connection = connection;
+        this.database = database;
+    }
+
+    private PreparedStatement prepare(String sql) throws SQLException {
+        database.sending(sql);
+        return connection.prepareStatement(sql);
+    }
+
+    private PreparedStatement prepareInsert(String sql) throws SQLException {
+        database.sending(sql);
+        return connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+    }
+
+    /** The related rows of a lazy relationship: nothing is read until the list is used. */
+    <T> List<T> lazy(Class<T> entityType, String componentName, Object value) {
+        return new LazyList<>(() -> database.read(session -> session.findBy(entityType, componentName, value)));
     }
 
     public <T> List<T> findAll(Class<T> entityType) {
-        EntityMetadata<T> metadata = new EntityMetadata<>(entityType);
-        try (PreparedStatement statement = connection.prepareStatement(metadata.selectAllSql());
+        EntityMetadata<T> metadata = EntityMetadata.of(entityType);
+        try (PreparedStatement statement = prepare(metadata.selectAllSql());
                 ResultSet rows = statement.executeQuery()) {
             List<T> entities = new ArrayList<>();
             while (rows.next()) {
@@ -31,8 +48,8 @@ public final class Session {
     }
 
     public <T> Optional<T> findById(Class<T> entityType, Object id) {
-        EntityMetadata<T> metadata = new EntityMetadata<>(entityType);
-        try (PreparedStatement statement = connection.prepareStatement(metadata.selectByIdSql())) {
+        EntityMetadata<T> metadata = EntityMetadata.of(entityType);
+        try (PreparedStatement statement = prepare(metadata.selectByIdSql())) {
             statement.setObject(1, id);
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next() ? Optional.of(metadata.read(rows, this)) : Optional.empty();
@@ -44,8 +61,7 @@ public final class Session {
 
     public <T> T insert(T entity) {
         EntityMetadata<T> metadata = metadataFor(entity);
-        try (PreparedStatement statement = connection.prepareStatement(
-                metadata.insertSql(), Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement statement = prepareInsert(metadata.insertSql())) {
             metadata.bindInsert(statement, entity);
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
@@ -61,7 +77,7 @@ public final class Session {
 
     public <T> T update(T entity) {
         EntityMetadata<T> metadata = metadataFor(entity);
-        try (PreparedStatement statement = connection.prepareStatement(metadata.updateSql())) {
+        try (PreparedStatement statement = prepare(metadata.updateSql())) {
             metadata.bindUpdate(statement, entity);
             if (statement.executeUpdate() != 1) {
                 throw new PersistenceException("Optimistic update failed for " + metadata.table(), null);
@@ -73,8 +89,8 @@ public final class Session {
     }
 
     public <T> List<T> findBy(Class<T> entityType, String componentName, Object value) {
-        EntityMetadata<T> metadata = new EntityMetadata<>(entityType);
-        try (PreparedStatement statement = connection.prepareStatement(metadata.selectByColumnSql(componentName))) {
+        EntityMetadata<T> metadata = EntityMetadata.of(entityType);
+        try (PreparedStatement statement = prepare(metadata.selectByColumnSql(componentName))) {
             statement.setObject(1, value);
             try (ResultSet rows = statement.executeQuery()) {
                 List<T> entities = new ArrayList<>();
@@ -90,7 +106,7 @@ public final class Session {
 
     public <T> void delete(T entity) {
         EntityMetadata<T> metadata = metadataFor(entity);
-        try (PreparedStatement statement = connection.prepareStatement(metadata.deleteSql())) {
+        try (PreparedStatement statement = prepare(metadata.deleteSql())) {
             statement.setObject(1, metadata.idValue(entity));
             if (statement.executeUpdate() != 1) {
                 throw new IllegalArgumentException("No " + metadata.table() + " row matches the entity id");
@@ -102,7 +118,7 @@ public final class Session {
 
     @SuppressWarnings("unchecked")
     private static <T> EntityMetadata<T> metadataFor(T entity) {
-        return new EntityMetadata<>((Class<T>) entity.getClass());
+        return EntityMetadata.of((Class<T>) entity.getClass());
     }
 
     private static PersistenceException failure(

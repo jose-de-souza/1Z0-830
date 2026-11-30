@@ -1,6 +1,5 @@
 package ecommerce;
 
-import dev.education.jpamini.CascadeType;
 import dev.education.jpamini.Column;
 import dev.education.jpamini.Entity;
 import dev.education.jpamini.Enumerated;
@@ -29,8 +28,8 @@ public record PurchaseOrder(
         @Column(columnDefinition = "DECIMAL(12, 2)") BigDecimal total,
         @Column LocalDateTime createdAt,
         @Version @Column Integer version,
-        @OneToMany(targetEntity = OrderLine.class, mappedBy = "orderId",
-                cascade = CascadeType.ALL, fetch = FetchType.EAGER) List<OrderLine> lines) {
+        @OneToMany(targetEntity = OrderLine.class, mappedBy = "orderId", fetch = FetchType.EAGER)
+        List<OrderLine> lines) {
     /** The same order, cancelled and with its payment given back. The version is left to the update. */
     public PurchaseOrder cancelled() {
         return new PurchaseOrder(id, customerId, OrderStatus.CANCELLED, PaymentStatus.REFUNDED, shippingMethod,

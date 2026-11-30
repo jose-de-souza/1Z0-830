@@ -1,12 +1,12 @@
 [Index](../README.md) | Previous: [42 Exam Simulation](../42-exam-simulation/unit-42.md)
 
-# Beyond the Exam: An Ecommerce Application on JDBC
+# Ecommerce: From the Database to the Browser
 
 | | |
 | --- | --- |
-| Exam objective | None. JDBC was an objective of the Java 11 and Java 17 exams and is not one of `1Z0-830`. This unit is the closing project of the course: it puts records, annotations, reflection, streams, exceptions, virtual threads and JAR files to work in one program that you can run, test and change. |
+| What this unit is for | The work that comes after the certificate. A Java developer's first weeks are spent in a web application on a database, held together by Spring Boot and Jakarta Persistence. This unit builds one, and builds small versions of those two frameworks from source, so that their annotations stop being magic. It puts records, annotations, reflection, streams, exceptions, virtual threads and JAR files to work in one program that you can run, test and change. The exam `1Z0-830` asks nothing from here; JDBC was an objective up to Java 17. |
 | Prerequisites | [Unit 17](../17-records-sealed-and-patterns/unit-17.md) (records), [Unit 19](../19-try-with-resources/unit-19.md) (try-with-resources), [Unit 39](../39-jpms-services-and-reflection/unit-39.md) (reflection), [Unit 40](../40-jars-and-runtime-images/unit-40.md) (JAR files and the manifest) and [Unit 41](../41-annotations-and-logging/unit-41.md) (annotations). No knowledge of SQL beyond `SELECT`, `INSERT`, `UPDATE` and `DELETE` is needed. |
-| Study time | About 10 hours: 2 hours for JDBC, 4 hours to read the application along with this page, 1 hour for the quiz, 3 hours for the lab. |
+| Study time | About 14 hours: 2 hours for JDBC, 5 hours to read the application and the two libraries along with this page, 2 hours for the quiz, 5 hours for the two labs. |
 
 ## Goal
 
@@ -41,6 +41,8 @@ The whole application of this unit is built around that one idea. Everything els
 | identity column | A primary key for which the database generates the next number. |
 | optimistic locking | Refusing an update if the row was changed since the program read it. The row carries a version number for this. |
 | entity | A record whose instances are stored as the rows of one table. |
+| lazy loading | Reading related rows only when the program first uses them. |
+| N+1 problem | One query for a list of N rows, and then one more query for each of them. |
 | bean | An object that the container of the application creates and hands to the objects that need it. |
 | dependency injection | Giving an object what it needs through its constructor, instead of letting it create or look up those things itself. |
 | proxy | An object that stands in front of another one, with the same interface, and does something before and after each call. |
@@ -59,6 +61,18 @@ java Build.java test
 Expected output:
 
 ```text
+ok  annotations become the columns, keys and constraints of CREATE TABLE
+ok  a record is inserted and read back, with generated id, enum and embedded record
+ok  @Version lets the first update through and refuses the stale one
+ok  the database refuses a missing parent and a second one-to-one partner
+ok  a lazy list is read when it is first used, an eager one with its owner
+ok  a transaction commits everything or, after an exception, nothing
+JpaMiniTest passed
+ok  the container creates each bean once and passes it to every constructor that asks for its type
+ok  a missing bean, two candidates, a circle and a proxy without interface are refused at the start
+ok  the proxy runs @Transactional methods in a transaction, and only calls that come through it
+ok  requests reach controller methods with converted parameters, and exceptions become statuses
+SpringMiniTest passed
 ok  the five pages are served, and the first start filled the catalog
 ok  a customer is registered, with the embedded address stored and read back
 ok  checkout commits the order, its line and the new stock together
@@ -70,7 +84,7 @@ ok  an update from a stale version is rejected
 ApplicationTest passed
 ```
 
-The test starts the real server on a free port, with a database that exists in memory only, and uses it over HTTP as a browser would. It can be run any number of times and leaves no file behind.
+Three test classes run, one for each library and one for the application. `JpaMiniTest` and `SpringMiniTest` use each library alone, with entities and beans of their own. `ApplicationTest` starts the real server on a free port, with a database that exists in memory only, and uses it over HTTP as a browser would. All of them can be run any number of times and leave no file behind.
 
 Start the application:
 
@@ -109,7 +123,7 @@ The folder:
 |-- src/jpa-mini/               library 1: records to tables, transactions
 |-- src/springboot-mini/        library 2: container, HTTP routes, transactional proxy
 |-- src/app/ecommerce/          the application
-|-- test/ecommerce/             ApplicationTest and its helper Shop
+|-- test/                       one test class for each library, ApplicationTest for the application
 |-- web/                        five pages, one stylesheet, one script
 |-- solution/                   the model solution of the lab
 |-- h2-console-practice.sql     SQL to try against the running application
@@ -469,7 +483,54 @@ Read the output against the record:
 
 Every annotation of the library has `@Retention(RetentionPolicy.RUNTIME)`; without it, reflection would not see it ([Unit 41](../41-annotations-and-logging/unit-41.md#annotations-on-annotations)). `EntityMetadata` gets the components with `Class.getRecordComponents()`, reads a value with the component's accessor method, and creates a record from a row with the canonical constructor. That is why the entities are records: the list of components is the list of columns, in order.
 
-`jpa-mini` also declares `@OneToOne`, `@ManyToMany`, `@Transient` and `CascadeType`. The application uses none of the first three. `@ManyToMany` and the `cascade` element are declared and read, but the library creates no join table and cascades nothing; an order line is saved by its own `save` call.
+`jpa-mini` has two more annotations that the application does not use: `@OneToOne`, a foreign key that is also `UNIQUE`, and `@Transient`, a component without a column. `JpaMiniTest` uses both. The library has no many-to-many relationship and does not save related records for you: an order line is saved by its own `save` call.
+
+## Lazy and Eager Loading
+
+**Rule: a `@OneToMany` list with `FetchType.EAGER` is read together with its owner; with `FetchType.LAZY`, the default, it is read when the program first looks into it.**
+
+`Database.onSql` hands every SQL text to a listener before it is sent. [`rules/LazyLoading.java`](rules/LazyLoading.java) stores three carts with one item each and then prints what goes to the database:
+
+```java
+database.onSql(sql -> System.out.println("  SQL: " + sql));
+System.out.println("read the carts");
+List<Cart> all = carts.findAll();
+System.out.println("print the owners");
+all.forEach(cart -> System.out.println("  " + cart.owner()));
+System.out.println("count the items");
+int count = 0;
+for (Cart cart : all) {
+    count += cart.items().size();
+}
+```
+
+```sh
+java Build.java
+java -cp build/libs/ecommerce.jar rules/LazyLoading.java
+```
+
+Expected output:
+
+```text
+Built jpa-mini.jar, springboot-mini.jar and ecommerce.jar in build/libs
+read the carts
+  SQL: SELECT ID, OWNER FROM CART ORDER BY ID
+print the owners
+  Ada
+  Grace
+  Linus
+count the items
+  SQL: SELECT ID, CART_ID, NAME FROM ITEM WHERE CART_ID = ? ORDER BY ID
+  SQL: SELECT ID, CART_ID, NAME FROM ITEM WHERE CART_ID = ? ORDER BY ID
+  SQL: SELECT ID, CART_ID, NAME FROM ITEM WHERE CART_ID = ? ORDER BY ID
+  3 items
+```
+
+Reading the carts is one statement, and printing the owners needs no more: the `items` of each cart is a `LazyList`, a list that holds a query in place of rows and runs it at the first `size()` or `get()`. A page that shows only the owners never pays for the items.
+
+The loop is the other side. It runs one statement for the carts and one more for each cart: 1 + N statements for N carts. This is the **N+1 problem**, the best-known performance fault of applications on an object mapper. The code looks like a walk through a list in memory; a hundred carts are a hundred and one trips to the database. With `FetchType.EAGER` the statements are the same and run at once, also on pages that never look at the items. The real cure is one query for all the items, a join, which `jpa-mini` does not have and Jakarta Persistence does, as `JOIN FETCH`.
+
+The application reads `PurchaseOrder.lines` eagerly, because every page that shows orders shows their lines.
 
 ## One Transaction for Many Repositories
 
@@ -485,7 +546,7 @@ public <R> R transaction(TransactionWork<R> work) {
     }
     try (Connection connection = open()) {
         connection.setAutoCommit(false);
-        Session session = new Session(connection);
+        Session session = new Session(connection, this);
         currentSession.set(session);
         try {
             R result = work.execute(session);
@@ -526,7 +587,7 @@ public static final List<Class<?>> BEANS = List.of(
         ApiExceptionAdvice.class);
 ```
 
-The inner class `BeanFactory` of [`MiniApplication`](src/springboot-mini/dev/education/springmini/MiniApplication.java) takes each class that carries `@Component`, `@Service`, `@Repository`, `@RestController`, `@Configuration` or `@ControllerAdvice`, finds its one public constructor, or the one marked `@Autowired`, and for each parameter type looks for the one bean that is assignable to it, creating that first if necessary. `CheckoutService` asks for a `PaymentGateway`; the only listed class that implements the interface is `CardSimulator`. A test can start the application with another list and another gateway, and `CheckoutService` does not change. That is the use of dependency injection.
+The class [`BeanFactory`](src/springboot-mini/dev/education/springmini/BeanFactory.java) takes each class that carries `@Component`, `@Service`, `@Repository`, `@RestController`, `@Configuration` or `@ControllerAdvice`, finds its one public constructor, or the one marked `@Autowired`, and for each parameter type looks for the one bean that is assignable to it, creating that first if necessary. `CheckoutService` asks for a `PaymentGateway`; the only listed class that implements the interface is `CardSimulator`. A test can start the application with another list and another gateway, and `CheckoutService` does not change. That is the use of dependency injection.
 
 Objects that are not created with a plain constructor come from `@Bean` methods of a `@Configuration` class. [`EcommerceConfiguration`](src/app/ecommerce/EcommerceConfiguration.java) makes the `Database`, with the tables created in the order their foreign keys need, and the `TransactionManager`:
 
@@ -544,24 +605,61 @@ public TransactionManager transactionManager(Database database) {
 
 `TransactionManager` belongs to `springboot-mini`, `Database` to `jpa-mini`. Neither library knows the other; these lines of the application connect them.
 
-Now the proxy. `CheckoutService.checkout` is annotated `@Transactional`, and nothing in its body opens a transaction. When the factory has created the `CheckoutService`, it notices the annotation and does not hand out the object itself:
+Now the proxy. `CheckoutService.checkout` is annotated `@Transactional`, and nothing in its body opens a transaction. When the factory has created the `CheckoutService`, it notices the annotation and does not hand out the object itself. From [`TransactionalProxy`](src/springboot-mini/dev/education/springmini/TransactionalProxy.java):
 
 ```java
 return Proxy.newProxyInstance(type.getClassLoader(), interfaces, (proxy, method, arguments) -> {
+    // The annotation is on the method of the class, not on the method of the interface.
     Method implementation = type.getMethod(method.getName(), method.getParameterTypes());
-    if (!type.isAnnotationPresent(Transactional.class) && !implementation.isAnnotationPresent(Transactional.class)) {
-        return invokeTarget(target, implementation, arguments);
+    boolean transactional = type.isAnnotationPresent(Transactional.class)
+            || implementation.isAnnotationPresent(Transactional.class);
+    if (!transactional) {
+        return invoke(target, implementation, arguments);
     }
-    return manager.execute(() -> invokeTarget(target, implementation, arguments));
+    return manager.execute(() -> invoke(target, implementation, arguments));
 });
 ```
 
 `java.lang.reflect.Proxy` creates, while the program runs, an object of a new class that implements the given interfaces, here `CheckoutOperations`, and passes every call to the lambda. For `checkout` the lambda runs the real method inside `manager.execute`, and so inside `Database.transaction`. For `orders`, which is not annotated, it calls the real method directly.
 
-Two consequences, which are the same in Spring:
+[`rules/Container.java`](rules/Container.java) shows container and proxy at work on three small classes: a `SignupService` that needs a `Mailer`, with a transactional method `register` and a plain method `registerAll` that calls it for several names. The transaction manager of the example only prints `begin` and `commit`.
 
-- `OrderController` must ask for the interface `CheckoutOperations`. A JDK proxy implements interfaces; it is not a `CheckoutService`. A `@Transactional` class without an interface is refused at the start with a message that says so.
-- The transaction begins when the call goes through the proxy. A method of `CheckoutService` that calls `this.checkout(...)` does not pass the proxy.
+```java
+ApplicationContext context = MiniApplication.context(SignupService.class, ConsoleMailer.class, Settings.class);
+Signup signup = context.getBean(Signup.class);
+System.out.println("the bean is a SignupService: " + (signup instanceof SignupService));
+System.out.println("register through the proxy");
+signup.register("Ada");
+System.out.println("registerAll, which calls register from inside");
+signup.registerAll("Grace", "Linus");
+```
+
+```sh
+java Build.java
+java -cp build/libs/ecommerce.jar rules/Container.java
+```
+
+Expected output:
+
+```text
+Built jpa-mini.jar, springboot-mini.jar and ecommerce.jar in build/libs
+created ConsoleMailer
+created SignupService with a ConsoleMailer
+the bean is a SignupService: false
+register through the proxy
+  begin
+  mail: welcome, Ada
+  commit
+registerAll, which calls register from inside
+  mail: welcome, Grace
+  mail: welcome, Linus
+```
+
+Three things to read from it, all of them true of Spring as well:
+
+- **The order of the list does not matter.** `SignupService` is listed first and needs a `Mailer`, so the mailer is created first.
+- **What you get is the proxy.** The bean is not a `SignupService`. This is why `OrderController` asks for the interface `CheckoutOperations`: a JDK proxy implements interfaces and nothing else. A `@Transactional` class without an interface is refused at the start with a message that says so.
+- **A call from inside does not pass the proxy.** `registerAll` calls `register` on `this`, which is the real object. No `begin`, no `commit`: Grace and Linus were registered without a transaction, although `register` carries the annotation. In a real application this fault is silent until the day something fails half-way.
 
 ## Routes, Parameters and Errors
 
@@ -594,9 +692,9 @@ public final class OrderController {
 }
 ```
 
-The class `Router` in `MiniApplication` joins the prefix of `@RequestMapping` and the path of each method annotation into a route. A part in braces, as in `@GetMapping("/{id}")` of `CatalogController`, matches any text without a slash and is given to the parameter annotated `@PathVariable("id")`. `@RequestParam` reads the query string for a `GET` and the form in the body for the other methods. Text is converted to `String`, `long`, `int`, `boolean`, `BigDecimal` or an enum. `@ResponseStatus(201)` replaces the status of the answer. A request body is read up to 65,536 bytes.
+The class [`Router`](src/springboot-mini/dev/education/springmini/Router.java) joins the prefix of `@RequestMapping` and the path of each method annotation into a route. [`Route`](src/springboot-mini/dev/education/springmini/Route.java) turns each into a regular expression: a part in braces, as in `@GetMapping("/{id}")` of `CatalogController`, matches any text without a slash and is given to the parameter annotated `@PathVariable("id")`. `@RequestParam` reads the query string for a `GET` and the form in the body for the other methods. Text is converted to `String`, `long`, `int`, `boolean`, `BigDecimal` or an enum. `@ResponseStatus(201)` replaces the status of the answer. A request body is read up to 65,536 bytes.
 
-Paths that do not begin with `/api` are files of the folder `web`. The path is resolved and normalized, and a result outside that folder is answered with 404, so `/../Build.java` shows nothing.
+Paths that do not begin with `/api` are files of the folder `web`, served by [`StaticFiles`](src/springboot-mini/dev/education/springmini/StaticFiles.java). The path is resolved and normalized, and a result outside that folder is answered with 404, so `/../Build.java` shows nothing.
 
 What an exception becomes is decided in one place, [`ApiExceptionAdvice`](src/app/ecommerce/ApiExceptionAdvice.java), by methods annotated with `@ExceptionHandler`:
 
@@ -637,9 +735,129 @@ The amounts are worked out here, on the server, from the stored price. The Sales
 
 [`CardSimulator`](src/app/ecommerce/CardSimulator.java) stands in for a payment provider. It has one rule, there so that a decline can be produced on purpose: it throws `PaymentDeclinedException` for an amount above 500.00.
 
+## The Mini Version Next to the Real One
+
+The two libraries were written to be read. This section puts them next to what you will find in a project at work: Spring Boot 3 and Jakarta Persistence, which Spring Boot uses through Hibernate. The code of the real frameworks below is not built by this course, since that needs their JAR files; everything else on this page is.
+
+### The Same Checkout in Spring Boot
+
+```java
+@Service
+public class CheckoutService {
+    private final ProductRepository products;
+    private final OrderRepository orders;
+    private final PaymentGateway payments;
+
+    public CheckoutService(ProductRepository products, OrderRepository orders, PaymentGateway payments) {
+        this.products = products;
+        this.orders = orders;
+        this.payments = payments;
+    }
+
+    @Transactional
+    public PurchaseOrder checkout(long customerId, long productId, int quantity, String shippingMethod) {
+        Product product = products.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + productId));
+        // the same rules and amounts as in this unit
+        PurchaseOrder order = orders.save(new PurchaseOrder(customerId, product, quantity, shippingMethod));
+        product.setStock(product.getStock() - quantity);
+        payments.capture(order.getTotal());
+        return order;
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/orders")
+public class OrderController {
+    private final CheckoutService checkout;
+
+    public OrderController(CheckoutService checkout) {
+        this.checkout = checkout;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public PurchaseOrder checkout(@RequestParam long customerId, @RequestParam long productId,
+            @RequestParam int quantity, @RequestParam String shippingMethod) {
+        return checkout.checkout(customerId, productId, quantity, shippingMethod);
+    }
+}
+```
+
+You can read this now. The constructor is how the service gets its three collaborators, `@Transactional` means a proxy that commits or rolls back around the method, and the mapping annotations are a route. What differs:
+
+| | `springboot-mini` | Spring Boot |
+| --- | --- | --- |
+| Finding the beans | The classes are listed in `EcommerceApplication.BEANS`. | Component scanning: every class with `@Component`, `@Service`, `@Repository` or `@RestController` in the package of the `@SpringBootApplication` class and below it is found. |
+| Ready-made beans | The application declares `Database` and `TransactionManager` in a `@Configuration` class. | Auto-configuration: with a database driver on the class path, Spring Boot creates the connection pool, the transaction manager and the JSON converter itself, from the entries in `application.properties`. |
+| The proxy | A JDK proxy; the bean must have an interface. | By default a subclass generated at run time, so `OrderController` can ask for `CheckoutService` itself. A call from inside the class still does not pass the proxy, as in trap 7. |
+| What rolls back | A `RuntimeException`. | A `RuntimeException` or an `Error`. A checked exception commits, unless the annotation says `rollbackFor`. Developers are caught by this. |
+| Answers | The controller returns an `HttpResponse`, and the class `Json` writes the text by hand. | The controller returns an object, and the Jackson library writes the JSON. `@RequestBody` turns a JSON request into an object the same way. |
+| Parameter names | `@RequestParam("quantity")` | `@RequestParam int quantity` is enough: the name is taken from the parameter, which needs the compiler option `-parameters`. Spring Boot's build files set it. |
+| Errors | `@ControllerAdvice` with `@ExceptionHandler` methods that return an `HttpResponse`. | The same two annotations, usually as `@RestControllerAdvice`, returning an object or a `ProblemDetail`. |
+| Server | The `HttpServer` of the JDK. | An embedded Tomcat. One virtual thread for each request since Spring Boot 3.2, with `spring.threads.virtual.enabled=true`. |
+| Start | `MiniApplication.run(EcommerceApplication.class, port, ...)` | `SpringApplication.run(EcommerceApplication.class, args)` |
+
+### The Same Product in Jakarta Persistence
+
+```java
+@Entity
+@Table(name = "PRODUCT")
+public class Product {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(length = 24, unique = true, nullable = false)
+    private String sku;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "CATEGORY_ID")
+    private Category category;
+
+    @Column(precision = 12, scale = 2, nullable = false)
+    private BigDecimal price;
+
+    private int stock;
+
+    @Version
+    private int version;
+
+    protected Product() {
+    }
+
+    // constructor, getters, setStock
+}
+```
+
+```java
+public interface ProductRepository extends JpaRepository<Product, Long> {
+    Optional<Product> findBySku(String sku);
+}
+```
+
+The annotations have the names you know, from the package `jakarta.persistence`. What differs:
+
+| | `jpa-mini` | Jakarta Persistence with Hibernate |
+| --- | --- | --- |
+| Entities | Records. To change one, you make a copy and call `update`. | Classes with a constructor without parameters and fields that can be set. A record cannot be an entity: the framework creates the object first and fills it afterwards, and it replaces lazy relationships by generated subclasses. |
+| Saving a change | `catalog.save(product.withStock(...))` sends the `UPDATE`. | No call at all. Inside a transaction the framework remembers every entity it has read and compares it with its first state at commit: `product.setStock(...)` in the checkout above is the whole update. This is called dirty checking, and the memory is the persistence context. |
+| Relationships | The record holds the key, `Long categoryId`. | The entity holds the other object, `Category category`. |
+| Lazy loading | A `LazyList` that runs its query at first use, with a connection of its own if need be. | A proxy that needs the persistence context it came from. Touched after the transaction has ended, it throws `LazyInitializationException`. The N+1 problem is the same; the cure is `JOIN FETCH` or an entity graph. |
+| Columns that may be empty | A column is `NOT NULL` unless `@Column(nullable = true)` says otherwise. | The other way round: nullable unless `nullable = false`. |
+| Queries | `findAll`, `findById`, `findBy` one component. | The query language JPQL, and in Spring Data a repository interface without an implementation: `findBySku` is turned into a query from its name. |
+| Version conflict | `PersistenceException` with the text "Optimistic update failed". | `OptimisticLockException`, which Spring wraps into `ObjectOptimisticLockingFailureException`. The `WHERE ... AND VERSION = ?` is the same. |
+| Tables | `createTables` sends `CREATE TABLE IF NOT EXISTS` at every start. | The framework can create tables too, with `spring.jpa.hibernate.ddl-auto`, which is for trying things out. A real project keeps numbered SQL scripts and lets Flyway or Liquibase apply them. |
+| Connections | A new connection for each transaction. | A pool of open connections, HikariCP in Spring Boot, because opening one costs more than most statements. |
+| Seeing the SQL | `Database.onSql(listener)` | `spring.jpa.show-sql=true`, or the log of Hibernate. |
+
+What the real frameworks add is breadth: every database, every corner case, thirty years of them. The ideas are the ones you have now run and tested in eighteen hundred lines.
+
 ## Traps
 
-Each trap is a file in [`traps/`](traps) that states at its top what must happen; the corrected version is next to it. Run one with `java -cp h2-2.4.240.jar traps/Trap01.java`.
+Each trap is a file in [`traps/`](traps) that states at its top what must happen; the corrected version is next to it. Run one with `java -cp h2-2.4.240.jar traps/Trap01.java`. Traps 7 to 9 are about the mechanisms under the two libraries and need only the JDK: `java traps/Trap07.java`.
 
 **Trap 1: column 0.**
 
@@ -730,6 +948,53 @@ org.h2.jdbc.JdbcSQLNonTransientException: The object is already closed
 
 The statement is closed when the method returns, and its result set with it. A result set is a cursor into the database and no collection. Fix: read the rows into a `List` inside the block and return the list, as `Session.findAll` does.
 
+**Trap 7: a transactional method called from its own class.**
+
+```java
+@Override
+public void placeAll(String... items) {
+    for (String item : items) {
+        this.place(item);
+    }
+}
+```
+
+```text
+  stored pen
+  stored ink
+```
+
+The proxy of this file prints `begin` and `commit` around `place`. Called through `placeAll`, nothing is printed around it: `this` is the object behind the proxy. Fix: let another bean call `place`, or give the object a reference to its own proxy, as the corrected file does. Spring has the same behaviour and the same two cures.
+
+**Trap 8: asking for the class of a bean that has a proxy.**
+
+```java
+OrderService orders = (OrderService) bean;
+```
+
+```text
+java.lang.ClassCastException: class $Proxy0 cannot be cast to class Trap08$OrderService
+```
+
+Fix: the interface, `Orders orders = (Orders) bean`. In the container the same mistake is a constructor parameter of the type `CheckoutService`; with a real `CheckoutService` behind a proxy, only `CheckoutOperations` can be asked for.
+
+**Trap 9: work handed to another thread inside a transaction.**
+
+```java
+CONNECTION.set("connection 1");
+try {
+    System.out.println(save("pen"));
+    Thread helper = Thread.ofVirtual().start(() -> System.out.println(save("ink")));
+    helper.join();
+```
+
+```text
+pen on connection 1
+ink on null
+```
+
+`CONNECTION` is a `ThreadLocal`, as the session in `Database` is. The other thread has no value: in the application its writes would run on a connection of their own, outside the transaction, and stay when the transaction rolls back. A parallel stream inside a `@Transactional` method does the same. Fix: keep the writes of one transaction on the thread that began it.
+
 ## Worked Trace
 
 The two sales of [`ApplicationTest`](test/ecommerce/ApplicationTest.java), statement by statement. The customer is the one the test registered, with the tier `STANDARD`; product 1 is the Java 21 Field Guide at 44.90, with 18 in stock at version 0.
@@ -802,7 +1067,7 @@ The URL is the one in `EcommerceConfiguration`. `AUTO_SERVER=TRUE` lets a second
 
 ## Quiz
 
-Ten questions on JDBC and transactions. They are not exam questions, since the exam does not ask about JDBC, but they are written like them. Every question has a file in [`quiz/`](quiz) that states the result at its top; run one with `java -cp h2-2.4.240.jar quiz/Q01.java`. Decide on your answer first.
+Fifteen questions: ten on JDBC and transactions, five on the mechanisms the two libraries are made of. They are written like the questions of the exam, and they are about what you will meet at work. Every question has a file in [`quiz/`](quiz) that states the result at its top; run questions 1 to 10 with `java -cp h2-2.4.240.jar quiz/Q01.java` and the others with `java quiz/Q11.java`. Decide on your answer first.
 
 1. What does this code print?
 
@@ -1290,7 +1555,259 @@ E. There is no unboxing here: `getInt` returns 0 for `NULL` without an exception
 [Read more](#rows-are-read-through-a-cursor)
 </details>
 
+11. What does this code print?
+
+```java
+import java.lang.reflect.Proxy;
+
+public class Q11 {
+    interface Stock {
+        void take(int units);
+
+        void takeTwice(int units);
+    }
+
+    static class Shelf implements Stock {
+        @Override
+        public void take(int units) {
+            System.out.print("take" + units + " ");
+        }
+
+        @Override
+        public void takeTwice(int units) {
+            take(units);
+            take(units);
+        }
+    }
+
+    public static void main(String[] args) {
+        Shelf shelf = new Shelf();
+        Stock stock = (Stock) Proxy.newProxyInstance(Stock.class.getClassLoader(), new Class<?>[] {Stock.class},
+                (proxy, method, arguments) -> {
+                    System.out.print("[ ");
+                    Object result = method.invoke(shelf, arguments);
+                    System.out.print("] ");
+                    return result;
+                });
+        stock.take(1);
+        stock.takeTwice(2);
+        System.out.println();
+    }
+}
+```
+
+- [ ] A. `take1 take2 take2`
+- [ ] B. `[ take1 ] [ take2 take2 ]`
+- [ ] C. `[ take1 ] [ [ take2 ] [ take2 ] ]`
+- [ ] D. `[ take1 ] [ take2 ] [ take2 ]`
+- [ ] E. A `ClassCastException` is thrown, because the proxy is not a `Shelf`.
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. Both calls in `main` go to the proxy, so both are wrapped in brackets.<br>
+B. Each call on `stock` passes the handler once. Inside `takeTwice`, `take(units)` means `this.take(units)`, and `this` is the `Shelf`: those two calls never see the handler.<br>
+C. That would need the inner calls to go through the proxy. The `Shelf` does not know that a proxy exists.<br>
+D. `takeTwice` is one call on the proxy, so there is one pair of brackets around both.<br>
+E. The proxy is cast to `Stock`, the interface it implements. That is legal.
+
+[Read more](#the-container-and-the-transactional-proxy)
+</details>
+
+12. What does this code print?
+
+```java
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+
+public class Q12 {
+    @interface Audited {
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @interface Stored {
+        String table() default "ITEM";
+    }
+
+    @Audited
+    @Stored
+    record Item(String code) {
+    }
+
+    @Audited
+    @Stored(table = "PARCEL")
+    record Parcel(String code) {
+    }
+
+    public static void main(String[] args) {
+        System.out.println(Item.class.isAnnotationPresent(Audited.class) + " "
+                + Item.class.getAnnotation(Stored.class).table() + " "
+                + Parcel.class.getAnnotation(Stored.class).table() + " "
+                + Parcel.class.getAnnotations().length);
+    }
+}
+```
+
+- [ ] A. `true ITEM PARCEL 2`
+- [ ] B. `false ITEM PARCEL 1`
+- [ ] C. `false ITEM PARCEL 2`
+- [ ] D. `true ITEM ITEM 2`
+- [ ] E. A `NullPointerException` is thrown, because `Item` gives no value for `table`.
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. `@Audited` has no `@Retention`, so it has the default, `CLASS`: it is in the class file and invisible to reflection.<br>
+B. `@Audited` cannot be seen while the program runs. `@Stored` has `RUNTIME` retention: `Item` gets the default `ITEM`, `Parcel` its own value, and reflection finds one annotation on `Parcel`.<br>
+C. `getAnnotations()` returns only what reflection can see: one annotation.<br>
+D. `Parcel` names its table.<br>
+E. An element with a default needs no value.
+
+[Read more](#from-annotations-to-sql)
+</details>
+
+13. What does this code print?
+
+```java
+public class Q13 {
+    static final ThreadLocal<String> SESSION = ThreadLocal.withInitial(() -> "none");
+
+    public static void main(String[] args) throws InterruptedException {
+        SESSION.set("main");
+        Thread first = Thread.ofVirtual().start(() -> {
+            System.out.print(SESSION.get() + " ");
+            SESSION.set("first");
+            System.out.print(SESSION.get() + " ");
+        });
+        first.join();
+        Thread second = Thread.ofPlatform().start(() -> System.out.print(SESSION.get() + " "));
+        second.join();
+        SESSION.remove();
+        System.out.println(SESSION.get());
+    }
+}
+```
+
+- [ ] A. `main first first main`
+- [ ] B. `main first main main`
+- [ ] C. `none first none main`
+- [ ] D. `none first none none`
+- [ ] E. `null first null null`
+
+<details><summary>Show answer</summary>
+
+**D.**<br>
+A. Another thread never sees the value that `main` set.<br>
+B. Each thread has a value of its own.<br>
+C. `remove()` deletes the value of the main thread; the next `get()` creates the initial value again.<br>
+D. A thread that has set nothing gets the initial value, `none`. What the first thread sets is seen by that thread only. After `remove()`, the main thread starts from the initial value too. This is why a transaction that is kept in a `ThreadLocal` belongs to one request and cannot follow work into another thread.<br>
+E. `withInitial` gives a thread `none`, not `null`.
+
+[Read more](#one-transaction-for-many-repositories)
+</details>
+
+14. What does this code print?
+
+```java
+import java.lang.reflect.Constructor;
+import java.lang.reflect.RecordComponent;
+
+public class Q14 {
+    record Line(String sku, int quantity) {
+        Line {
+            if (quantity < 1) {
+                throw new IllegalArgumentException("quantity");
+            }
+        }
+
+        Line(String sku) {
+            this(sku, 1);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        RecordComponent[] components = Line.class.getRecordComponents();
+        Class<?>[] types = new Class<?>[components.length];
+        for (int index = 0; index < components.length; index++) {
+            types[index] = components[index].getType();
+        }
+        Constructor<Line> constructor = Line.class.getDeclaredConstructor(types);
+        Line line = constructor.newInstance("KB-21", 3);
+        System.out.println(components[1].getName() + " " + components[1].getAccessor().invoke(line) + " " + line);
+    }
+}
+```
+
+- [ ] A. `sku KB-21 Line[sku=KB-21, quantity=3]`
+- [ ] B. `quantity 3 Line[sku=KB-21, quantity=3]`
+- [ ] C. `quantity 1 Line[sku=KB-21, quantity=1]`
+- [ ] D. A `NoSuchMethodException` is thrown, because the record has two constructors.
+- [ ] E. It does not compile, because `newInstance` needs an `Object[]`.
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. Arrays are counted from 0: `components[1]` is the second component.<br>
+B. `getRecordComponents()` gives the components in the order of the declaration. Their types, in that order, are the parameter types of the canonical constructor, so the constructor is found and called with both values. This is how `EntityMetadata` turns a row into a record.<br>
+C. The constructor found is the canonical one with two parameters, not the one that sets the quantity to 1.<br>
+D. `getDeclaredConstructor` is asked for exactly the parameter types `String, int`; one constructor has them.<br>
+E. `newInstance` takes varargs.
+
+[Read more](#from-annotations-to-sql)
+</details>
+
+15. What does this code print?
+
+```java
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+
+public class Q15 {
+    public static void checkout(int quantity) {
+        if (quantity < 1) {
+            throw new IllegalArgumentException("quantity " + quantity);
+        }
+        System.out.print("sold ");
+    }
+
+    public static void main(String[] args) throws Exception {
+        Method method = Q15.class.getMethod("checkout", int.class);
+        try {
+            method.invoke(null, 2);
+            method.invoke(null, 0);
+            System.out.print("done ");
+        } catch (IllegalArgumentException exception) {
+            System.out.println("refused: " + exception.getMessage());
+        } catch (InvocationTargetException exception) {
+            System.out.println("wrapped: " + exception.getCause().getMessage());
+        }
+    }
+}
+```
+
+- [ ] A. `sold refused: quantity 0`
+- [ ] B. `sold wrapped: quantity 0`
+- [ ] C. `sold sold done`
+- [ ] D. `wrapped: quantity 0`
+- [ ] E. `sold wrapped: null`
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. The exception of the called method does not arrive as itself.<br>
+B. A method called by reflection that throws makes `invoke` throw an `InvocationTargetException` with the original exception as its cause. The first `catch` is for an `IllegalArgumentException` of `invoke` itself, such as a wrong number of arguments. Both libraries of this unit unwrap the cause and throw it on, so that the advice sees the real exception.<br>
+C. The second call throws.<br>
+D. The first call prints `sold` before the second fails.<br>
+E. The cause is the `IllegalArgumentException` with its message.
+
+[Read more](#the-container-and-the-transactional-proxy)
+</details>
+
 ## Practice Lab
+
+Two labs. The first is the daily work of an application developer: a new operation, with its rules, its transaction and its test. The second changes a library, which is how you learn that a framework is code that somebody wrote.
+
+### Lab 1: Cancel an Order
 
 Add the cancelling of an order. A cancelled order is marked as cancelled, its payment is given back, and the items return to the stock: three kinds of changes that must happen together or not at all.
 
@@ -1305,7 +1822,24 @@ Add the cancelling of an order. A cancelled order is marked as cancelled, its pa
 9. Prove the rollback. Write a class `RefusingGateway` in the test folder that implements `PaymentGateway`, takes every payment and throws `PaymentDeclinedException` for every refund. Start the application with a copy of `EcommerceApplication.BEANS` in which it replaces `CardSimulator`. Sell two notebooks, cancel, and require the status 402, an order that is still `PAID`, and a stock that is still 7.
 10. Before you run the test of step 9: which version does the product have after the refused cancel, and which did it have just before the refund was asked for?
 
-The model solution is in [`solution/`](solution). It holds only the files it changes or adds, in the same folders as the application: seven under `solution/src/app/ecommerce` and two tests under `solution/test/ecommerce`. Try the lab before you open them. This command lays the solution over a copy of the application in `build/solution`, builds the copy and runs both test classes:
+### Lab 2: A New Annotation for the Library
+
+`springboot-mini` has no `PATCH`, the HTTP method for changing a part of something. Add it, and use it to change the price of a product.
+
+1. In `springboot-mini`, write the annotation `@PatchMapping`, like `@PutMapping`. Which retention and which target must it have, and what happens with the default retention?
+2. Add `PATCH` to the enum `RequestMethod`.
+3. Make `Router.register` create a route for a method that carries the new annotation.
+4. In `Product`, write `withPrice(BigDecimal)`.
+5. In `CatalogService`, write `changePrice(long id, BigDecimal price)`. It refuses a price that is not positive or has more than two decimals, and stores the price with exactly two.
+6. In `CatalogController`, answer `PATCH /api/products/{id}/price` with the changed product.
+7. Add a method `patch` to the test helper `Shop`, if you want to write your test as the solution does.
+8. Write `PriceTest`: sell one notebook, change its price to 13.5, and require the answer 200 with the price `13.50`.
+9. In the same test, require that the order line of the earlier sale still shows 12.50, that a price of 0 and a price of 1.999 are refused with 400, and that `PUT` on the same path is answered with 404.
+10. Before you run it: which version does the product have after the price change, and why does the stock in the answer say 8?
+
+### The Model Solutions
+
+Both are in [`solution/`](solution), which holds only the files they change or add, in the same folders as the application and the library. Try the labs before you open them. This command lays the solutions over a copy of the sources in `build/solution`, builds the copy and runs all five test classes:
 
 ```sh
 java Build.java solution
@@ -1314,6 +1848,18 @@ java Build.java solution
 Expected output:
 
 ```text
+ok  annotations become the columns, keys and constraints of CREATE TABLE
+ok  a record is inserted and read back, with generated id, enum and embedded record
+ok  @Version lets the first update through and refuses the stale one
+ok  the database refuses a missing parent and a second one-to-one partner
+ok  a lazy list is read when it is first used, an eager one with its owner
+ok  a transaction commits everything or, after an exception, nothing
+JpaMiniTest passed
+ok  the container creates each bean once and passes it to every constructor that asks for its type
+ok  a missing bean, two candidates, a circle and a proxy without interface are refused at the start
+ok  the proxy runs @Transactional methods in a transaction, and only calls that come through it
+ok  requests reach controller methods with converted parameters, and exceptions become statuses
+SpringMiniTest passed
 ok  the five pages are served, and the first start filled the catalog
 ok  a customer is registered, with the embedded address stored and read back
 ok  checkout commits the order, its line and the new stock together
@@ -1327,10 +1873,13 @@ ok  a cancelled order is marked, refunded and back in stock
 ok  an order is cancelled once only
 ok  a refused refund rolls back the cancelled order and the returned stock
 CancelTest passed
+ok  PATCH /api/products/{id}/price changes the price and nothing else
+ok  a wrong price is refused with 400, and the route answers PATCH only
+PriceTest passed
 ```
 
-To run your own `CancelTest` with `java Build.java test`, add its name to the call of `test` in the `case "test"` of `Build.java`, as the `case "solution"` does.
+To run your own test classes with `java Build.java test`, add their names to the call of `test` in the `case "test"` of `Build.java`, as the `case "solution"` does.
 
 ## What Next
 
-This is the last unit. If you came here before the exam, go back to [Unit 42](../42-exam-simulation/unit-42.md) and the mock exams: nothing of this unit is asked there. If the exam is behind you, the two libraries of this unit are a map for the real ones. Open the documentation of Spring Boot and of Jakarta Persistence, and you will find `@Transactional`, `@RestController`, `@Entity` and `@Version` doing what they do here, with more cases handled.
+This is the last unit. The browser side of the application has a lesson of its own, the [web primer](web-primer.md). If the exam is still ahead, the mock exams of [Unit 42](../42-exam-simulation/unit-42.md) are where to spend the last days before it. After it, create a project at start.spring.io with Spring Web, Spring Data JPA and H2, and write this application again with the real frameworks: you know now what each of their annotations has to do.

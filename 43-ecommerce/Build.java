@@ -36,7 +36,7 @@ public class Build {
             }
             case "test" -> {
                 build(Path.of("src"));
-                test(Path.of("test"), "ecommerce.ApplicationTest");
+                test(Path.of("test"), "jpamini.JpaMiniTest", "springmini.SpringMiniTest", "ecommerce.ApplicationTest");
             }
             case "solution" -> {
                 // The model solution holds only the files it changes or adds. They are laid over
@@ -48,7 +48,8 @@ public class Build {
                 copy(Path.of("solution", "src"), merged.resolve("src"));
                 copy(Path.of("solution", "test"), merged.resolve("test"));
                 build(merged.resolve("src"));
-                test(merged.resolve("test"), "ecommerce.ApplicationTest", "ecommerce.CancelTest");
+                test(merged.resolve("test"), "jpamini.JpaMiniTest", "springmini.SpringMiniTest",
+                        "ecommerce.ApplicationTest", "ecommerce.CancelTest", "ecommerce.PriceTest");
             }
             default -> {
                 System.err.println("Unknown task '" + task + "'. Use: java Build.java [build|test|solution]");

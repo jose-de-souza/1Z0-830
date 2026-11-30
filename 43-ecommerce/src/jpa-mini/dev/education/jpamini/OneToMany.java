@@ -12,9 +12,5 @@ public @interface OneToMany {
 
     String mappedBy();
 
-    CascadeType[] cascade() default {};
-
-    boolean orphanRemoval() default false;
-
     FetchType fetch() default FetchType.LAZY;
 }

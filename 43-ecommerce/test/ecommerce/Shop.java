@@ -36,6 +36,10 @@ final class Shop {
         return sendForm("PUT", path, form);
     }
 
+    HttpResponse<String> patch(String path, String... form) throws IOException, InterruptedException {
+        return sendForm("PATCH", path, form);
+    }
+
     private HttpResponse<String> sendForm(String method, String path, String... form)
             throws IOException, InterruptedException {
         StringBuilder body = new StringBuilder();
