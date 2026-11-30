@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Trap 5: the value of a control is text</title>
+</head>
+
+<body>
+    <h1>Trap 5: the value of a control is text</h1>
+    <label>
+        Quantity
+        <input id="quantity" type="number" value="2">
+    </label>
+    <p id="result"></p>
+    <script>
+        const input = document.querySelector("#quantity");
+        const next = input.value + 1;
+        document.querySelector("#result").textContent = `One more than ${input.value} is ${next}.`;
+    </script>
+</body>
+
+</html>

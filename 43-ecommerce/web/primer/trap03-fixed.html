@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Trap 3, corrected</title>
+</head>
+
+<body>
+    <h1>Trap 3, corrected: type="button"</h1>
+    <p>Click Clear.</p>
+    <form id="form">
+        <label>
+            Quantity
+            <input name="quantity" value="3">
+        </label>
+        <button id="clear" type="button">Clear</button>
+        <button>Send</button>
+    </form>
+    <p id="result"></p>
+    <script>
+        const form = document.querySelector("#form");
+
+        document.querySelector("#clear").onclick = () => {
+            form.elements.quantity.value = "";
+        };
+
+        form.onsubmit = event => {
+            event.preventDefault();
+            document.querySelector("#result").textContent =
+                `The form was sent with quantity "${form.elements.quantity.value}".`;
+        };
+    </script>
+</body>
+
+</html>

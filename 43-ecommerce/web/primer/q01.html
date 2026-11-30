@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 1</title>
+</head>
+
+<body>
+    <h1>Question 1</h1>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        const customers = [{ id: 1, name: "Ada" }, { id: 2, name: "Grace" }];
+        const selected = "2";
+
+        print(customers.find(customer => customer.id === selected)?.name);
+        print(customers.find(customer => customer.id == selected)?.name);
+        print(customers.find(customer => customer.id === Number(selected))?.name);
+    </script>
+</body>
+
+</html>

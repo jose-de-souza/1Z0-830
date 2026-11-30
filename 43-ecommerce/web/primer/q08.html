@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 8</title>
+</head>
+
+<body>
+    <h1>Question 8</h1>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        const product = { name: "Notebook", stock: 9 };
+
+        product.stock = 7;
+        print(product.stock);
+
+        try {
+            product = { name: "Pen", stock: 1 };
+        } catch (error) {
+            print(error.name);
+        }
+        print(product.name);
+    </script>
+</body>
+
+</html>

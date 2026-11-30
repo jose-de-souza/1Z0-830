@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Trap 1: text put in with innerHTML</title>
+</head>
+
+<body>
+    <h1>Trap 1: text put in with innerHTML</h1>
+    <p>The product name in this table was typed into a form by somebody else.</p>
+    <table border="1">
+        <tbody id="products"></tbody>
+    </table>
+    <script>
+        const product = {
+            name: `Notebook<img src="missing.png" onerror="document.body.append('The product name ran this code.')">`
+        };
+
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${product.name}</td>`;
+        document.querySelector("#products").append(row);
+    </script>
+</body>
+
+</html>

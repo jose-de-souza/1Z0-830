@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 7</title>
+</head>
+
+<body>
+    <h1>Question 7</h1>
+    <form id="form">
+        <button id="add">Add</button>
+        <button id="preview" type="button">Preview</button>
+        <button id="save" type="submit">Save</button>
+    </form>
+    <button id="help">Help</button>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        document.querySelector("#form").onsubmit = event => {
+            event.preventDefault();
+            print(`sent by ${event.submitter.id}`);
+        };
+
+        for (const id of ["add", "preview", "save", "help"]) {
+            document.querySelector(`#${id}`).click();
+        }
+    </script>
+</body>
+
+</html>

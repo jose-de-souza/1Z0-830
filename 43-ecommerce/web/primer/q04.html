@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 4</title>
+</head>
+
+<body>
+    <h1>Question 4</h1>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        const first = document.createElement("p");
+        first.textContent = "<b>Sale</b>";
+
+        const second = document.createElement("p");
+        second.innerHTML = "<b>Sale</b>";
+
+        print(`${first.children.length} ${first.textContent}`);
+        print(`${second.children.length} ${second.textContent}`);
+    </script>
+</body>
+
+</html>
