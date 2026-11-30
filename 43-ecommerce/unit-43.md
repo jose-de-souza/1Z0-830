@@ -125,9 +125,10 @@ The folder:
 |-- src/app/ecommerce/          the application
 |-- test/                       one test class for each library, ApplicationTest for the application
 |-- web/                        five pages, one stylesheet, one script
-|-- solution/                   the model solution of the lab
+|-- web/primer/                 small pages for the traps and questions of the web primer
+|-- solution/                   the model solutions of the labs
 |-- h2-console-practice.sql     SQL to try against the running application
-`-- web-primer.md               HTML, CSS and JavaScript for readers new to them
+`-- web-primer.md               the lesson on the browser side: HTML, CSS, JavaScript, the developer tools
 ```
 
 ## A Connection Is Opened with a URL
@@ -1043,7 +1044,7 @@ Text from the server is put into the page with `textContent`, never as HTML, so 
 
 The names of the form controls are the contract with the server: `<input name="quantity">` in `sales.html` is `@RequestParam("quantity")` in `OrderController`.
 
-If HTML, CSS or JavaScript are new to you, [`web-primer.md`](web-primer.md) explains what these files use, with their own lines as the examples.
+The [web primer](web-primer.md) is the lesson for this folder. It explains HTML, CSS and JavaScript from the lines of these files, to a Java developer who has written none of them, with the browser's developer tools open: six traps, ten questions, and a lab that puts a Cancel button for Lab 1 on the Orders page.
 
 ## Looking at the Tables
 
@@ -1878,8 +1879,10 @@ ok  a wrong price is refused with 400, and the route answers PATCH only
 PriceTest passed
 ```
 
+The folder `solution/web` belongs to the lab of the [web primer](web-primer.md), the Cancel button on the Orders page; the command above lays it over a copy of `web/` in `build/solution/web`, and the primer says how to start the application with it.
+
 To run your own test classes with `java Build.java test`, add their names to the call of `test` in the `case "test"` of `Build.java`, as the `case "solution"` does.
 
 ## What Next
 
-This is the last unit. The browser side of the application has a lesson of its own, the [web primer](web-primer.md). If the exam is still ahead, the mock exams of [Unit 42](../42-exam-simulation/unit-42.md) are where to spend the last days before it. After it, create a project at start.spring.io with Spring Web, Spring Data JPA and H2, and write this application again with the real frameworks: you know now what each of their annotations has to do.
+This is the last unit. The browser side of the application has a lesson of its own, the [web primer](web-primer.md), with a lab that continues Lab 1. If the exam is still ahead, the mock exams of [Unit 42](../42-exam-simulation/unit-42.md) are where to spend the last days before it. After it, create a project at start.spring.io with Spring Web, Spring Data JPA and H2, and write this application again with the real frameworks: you know now what each of their annotations has to do.
