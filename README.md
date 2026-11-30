@@ -206,7 +206,7 @@ One command checks that the course does what its lessons say. It needs only a JD
 java Verify.java
 ```
 
-It runs the documented commands of every unit, compares what each program prints with the output its lesson promises, and follows every link between the lessons. Whatever it cannot check yet is listed as not checked. To check some units only, name them: `java Verify.java 02 18`.
+It runs the documented commands of every unit, compares what each program prints with the output its lesson promises, confirms that lines quoted from a file stand in that file, and follows every link between the lessons. Whatever it cannot check yet is listed as not checked. To check some units only, name them: `java Verify.java 02 18`.
 
 # Licence
 

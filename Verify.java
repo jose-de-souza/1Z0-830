@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,7 +35,7 @@ import java.util.stream.Stream;
  *     java Verify.java 02 18      only the units whose folder starts with 02 or 18
  * </pre>
  *
- * <p>It performs three checks:
+ * <p>It performs four checks:
  *
  * <ol>
  *   <li>In every unit lesson it finds each block of JDK commands ({@code javac}, {@code java},
@@ -43,6 +44,9 @@ import java.util.stream.Stream;
  *       unit folder, and compares what the program prints with what the lesson says.
  *   <li>It runs every Java file under a unit's traps/, quiz/ and solution/ folders and confirms
  *       what the file itself states: that it does not compile, what it prints, or what it throws.
+ *   <li>In every Markdown page of a unit it finds each block that is introduced as a quotation,
+ *       by a line such as "From [`web/app.js`](web/app.js):", and confirms that the lines of the
+ *       block stand in that file, one after the other. Indentation and empty lines are ignored.
  *   <li>It follows every relative link in every Markdown file and checks that the file and the
  *       heading it points to exist.
  * </ol>
@@ -69,6 +73,7 @@ public class Verify {
     private static final String BUILDS_UP = "<!-- verify: commands build on each other -->";
 
     private static final Pattern FENCE = Pattern.compile("```(\\w*)\\n(.*?)\\n```", Pattern.DOTALL);
+    private static final Pattern QUOTED_FROM = Pattern.compile("From \\[`[^`]+`\\]\\(([^)\\s]+)\\)");
     private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*?)\\s*#*\\s*$");
 
@@ -169,6 +174,7 @@ public class Verify {
             return new UnitChecks(name, "no lesson file " + lesson.getFileName(), List.of(), new ArrayList<>());
         }
         List<Check> checks = new ArrayList<>(statedFiles(unit));
+        checks.addAll(quotedBlocks(unit));
         List<Documented> blocks = documentedBlocks(read(lesson));
         int number = 0;
         for (Documented block : blocks) {
@@ -509,6 +515,66 @@ public class Verify {
             return "unknown expectation '" + expect + "'";
         }
     }
+
+    // ---------------------------------------------------------------- quoted blocks
+
+    /** One fenced block of a page and the file of the unit it says it is taken from. */
+    private record Quoted(String file, String block) {
+    }
+
+    /**
+     * One check for each Markdown page of the unit that quotes files. A block is a quotation when
+     * the last line before it names its file as "From [`web/app.js`](web/app.js)".
+     */
+    private static List<Check> quotedBlocks(Path unit) throws IOException {
+        List<Path> pages;
+        try (Stream<Path> children = Files.list(unit)) {
+            pages = children.filter(file -> file.toString().endsWith(".md")).sorted().toList();
+        }
+        List<Check> checks = new ArrayList<>();
+        for (Path page : pages) {
+            String text = read(page);
+            List<Quoted> quotes = new ArrayList<>();
+            Matcher fence = FENCE.matcher(text);
+            int previousEnd = 0;
+            while (fence.find()) {
+                String before = text.substring(previousEnd, fence.start()).stripTrailing();
+                String lastLine = before.substring(before.lastIndexOf('\n') + 1);
+                Matcher from = QUOTED_FROM.matcher(lastLine);
+                if (from.find()) {
+                    quotes.add(new Quoted(from.group(1), fence.group(2)));
+                }
+                previousEnd = fence.end();
+            }
+            if (!quotes.isEmpty()) {
+                String label = unit.getFileName() + "/" + page.getFileName() + " (" + quotes.size() + " quoted blocks)";
+                checks.add(new Check(label, false, () -> quotedProblem(unit, quotes)));
+            }
+        }
+        return checks;
+    }
+
+    /** Returns null when every quoted block stands in its file, otherwise the first that does not. */
+    private static String quotedProblem(Path unit, List<Quoted> quotes) {
+        for (Quoted quote : quotes) {
+            Path file = unit.resolve(quote.file());
+            if (!Files.isRegularFile(file)) {
+                return "quoted file " + quote.file() + " does not exist";
+            }
+            List<String> wanted = significantLines(quote.block());
+            if (Collections.indexOfSubList(significantLines(read(file)), wanted) < 0) {
+                return "these lines are not in " + quote.file() + ", or not one after the other:\n"
+                        + indent(String.join("\n", wanted));
+            }
+        }
+        return null;
+    }
+
+    private static List<String> significantLines(String text) {
+        return text.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+    }
+
+    // ---------------------------------------------------------------- documented output
 
     /** Finds command blocks whose next fenced block is introduced by the words "Expected output". */
     private static List<Documented> documentedBlocks(String lesson) {
