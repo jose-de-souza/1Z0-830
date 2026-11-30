@@ -14,9 +14,17 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify
-    runs-on: [self-hosted, local-docker]
-    timeout-minutes: 15
+    name: Verify on ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux
+            runner: local-docker
+          - system: macOS
+            runner: local-macos
+    runs-on: [self-hosted, "${{ matrix.runner }}"]
+    timeout-minutes: 45
     steps:
       - name: Check out the course
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
