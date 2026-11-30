@@ -19,10 +19,13 @@ public final class EcommerceApplication {
     public EcommerceApplication() {
     }
 
-    /** Starts the server on the given port; port 0 lets the system choose a free one. */
+    /**
+     * Starts the server on the given port; port 0 lets the system choose a free one. The pages
+     * are served from the folder web, or from the one named by the system property ecommerce.web.
+     */
     public static RunningApplication start(int port, List<Class<?>> beans) {
-        return MiniApplication.run(EcommerceApplication.class, port, Path.of("web"),
-                beans.toArray(Class<?>[]::new));
+        Path pages = Path.of(System.getProperty("ecommerce.web", "web"));
+        return MiniApplication.run(EcommerceApplication.class, port, pages, beans.toArray(Class<?>[]::new));
     }
 
     public static void main(String[] args) {

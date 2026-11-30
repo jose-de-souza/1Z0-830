@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Trap 2, corrected</title>
+</head>
+
+<body>
+    <h1>Trap 2, corrected: response.ok</h1>
+    <p>This page asks the server for a sale of 0 items, which the server refuses.</p>
+    <p id="result"></p>
+    <script>
+        async function sell() {
+            const response = await fetch("/api/orders", {
+                method: "POST",
+                body: new URLSearchParams({ customerId: 1, productId: 1, quantity: 0, shippingMethod: "STANDARD" })
+            });
+            const order = await response.json();
+            if (!response.ok) {
+                document.querySelector("#result").textContent = `Refused with ${response.status}: ${order.error}`;
+                return;
+            }
+            document.querySelector("#result").textContent = `Order #${order.id} is confirmed`;
+        }
+
+        sell();
+    </script>
+</body>
+
+</html>

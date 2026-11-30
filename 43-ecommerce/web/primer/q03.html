@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 3</title>
+</head>
+
+<body>
+    <h1>Question 3</h1>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        async function load() {
+            print("load starts");
+            await fetch("/api/products");
+            print("answer is here");
+        }
+
+        print("before");
+        load();
+        print("after");
+    </script>
+</body>
+
+</html>

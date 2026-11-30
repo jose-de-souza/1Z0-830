@@ -10,9 +10,15 @@
 </head>
 
 <body data-page="dashboard">
-    <header class="shell"><a class="brand" href="index.html">Ecommerce</a>
-        <nav><a class="active" href="index.html">Dashboard</a><a href="catalog.html">Catalog</a><a
-                href="customers.html">Customers</a><a href="sales.html">Sales</a><a href="orders.html">Orders</a></nav>
+    <header class="shell">
+        <a class="brand" href="index.html">Ecommerce</a>
+        <nav>
+            <a class="active" href="index.html">Dashboard</a>
+            <a href="catalog.html">Catalog</a>
+            <a href="customers.html">Customers</a>
+            <a href="sales.html">Sales</a>
+            <a href="orders.html">Orders</a>
+        </nav>
         <span class="online"><i></i>Online</span>
     </header>
     <main>
@@ -20,15 +26,30 @@
             <div>
                 <p class="kicker">OPERATIONS OVERVIEW</p>
                 <h1>Dashboard</h1>
-            </div><a class="button" href="sales.html">New sale</a>
+            </div>
+            <a class="button" href="sales.html">New sale</a>
         </header>
         <section class="metrics">
-            <article><span>Catalog</span><strong id="metric-products">-</strong><small>active products</small></article>
-            <article><span>Customers</span><strong id="metric-customers">-</strong><small>registered accounts</small>
+            <article>
+                <span>Catalog</span>
+                <strong id="metric-products">-</strong>
+                <small>active products</small>
             </article>
-            <article><span>Orders</span><strong id="metric-orders">-</strong><small>completed sales</small></article>
-            <article class="accent"><span>Revenue</span><strong id="metric-revenue">-</strong><small>gross order
-                    value</small></article>
+            <article>
+                <span>Customers</span>
+                <strong id="metric-customers">-</strong>
+                <small>registered accounts</small>
+            </article>
+            <article>
+                <span>Orders</span>
+                <strong id="metric-orders">-</strong>
+                <small>completed sales</small>
+            </article>
+            <article class="accent">
+                <span>Revenue</span>
+                <strong id="metric-revenue">-</strong>
+                <small>gross order value</small>
+            </article>
         </section>
         <div class="dashboard-grid">
             <section class="panel">
@@ -36,7 +57,8 @@
                     <div>
                         <p class="kicker">RECENT ACTIVITY</p>
                         <h2>Latest orders</h2>
-                    </div><a href="orders.html">View all</a>
+                    </div>
+                    <a href="orders.html">View all</a>
                 </div>
                 <div class="table-scroll">
                     <table>
@@ -54,9 +76,14 @@
                 <p class="empty" id="recent-empty" hidden>No sales yet. Start one from the Sales page.</p>
             </section>
             <aside class="inventory">
-                <p class="kicker">INVENTORY</p><strong id="metric-units">-</strong><span>units available</span>
-                <div><b id="metric-low">-</b><span>products need attention</span></div><a href="catalog.html">Review
-                    catalog</a>
+                <p class="kicker">INVENTORY</p>
+                <strong id="metric-units">-</strong>
+                <span>units available</span>
+                <div>
+                    <b id="metric-low">-</b>
+                    <span>products need attention</span>
+                </div>
+                <a href="catalog.html">Review catalog</a>
             </aside>
         </div>
         <p class="notice" role="status"></p>

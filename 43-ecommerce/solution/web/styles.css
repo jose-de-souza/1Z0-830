@@ -1,0 +1,707 @@
+:root {
+    --ink: #17201c;
+    --paper: #f3f1ea;
+    --surface: #fffefa;
+    --line: #ccd0c8;
+    --green: #176b58;
+    --green-dark: #0c4d3e;
+    --yellow: #e9b93f;
+    --red: #ba4337;
+    --blue: #315d87;
+    --muted: #66706a
+}
+
+* {
+    box-sizing: border-box
+}
+
+html {
+    min-width: 320px
+}
+
+body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "Franklin Gothic Book", "Trebuchet MS", sans-serif;
+    background-image: linear-gradient(rgba(23, 32, 28, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(23, 32, 28, .04) 1px, transparent 1px);
+    background-size: 28px 28px
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit
+}
+
+a {
+    color: inherit
+}
+
+h1,
+h2 {
+    margin: 0;
+    font-family: "Bodoni MT", Georgia, serif;
+    letter-spacing: 0
+}
+
+h1 {
+    font-size: clamp(36px, 5vw, 58px);
+    line-height: 1
+}
+
+h2 {
+    font-size: 25px;
+    line-height: 1.15
+}
+
+.shell {
+    min-height: 76px;
+    padding: 0 clamp(18px, 4vw, 64px);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: stretch;
+    gap: clamp(22px, 4vw, 56px);
+    color: #fff;
+    background: var(--ink);
+    border-bottom: 5px solid var(--yellow)
+}
+
+.brand {
+    align-self: center;
+    font: 700 27px/1 "Bodoni MT", Georgia, serif;
+    text-decoration: none
+}
+
+nav {
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto
+}
+
+nav a {
+    min-width: max-content;
+    padding: 0 17px;
+    display: grid;
+    place-items: center;
+    color: #c8cfca;
+    border-bottom: 4px solid transparent;
+    text-decoration: none;
+    font-size: 14px
+}
+
+nav a:hover,
+nav a.active {
+    color: #fff;
+    border-bottom-color: var(--yellow)
+}
+
+.online {
+    align-self: center;
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    color: #dce2de;
+    font-size: 13px
+}
+
+.online i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #65d199;
+    box-shadow: 0 0 0 4px rgba(101, 209, 153, .14)
+}
+
+main {
+    width: min(1480px, 100%);
+    margin: auto;
+    padding: 34px clamp(18px, 4vw, 64px) 64px
+}
+
+.page-head {
+    min-height: 90px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px
+}
+
+.kicker {
+    margin: 0 0 7px;
+    color: var(--green);
+    font: 700 11px/1.2 "Cascadia Mono", Consolas, monospace;
+    letter-spacing: 0
+}
+
+.button,
+button {
+    min-height: 43px;
+    padding: 11px 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: var(--green);
+    border: 0;
+    border-radius: 4px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer
+}
+
+.button:hover,
+button:hover {
+    background: var(--green-dark)
+}
+
+button.secondary {
+    color: var(--ink);
+    background: var(--yellow)
+}
+
+button.danger {
+    min-height: 32px;
+    padding: 6px 9px;
+    color: var(--red);
+    background: transparent;
+    border: 1px solid #d9aaa5;
+    font-size: 12px
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--line)
+}
+
+.metrics article {
+    min-height: 142px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line)
+}
+
+.metrics article:last-child {
+    border: 0
+}
+
+.metrics span,
+.muted {
+    color: var(--muted);
+    font-size: 13px
+}
+
+.metrics strong {
+    margin: auto 0 5px;
+    font: 700 34px/1 "Bodoni MT", Georgia, serif
+}
+
+.metrics small {
+    color: var(--muted)
+}
+
+.metrics .accent {
+    color: #fff;
+    background: var(--green)
+}
+
+.metrics .accent span,
+.metrics .accent small {
+    color: #d8eee7
+}
+
+.dashboard-grid {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 28px
+}
+
+.panel {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line)
+}
+
+.panel-head {
+    min-height: 88px;
+    padding: 19px 23px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid var(--line)
+}
+
+.panel-head>a {
+    color: var(--green);
+    font-weight: 700;
+    font-size: 13px
+}
+
+.inventory {
+    padding: 26px;
+    color: #fff;
+    background: var(--blue);
+    display: flex;
+    flex-direction: column;
+    min-height: 310px
+}
+
+.inventory .kicker {
+    color: #bcd8f2
+}
+
+.inventory>strong {
+    margin-top: 18px;
+    font: 700 72px/1 "Bodoni MT", Georgia, serif
+}
+
+.inventory>span {
+    color: #d2e1ee
+}
+
+.inventory div {
+    margin: auto 0 22px;
+    padding-top: 22px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    border-top: 1px solid rgba(255, 255, 255, .28)
+}
+
+.inventory div b {
+    font-size: 25px
+}
+
+.inventory a {
+    font-weight: 700
+}
+
+.split-layout {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 28px;
+    align-items: start
+}
+
+.form-stack {
+    min-width: 0;
+    display: grid;
+    gap: 20px
+}
+
+.form-panel {
+    padding: 24px
+}
+
+.form-panel h2 {
+    margin-bottom: 22px
+}
+
+.sticky {
+    position: sticky;
+    top: 20px
+}
+
+form {
+    display: grid;
+    gap: 14px
+}
+
+label {
+    color: #3f4944;
+    font-size: 13px;
+    font-weight: 700
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 7px;
+    padding: 9px 11px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #aeb6ae;
+    border-radius: 3px
+}
+
+textarea {
+    min-height: 82px;
+    resize: vertical
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 3px solid rgba(23, 107, 88, .16);
+    border-color: var(--green)
+}
+
+.field-pair {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px
+}
+
+.search input {
+    width: min(330px, 42vw)
+}
+
+.table-scroll {
+    overflow-x: auto
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse
+}
+
+th,
+td {
+    padding: 15px 18px;
+    text-align: left;
+    border-bottom: 1px solid #e2e4df
+}
+
+th {
+    color: var(--muted);
+    background: #f0f1eb;
+    font-size: 11px;
+    text-transform: uppercase;
+    white-space: nowrap
+}
+
+td {
+    font-size: 14px
+}
+
+.primary {
+    min-width: 190px
+}
+
+.primary strong,
+.primary span {
+    display: block
+}
+
+.primary span,
+.mono {
+    margin-top: 3px;
+    color: var(--muted);
+    font: 12px/1.4 "Cascadia Mono", Consolas, monospace
+}
+
+.badge {
+    display: inline-flex;
+    min-height: 25px;
+    padding: 4px 9px;
+    align-items: center;
+    border-radius: 3px;
+    color: var(--green-dark);
+    background: #dcece6;
+    font-size: 12px;
+    font-weight: 700
+}
+
+.badge.cancelled {
+    color: var(--red);
+    background: #f3dcd9
+}
+
+.badge.gold {
+    color: #765715;
+    background: #f7e6ae
+}
+
+.badge.silver {
+    color: #46535c;
+    background: #e2e8eb
+}
+
+.stock-low {
+    color: var(--red);
+    font-weight: 700
+}
+
+.empty {
+    margin: 0;
+    padding: 42px 20px;
+    color: var(--muted);
+    text-align: center
+}
+
+.notice {
+    min-height: 22px;
+    margin: 18px 0 0;
+    color: var(--green);
+    font-size: 13px
+}
+
+.notice.error {
+    color: var(--red)
+}
+
+.checkout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 410px;
+    gap: 28px
+}
+
+.checkout-form {
+    padding: 30px
+}
+
+.receipt {
+    padding: 30px;
+    color: #fff;
+    background: var(--ink);
+    border-top: 5px solid var(--yellow)
+}
+
+.receipt .kicker {
+    color: var(--yellow)
+}
+
+.receipt dl {
+    margin: 26px 0 18px
+}
+
+.receipt dl div {
+    padding: 13px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid #39433e
+}
+
+.receipt dt {
+    color: #bfc8c2
+}
+
+.receipt dd {
+    margin: 0;
+    text-align: right
+}
+
+.receipt .total {
+    padding-top: 21px;
+    border: 0;
+    font-size: 23px;
+    font-weight: 700
+}
+
+.receipt>p:last-child {
+    color: #aeb9b2;
+    font-size: 12px;
+    line-height: 1.5
+}
+
+.success {
+    margin-top: 24px;
+    padding: 26px;
+    color: #fff;
+    background: var(--green)
+}
+
+.success .kicker {
+    color: #c9eadf
+}
+
+.success h2 {
+    margin-bottom: 8px
+}
+
+.success .button {
+    color: var(--ink);
+    background: var(--yellow)
+}
+
+.order-summary {
+    margin-bottom: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--line)
+}
+
+.order-summary div {
+    min-height: 96px;
+    padding: 19px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--line)
+}
+
+.order-summary div:last-child {
+    border: 0
+}
+
+.order-summary span {
+    color: var(--muted);
+    font-size: 12px
+}
+
+.order-summary strong {
+    font: 700 26px/1 "Bodoni MT", Georgia, serif
+}
+
+.panel-head label {
+    display: flex;
+    align-items: center;
+    gap: 9px
+}
+
+.panel-head select {
+    width: auto;
+    margin: 0
+}
+
+.order-record {
+    padding: 20px 23px;
+    display: grid;
+    grid-template-columns: 90px minmax(180px, 1fr) 120px 120px 110px;
+    gap: 16px;
+    align-items: center;
+    border-bottom: 1px solid #e2e4df
+}
+
+.order-record span,
+.order-record strong {
+    display: block
+}
+
+.order-record div>span:first-child {
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 11px
+}
+
+.order-status button {
+    margin-left: 8px
+}
+
+.amount {
+    font: 700 18px/1 "Bodoni MT", Georgia, serif;
+    text-align: right
+}
+
+@media(max-width:980px) {
+    .shell {
+        grid-template-columns: auto 1fr
+    }
+
+    .online {
+        display: none
+    }
+
+    .metrics {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .metrics article:nth-child(2) {
+        border-right: 0
+    }
+
+    .metrics article:nth-child(-n+2) {
+        border-bottom: 1px solid var(--line)
+    }
+
+    .dashboard-grid,
+    .split-layout,
+    .checkout {
+        grid-template-columns: 1fr
+    }
+
+    .sticky {
+        position: static
+    }
+
+    .order-record {
+        grid-template-columns: 80px minmax(160px, 1fr) 110px 100px
+    }
+
+    .order-shipping {
+        display: none
+    }
+}
+
+@media(max-width:700px) {
+    .shell {
+        padding: 15px 18px 0;
+        grid-template-columns: 1fr;
+        gap: 10px
+    }
+
+    nav {
+        margin: 0 -18px
+    }
+
+    nav a {
+        padding: 13px 14px
+    }
+
+    .page-head {
+        align-items: flex-start;
+        flex-direction: column
+    }
+
+    .page-head .button,
+    .search,
+    .search input {
+        width: 100%
+    }
+
+    .metrics {
+        grid-template-columns: 1fr
+    }
+
+    .metrics article {
+        min-height: 112px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line)
+    }
+
+    .field-pair,
+    .order-summary {
+        grid-template-columns: 1fr
+    }
+
+    .order-summary div {
+        border-right: 0;
+        border-bottom: 1px solid var(--line)
+    }
+
+    .panel-head {
+        align-items: flex-start;
+        flex-direction: column
+    }
+
+    .order-record {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .order-customer {
+        grid-column: 1/-1
+    }
+
+    .amount {
+        text-align: left
+    }
+}

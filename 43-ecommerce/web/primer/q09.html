@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 9</title>
+</head>
+
+<body>
+    <h1>Question 9</h1>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        const pages = { sales: () => "sales started" };
+
+        print(pages["sales"]?.());
+        print(pages["reports"]?.());
+        try {
+            print(pages["reports"]());
+        } catch (error) {
+            print(error.name);
+        }
+    </script>
+</body>
+
+</html>

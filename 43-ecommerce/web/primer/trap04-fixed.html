@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Trap 4, corrected</title>
+</head>
+
+<body>
+    <h1>Trap 4, corrected: the name attribute</h1>
+    <form id="form">
+        <label>
+            Customer
+            <input name="customerId" value="2">
+        </label>
+        <label>
+            Quantity
+            <input name="quantity" id="quantity" type="number" value="3">
+        </label>
+    </form>
+    <p>The browser would send this body:</p>
+    <pre id="result"></pre>
+    <script>
+        const form = document.querySelector("#form");
+        document.querySelector("#result").textContent = new URLSearchParams(new FormData(form));
+    </script>
+</body>
+
+</html>

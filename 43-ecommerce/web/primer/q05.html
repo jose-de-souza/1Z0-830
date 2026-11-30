@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Question 5</title>
+</head>
+
+<body>
+    <h1>Question 5</h1>
+    <form id="form">
+        <input name="sku" value="A-1">
+        <input id="name" value="Pen">
+        <input name="price" value="2.50" disabled>
+        <input name="gift" type="checkbox">
+        <input name="stock" value="">
+    </form>
+    <pre id="out"></pre>
+    <script>
+        const print = text => document.querySelector("#out").append(text + "\n");
+
+        const form = document.querySelector("#form");
+        print(new URLSearchParams(new FormData(form)));
+    </script>
+</body>
+
+</html>

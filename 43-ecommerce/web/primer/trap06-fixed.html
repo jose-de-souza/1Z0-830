@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Trap 6, corrected</title>
+</head>
+
+<body>
+    <h1>Trap 6, corrected: await</h1>
+    <p id="result"></p>
+    <script>
+        async function products() {
+            const response = await fetch("/api/products");
+            return response.json();
+        }
+
+        async function show() {
+            const list = await products();
+            document.querySelector("#result").textContent = `The catalog has ${list.length} products.`;
+        }
+
+        show();
+    </script>
+</body>
+
+</html>
