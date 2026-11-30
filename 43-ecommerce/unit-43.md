@@ -1,117 +1,401 @@
-[Index](../README.md)
+[Index](../README.md) | Previous: [42 Exam Simulation](../42-exam-simulation/unit-42.md)
 
-# Ecommerce
+# Beyond the Exam: An Ecommerce Application on JDBC
+
+| | |
+| --- | --- |
+| Exam objective | None. JDBC was an objective of the Java 11 and Java 17 exams and is not one of `1Z0-830`. This unit is the closing project of the course: it puts records, annotations, reflection, streams, exceptions, virtual threads and JAR files to work in one program that you can run, test and change. |
+| Prerequisites | [Unit 17](../17-records-sealed-and-patterns/unit-17.md) (records), [Unit 19](../19-try-with-resources/unit-19.md) (try-with-resources), [Unit 39](../39-jpms-services-and-reflection/unit-39.md) (reflection), [Unit 40](../40-jars-and-runtime-images/unit-40.md) (JAR files and the manifest) and [Unit 41](../41-annotations-and-logging/unit-41.md) (annotations). No knowledge of SQL beyond `SELECT`, `INSERT`, `UPDATE` and `DELETE` is needed. |
+| Study time | About 10 hours: 2 hours for JDBC, 4 hours to read the application along with this page, 1 hour for the quiz, 3 hours for the lab. |
 
 ## Goal
 
-Build and trace a complete Ecommerce application. The browser provides a dashboard, catalog, customer registry, checkout, and order history. Java serves the pages and JSON API, applies business rules, and stores relational data in H2 through JDBC.
+After this unit you can talk to a relational database from Java with nothing but the JDK and a driver: open a connection, send statements with bound values, read rows, and make several changes succeed or fail together. You can follow a sale in a running web application from the browser's form to three changed tables, and you can show, with a test, that a sale whose payment is declined leaves none of them changed.
 
-This unit also builds `springboot-mini.jar` and `jpa-mini.jar` from source. Read those sources alongside the application. You will see how annotations become runtime behavior through reflection, dynamic proxies, SQL generation, request dispatch, dependency injection, and transaction boundaries.
+You also read two small libraries that this unit builds from source, `jpa-mini` and `springboot-mini`. They do in a few hundred lines what Jakarta Persistence and Spring Boot do in many thousands, and they show that an annotation such as `@Transactional` is not magic: it is data that some code reads by reflection and acts upon.
 
-By the end, you should be able to follow a sale from an HTML form to committed rows in `PURCHASE_ORDER`, `ORDER_LINE`, and `PRODUCT`, then explain why a failed sale changes none of them.
+## First Mental Model
 
-## What Ecommerce Contains
+A database connection is a telephone line to another program. You say one sentence in SQL, the database does it and answers: either with a number, "two rows changed", or with a table of rows that you read one by one.
 
-The system carries the domain developed throughout the course:
+By default every sentence is final as soon as it is done. That is fine for one change. A sale is three changes, the order, its line and the stock, and a program that stops after the second has taken an order for goods it never removed from the shelf. A **transaction** makes the three one: you tell the connection to keep your changes provisional, and at the end you say `commit`, which makes all of them final, or `rollback`, which makes all of them never have happened. There is no third outcome.
 
-- categories and products form the catalog;
-- stock and active state control availability;
-- customers have tiers and embedded addresses;
-- checkout calculates subtotal, shipping, and total;
-- orders record payment and fulfillment status;
-- order lines preserve product snapshots;
-- optimistic versions prevent lost product updates;
-- one transaction commits the order, line, and stock change.
+The whole application of this unit is built around that one idea. Everything else, the annotations, the proxy, the container, exists so that the method `checkout` can be written as if nothing could go wrong half-way, and so that when something does, the database is as it was before.
 
-Open these pages from the top navigation:
+## Vocabulary
 
-| Page | Work performed |
-|---|---|
-| Dashboard | Read product, customer, order, unit, low-stock, and revenue totals |
-| Catalog | Search, create, deactivate, and adjust products |
-| Customers | Search and register customer accounts and addresses |
-| Sales | Select a customer and product, calculate shipping, and complete checkout |
-| Orders | Inspect captured revenue and loaded order lines |
+| Term | Meaning |
+| --- | --- |
+| JDBC | The part of the JDK, in the package `java.sql`, through which a Java program talks to any relational database. |
+| driver | The library of one database that implements the JDBC interfaces. Here it is the file `h2-2.4.240.jar`. |
+| H2 | A relational database written in Java. It can run inside the program that uses it and keep its tables in memory or in one file. |
+| JDBC URL | The text that names the database to connect to, such as `jdbc:h2:mem:` or `jdbc:h2:./ecommerce`. |
+| statement | One SQL sentence sent over a connection. |
+| prepared statement | A statement with `?` in the places of values; the values are sent separately. |
+| result set | The rows that a query returns, read one at a time. |
+| auto-commit | The mode of a new connection: every statement is committed as soon as it has run. |
+| transaction | A group of statements on one connection that become permanent together, with `commit`, or are undone together, with `rollback`. |
+| primary key | The column whose value identifies a row, here always `ID`. |
+| foreign key | A column that must hold the primary key of an existing row of another table. |
+| SKU | Stock keeping unit: the shop's own code for a product, such as `JAVA-21`. |
+| identity column | A primary key for which the database generates the next number. |
+| optimistic locking | Refusing an update if the row was changed since the program read it. The row carries a version number for this. |
+| entity | A record whose instances are stored as the rows of one table. |
+| bean | An object that the container of the application creates and hands to the objects that need it. |
+| dependency injection | Giving an object what it needs through its constructor, instead of letting it create or look up those things itself. |
+| proxy | An object that stands in front of another one, with the same interface, and does something before and after each call. |
+| route | A pair of HTTP method and path, such as `POST /api/orders`, and the Java method that answers it. |
 
-## Project Map
+## Run This Unit
+
+Requirement: JDK 21, nothing else. The database is the JAR file in this folder. All commands are run in the folder `43-ecommerce` and are the same on Linux, macOS and Windows, because the build is itself a Java program, [`Build.java`](Build.java), that calls `javac` and `jar` through the JDK's `ToolProvider`.
+
+Build everything and run the tests:
+
+```sh
+java Build.java test
+```
+
+Expected output:
+
+```text
+ok  the five pages are served, and the first start filled the catalog
+ok  a customer is registered, with the embedded address stored and read back
+ok  checkout commits the order, its line and the new stock together
+ok  a sale that breaks a rule is refused with 400 before anything is written
+ok  a declined payment rolls back the order, its line and the stock that were already written
+ok  wrong requests get 404, 400 or 409, never a stack trace
+ok  stock is adjusted, a product is deactivated, and the dashboard counts follow
+ok  an update from a stale version is rejected
+ApplicationTest passed
+```
+
+The test starts the real server on a free port, with a database that exists in memory only, and uses it over HTTP as a browser would. It can be run any number of times and leaves no file behind.
+
+Start the application:
+
+```sh
+java -jar build/libs/ecommerce.jar
+```
+
+It prints the address and keeps running until you stop it with Ctrl+C:
+
+```text
+Ecommerce: http://localhost:8080
+```
+
+Open that address in a browser. The first start creates the file `ecommerce.mv.db` in the current folder and fills it with two categories, three products and two customers. To begin again with those, stop the server and delete the file. If port 8080 is in use, give another one: `java -jar build/libs/ecommerce.jar 8090`.
+
+`-jar` needs no class path because the manifest of `ecommerce.jar` names the main class and, in its `Class-Path` line, the two libraries and the H2 driver. `Build.java` writes that manifest.
+
+| Page | What you can do there |
+| --- | --- |
+| Dashboard | See the numbers of products, customers and orders, the revenue, and the latest orders. |
+| Catalog | Search products, add one, change a stock, deactivate a product. |
+| Customers | Search customers and register one with an address. |
+| Sales | Choose a customer, a product and a quantity, and complete the sale. |
+| Orders | See every order with its line, filtered by status. |
+
+Sell twelve of the Java 21 Field Guide on the Sales page. The card simulator of the application accepts no more than 500.00, twelve guides cost 538.80, and the page shows "Payment declined". Then look at Orders and Catalog: no order, and still eighteen guides. The rest of this unit explains why.
+
+The folder:
 
 ```text
 43-ecommerce/
-|-- build.ps1
-|-- build.sh
-|-- verify.ps1
-|-- h2-2.4.240.jar
-|-- h2-console-practice.sql
-|-- src/
-|   |-- jpa-mini/dev/education/jpamini/
-|   |   |-- annotations and relationship enums
-|   |   |-- Database.java
-|   |   |-- EntityMetadata.java
-|   |   |-- Repository.java
-|   |   `-- Session.java
-|   |-- springboot-mini/dev/education/springmini/
-|   |   |-- web, bean, and transaction annotations
-|   |   |-- MiniApplication.java
-|   |   |-- Request.java
-|   |   `-- HttpResponse.java
-|   `-- app/ecommerce/
-|       |-- entities and value types
-|       |-- repositories and services
-|       |-- controllers and exception advice
-|       |-- EcommerceConfiguration.java
-|       `-- EcommerceApplication.java
-|-- test/ecommerce/ApplicationTest.java
-`-- web/
-    |-- index.html
-    |-- catalog.html
-    |-- customers.html
-    |-- sales.html
-    |-- orders.html
-    |-- styles.css
-    `-- app.js
+|-- Build.java                  builds and tests; read it, it is short
+|-- h2-2.4.240.jar              the database and its JDBC driver
+|-- rules/                      the small JDBC programs of the next sections
+|-- traps/  quiz/               one file for each trap and each question
+|-- src/jpa-mini/               library 1: records to tables, transactions
+|-- src/springboot-mini/        library 2: container, HTTP routes, transactional proxy
+|-- src/app/ecommerce/          the application
+|-- test/ecommerce/             ApplicationTest and its helper Shop
+|-- web/                        five pages, one stylesheet, one script
+|-- solution/                   the model solution of the lab
+|-- h2-console-practice.sql     SQL to try against the running application
+`-- web-primer.md               HTML, CSS and JavaScript for readers new to them
 ```
 
-The build produces `build/libs/jpa-mini.jar` and `build/libs/springboot-mini.jar`, then compiles Ecommerce against those JARs instead of their source directories. That separation proves the application consumes two libraries through their public APIs.
+## A Connection Is Opened with a URL
 
-## Run This Unit Independently
+**Rule: `DriverManager.getConnection(url, user, password)` finds the driver on the class path by the URL and returns a `Connection`; connection, statement and result set are resources and are closed with try-with-resources.**
 
-Requirements: JDK 21 and PowerShell on Windows, or a POSIX shell on macOS/Linux.
+From [`rules/Connect.java`](rules/Connect.java):
 
-### Windows PowerShell
+```java
+String url = "jdbc:h2:mem:";
+try (Connection connection = DriverManager.getConnection(url, "sa", "");
+        Statement statement = connection.createStatement()) {
+    System.out.println("connected to " + connection.getMetaData().getDatabaseProductName());
 
-```powershell
-cd 43-ecommerce
-./verify.ps1
-./build.ps1
-java --add-modules jdk.httpserver -cp "build/classes/app;build/libs/*;h2-2.4.240.jar" ecommerce.EcommerceApplication
+    statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, NAME VARCHAR(60), STOCK INTEGER)");
+    int inserted = statement.executeUpdate(
+            "INSERT INTO PRODUCT VALUES (1, 'Field Guide', 18), (2, 'Notebook', 9)");
+    System.out.println("rows inserted: " + inserted);
+
+    try (ResultSet rows = statement.executeQuery("SELECT ID, NAME, STOCK FROM PRODUCT ORDER BY ID")) {
+        while (rows.next()) {
+            System.out.println(rows.getLong("ID") + " " + rows.getString("NAME") + " " + rows.getInt("STOCK"));
+        }
+    }
+}
 ```
 
-### macOS or Linux
-
-```bash
-cd 43-ecommerce
-chmod +x build.sh
-./build.sh
-java --add-modules jdk.httpserver -cp 'build/classes/app:build/libs/*:h2-2.4.240.jar' ecommerce.EcommerceApplication
+```sh
+java -cp h2-2.4.240.jar rules/Connect.java
 ```
 
-Open `http://localhost:8080`. The first run creates `ecommerce.mv.db` and inserts categories, products, and customers. Stop the server and delete `ecommerce.mv.db` to reset the data.
+Expected output:
 
-`verify.ps1` starts from an empty database and runs the HTTP integration test with `-Xlint:all -Werror` compilation.
+```text
+connected to H2
+rows inserted: 2
+1 Field Guide 18
+2 Notebook 9
+```
 
-## Architecture
+The program names no class of H2. The part `jdbc:h2:` of the URL is all that connects it to the driver: the driver's JAR declares itself as a provider of the service `java.sql.Driver`, and `DriverManager` finds it with the `ServiceLoader` of [Unit 39](../39-jpms-services-and-reflection/unit-39.md#services-as-a-discovery-boundary). Without `-cp h2-2.4.240.jar` the same program ends with `SQLException: No suitable driver found`.
+
+The rest of the URL is for the driver. `jdbc:h2:mem:` is a private database in memory that disappears with the connection. `jdbc:h2:mem:shop;DB_CLOSE_DELAY=-1` is a named one that several connections of the same program share and that lives as long as the program. `jdbc:h2:./ecommerce` is the file `ecommerce.mv.db` in the current folder. The user `sa` with an empty password is H2's default.
+
+Resources are closed in reverse order: result set, statement, connection. Closing a statement closes its result set, and closing a connection closes its statements.
+
+## Values Are Bound, Never Glued
+
+**Rule: a value that comes from outside the program is given to a `PreparedStatement` for a `?` in the SQL text; it is never joined into the text.**
+
+From [`rules/Prepared.java`](rules/Prepared.java). The table holds two customers, and `typed` is what a visitor entered into a search field:
+
+```java
+String typed = "nobody' OR 'a' = 'a";
+
+String glued = "SELECT COUNT(*) FROM CUSTOMER WHERE EMAIL = '" + typed + "'";
+try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(glued)) {
+    rows.next();
+    System.out.println("glued into the SQL text: " + rows.getInt(1) + " rows");
+}
+
+String sql = "SELECT COUNT(*) FROM CUSTOMER WHERE EMAIL = ?";
+try (PreparedStatement statement = connection.prepareStatement(sql)) {
+    statement.setString(1, typed);
+    try (ResultSet rows = statement.executeQuery()) {
+        rows.next();
+        System.out.println("bound to a placeholder:  " + rows.getInt(1) + " rows");
+    }
+```
+
+```sh
+java -cp h2-2.4.240.jar rules/Prepared.java
+```
+
+Expected output:
+
+```text
+glued into the SQL text: 2 rows
+bound to a placeholder:  0 rows
+bound to a placeholder:  1 row for ada
+```
+
+The glued text reads `WHERE EMAIL = 'nobody' OR 'a' = 'a'`, which is true for every row: the visitor has rewritten the query. This is SQL injection, and with a `DELETE` in place of the `SELECT` it empties the table. With a placeholder the database receives the SQL text and the value separately. The value can only ever be a value: no customer has that odd e-mail address, so no row matches.
+
+Placeholders are numbered from 1, in the order of the question marks. There is a setter for each type, `setString`, `setInt`, `setLong`, `setBigDecimal`, and `setObject` for anything the driver can convert. A prepared statement can be run again with other values, as the third line of the output shows; a placeholder keeps its value until it is set again.
+
+A placeholder stands for a value only. The name of a table or a column cannot be bound. `jpa-mini` joins those into its SQL, which is safe there because they come from the record classes of the application and never from a request.
+
+## Rows Are Read Through a Cursor
+
+**Rule: a `ResultSet` starts before the first row; `next()` moves to the next row and returns `false` when there is none; a column is read by its name or by its position, counted from 1.**
+
+From [`rules/Rows.java`](rules/Rows.java). The table has an identity column, and the second product is stored without a stock:
+
+```java
+String insert = "INSERT INTO PRODUCT (NAME, PRICE, STOCK) VALUES (?, ?, ?)";
+try (PreparedStatement statement = connection.prepareStatement(insert, Statement.RETURN_GENERATED_KEYS)) {
+    statement.setString(1, "Field Guide");
+    statement.setBigDecimal(2, new BigDecimal("44.90"));
+    statement.setInt(3, 18);
+    statement.executeUpdate();
+    try (ResultSet keys = statement.getGeneratedKeys()) {
+        keys.next();
+        System.out.println("the database chose id " + keys.getLong(1));
+    }
+```
+
+```java
+while (rows.next()) {
+    int stock = rows.getInt("STOCK");
+    String shown = rows.wasNull() ? "not counted" : String.valueOf(stock);
+    System.out.println(rows.getLong(1) + " | " + rows.getString("NAME") + " | "
+            + rows.getBigDecimal("PRICE") + " | " + shown + " | "
+            + rows.getObject("STOCK", Integer.class));
+}
+System.out.println("after the last row, next() is " + rows.next());
+```
+
+```sh
+java -cp h2-2.4.240.jar rules/Rows.java
+```
+
+Expected output:
+
+```text
+the database chose id 1
+1 | Field Guide | 44.90 | 18 | 18
+2 | Gift Card | 25.00 | not counted | null
+after the last row, next() is false
+rows changed for id 99: 0
+```
+
+Three things to take from it:
+
+- **Generated keys.** The insert does not mention `ID`. Asked with `Statement.RETURN_GENERATED_KEYS`, the statement gives the number the database chose, as a small result set of its own. `Session.insert` of `jpa-mini` does exactly this to return a record with its new id.
+- **SQL `NULL` and primitives.** `getInt` returns an `int` and has no way to say "no value": for `NULL` it returns 0. `wasNull()` tells, for the column read last, whether it was `NULL`. `getObject("STOCK", Integer.class)` returns `null` instead. `jpa-mini` reads every column with `getObject` and a class, which is why the records of the application use `Integer`, `Long` and `Boolean` and not the primitives.
+- **Money is `DECIMAL` and `BigDecimal`.** 44.90 stored in a `double` is not exactly 44.90.
+
+A query that finds nothing is not an error. Its result set has no rows, and the first `next()` is `false`.
+
+## Statements That Change Rows Return a Count
+
+**Rule: `executeUpdate` returns how many rows the statement inserted, changed or deleted; a statement that matches no row returns 0 and throws nothing.**
+
+The last lines of [`rules/Rows.java`](rules/Rows.java), and the last line of its output above:
+
+```java
+try (PreparedStatement statement = connection.prepareStatement("UPDATE PRODUCT SET STOCK = 0 WHERE ID = ?")) {
+    statement.setLong(1, 99);
+    System.out.println("rows changed for id 99: " + statement.executeUpdate());
+}
+```
+
+No product has the id 99. The database does what it was asked, changes every row with that id, of which there are none, and reports 0. Whether that is an error is for the program to decide. The application decides it twice: `Session.update` throws when the count is not 1, and `Session.delete` likewise.
+
+`executeQuery` is for statements that return rows, `executeUpdate` for all others, including `CREATE TABLE`, for which the count is 0.
+
+## Every Call Can Throw SQLException
+
+**Rule: nearly every method of JDBC declares the checked `SQLException`; it carries the driver's message and, in `getSQLState()`, a five-character code that says what kind of failure it was.**
+
+From [`rules/Transaction.java`](rules/Transaction.java), which is run in the next section:
+
+```java
+} catch (SQLException exception) {
+    if (!autoCommit) {
+        connection.rollback();
+    }
+    return "the stock update failed, SQLState " + exception.getSQLState();
+}
+```
+
+A method that uses JDBC must catch `SQLException` or declare it, and so must every method that closes a JDBC resource, because `close()` declares it too. The codes of `getSQLState()` are standardized by their first two characters: `23` is a broken constraint, such as a duplicate key or a missing foreign-key row; `42` is wrong SQL; `08` is a lost connection. The messages differ from database to database and are for people.
+
+An application does not want `throws SQLException` on every method up to the web page. `jpa-mini` catches it in one class, `Session`, and throws its own unchecked `PersistenceException` with the `SQLException` as the cause. The checked exception is translated once, at the boundary of the library.
+
+## A Transaction Is One Connection with Auto-Commit Off
+
+**Rule: after `connection.setAutoCommit(false)`, the statements on that connection are provisional until `commit()` makes all of them permanent or `rollback()` undoes all of them; a failed statement undoes only itself.**
+
+[`rules/Transaction.java`](rules/Transaction.java) tries twice to sell eight of a product that has five in stock. The table refuses a negative stock with `CHECK (STOCK >= 0)`, so the second statement of the sale fails:
+
+```java
+try (Connection connection = DriverManager.getConnection(URL, "sa", "")) {
+    connection.setAutoCommit(autoCommit);
+    try (Statement statement = connection.createStatement()) {
+        statement.executeUpdate("INSERT INTO ORDER_LINE VALUES (1, 8)");
+        statement.executeUpdate("UPDATE PRODUCT SET STOCK = STOCK - 8 WHERE ID = 1");
+        if (!autoCommit) {
+            connection.commit();
+        }
+        return "sold";
+    } catch (SQLException exception) {
+        if (!autoCommit) {
+            connection.rollback();
+        }
+        return "the stock update failed, SQLState " + exception.getSQLState();
+    }
+}
+```
+
+```sh
+java -cp h2-2.4.240.jar rules/Transaction.java
+```
+
+Expected output:
+
+```text
+auto-commit is on: the stock update failed, SQLState 23513
+  order lines: 1, stock: 5
+one transaction:   the stock update failed, SQLState 23513
+  order lines: 0, stock: 5
+```
+
+With auto-commit on, the order line was committed the moment it was inserted. The failure of the next statement cannot take it back: the shop has an order line for eight items and has given out none. With auto-commit off, the insert was provisional, and `rollback()` removed it.
+
+Four facts about transactions that the rest of the unit relies on:
+
+- **The connection is the transaction.** There is no transaction object. Two connections are two transactions, and a rollback on one does nothing to the other. All statements of one business operation must go over the same connection.
+- **A failed statement does not roll back.** After the exception the insert is still there, provisional, waiting for a decision. A program that catches the exception and then commits stores half of the work.
+- **Others do not see provisional rows.** The method `state()` of the program looks through a connection of its own and sees what is committed.
+- **Closing without a decision is not a commit.** What a driver does with an open transaction on `close()` is not defined by JDBC; H2 rolls it back. Always decide.
+
+## A Version Column Catches the Lost Update
+
+**Rule: to refuse an update that is based on outdated data, give the row a version number, put the version that was read into the `WHERE` clause of the update, add one in the `SET` clause, and treat a count of 0 as a conflict.**
+
+A transaction protects against half-done work. It does not protect against two people who each read a stock of 18, each subtract what they sold, and each write their result: the second write erases the first. From [`rules/Versioned.java`](rules/Versioned.java):
+
+```java
+String sql = "UPDATE PRODUCT SET STOCK = ?, VERSION = VERSION + 1 WHERE ID = ? AND VERSION = ?";
+try (PreparedStatement statement = connection.prepareStatement(sql)) {
+    statement.setInt(1, newStock);
+    statement.setLong(2, read.id());
+    statement.setInt(3, read.version());
+    return statement.executeUpdate();
+}
+```
+
+```sh
+java -cp h2-2.4.240.jar rules/Versioned.java
+```
+
+Expected output:
+
+```text
+Ana takes 3: rows changed 1
+Ben takes 5: rows changed 0
+stored: Product[id=1, stock=15, version=1]
+Ben reads again and takes 5: rows changed 1
+stored: Product[id=1, stock=10, version=2]
+```
+
+Ana and Ben both read version 0. Ana's update finds version 0 and makes it 1. Ben's update still asks for version 0, matches no row, and reports 0: he must read again and decide again. Without the version column the stock would be 13, and Ana's three items would be sold and still counted.
+
+This is called optimistic locking: nobody is made to wait, and the rare conflict is detected when it happens. In the application the component `version` of `Product` and `PurchaseOrder` carries the annotation `@Version`, and `jpa-mini` writes this `WHERE` clause for it.
+
+## The Application in One Picture
 
 ```mermaid
 flowchart LR
-    B[Five browser pages] -->|HTTP and form data| R[Route dispatcher]
+    B[Browser: five pages, app.js] -->|HTTP, form data, JSON| R[Router]
     R --> C[Controllers]
-    C --> S[Services]
+    C --> X[Transactional proxy]
+    X --> S[Services]
     S --> P[Repositories]
+    S --> G[PaymentGateway]
     P --> J[jpa-mini Session]
     J -->|JDBC| H[(H2)]
-    T[Transactional proxy] --> S
-    T --> D[Database transaction]
 ```
+
+| Layer | Classes | Its one job |
+| --- | --- | --- |
+| Web | `CatalogController`, `CustomerController`, `OrderController`, `CategoryController`, `DashboardController`, `ApiExceptionAdvice`, `Json` | Turn an HTTP request into a method call, and the result or the exception into a JSON answer with a status. |
+| Rules | `CatalogService`, `CustomerService`, `CheckoutService` behind the interface `CheckoutOperations` | Decide what is allowed, and in which order things are written. |
+| Storage | `CatalogRepository`, `CustomerRepository`, `OrderRepository` | Name the reads and writes the rules need. No SQL. |
+| Payment | `PaymentGateway`, `CardSimulator` | Take the money, or refuse. |
+| Data | The records `Category`, `Product`, `Customer` with `Address`, `PurchaseOrder`, `OrderLine`, and three enums | One record class for each table. |
+
+The two libraries sit below: `springboot-mini` creates these objects, hands each its dependencies and routes the requests; `jpa-mini` turns records into SQL. `Build.java` compiles each library into a JAR of its own and the application against those JARs, so the application can use nothing of them that is not `public`.
+
+The five tables:
 
 ```mermaid
 classDiagram
@@ -125,14 +409,16 @@ classDiagram
     Customer "1" <-- "many" PurchaseOrder : CUSTOMER_ID
     PurchaseOrder "1" *-- "many" OrderLine : ORDER_ID
     Product "1" <-- "many" OrderLine : PRODUCT_ID
-    Customer *-- Address : embedded columns
+    Customer *-- Address : columns ADDRESS_...
 ```
 
-The browser never opens a database connection. Controllers translate HTTP input, services enforce rules, repositories express persistence operations, and `jpa-mini` owns SQL/JDBC mechanics.
+An order line copies the SKU, the name and the price of the product at the moment of the sale. A later change of the product does not change old orders.
 
-## The Domain Model
+## From Annotations to SQL
 
-`Product` is a record entity with a generated key, category relationship, money, stock, active state, and optimistic version:
+**Rule: the annotations of an entity record do nothing by themselves; `EntityMetadata` of `jpa-mini` reads them by reflection and writes the SQL from them.**
+
+[`Product.java`](src/app/ecommerce/Product.java):
 
 ```java
 @Entity
@@ -141,843 +427,910 @@ public record Product(
         @Id @GeneratedValue @Column Long id,
         @Column(length = 24, unique = true) String sku,
         @Column(length = 120) String name,
-        @ManyToOne(targetEntity = Category.class)
-        @JoinColumn(name = "CATEGORY_ID") Long categoryId,
+        @Column(length = 600) String description,
+        @ManyToOne(targetEntity = Category.class) @JoinColumn(name = "CATEGORY_ID") Long categoryId,
         @Column(columnDefinition = "DECIMAL(12, 2)") BigDecimal price,
         @Column Integer stock,
         @Column Boolean active,
-        @Version @Column Integer version) { }
+        @Version @Column Integer version) {
 ```
 
-The Java component stores the category key as `Long`. The relationship annotations tell `EntityMetadata` to generate `CATEGORY_ID BIGINT ... REFERENCES CATEGORY(ID)`.
+[`rules/ShowMapping.java`](rules/ShowMapping.java) asks the library which statements it makes of this record, and which table of `Customer`:
 
-`Address` is a value object rather than a separate entity:
-
-```java
-@Embeddable
-public record Address(String street, String city, String postalCode, String country) { }
+```sh
+java Build.java
+java -cp build/libs/ecommerce.jar rules/ShowMapping.java
 ```
 
-`Customer` uses `@Embedded(prefix = "ADDRESS_")`. Its four address values become `ADDRESS_STREET`, `ADDRESS_CITY`, `ADDRESS_POSTAL_CODE`, and `ADDRESS_COUNTRY` columns in `CUSTOMER`. Reading a row calls the canonical `Address` constructor.
-
-`PurchaseOrder` owns the collection side of the order relationship:
-
-```java
-@OneToMany(
-        targetEntity = OrderLine.class,
-        mappedBy = "orderId",
-        cascade = CascadeType.ALL,
-        fetch = FetchType.EAGER)
-List<OrderLine> lines
-```
-
-When a purchase order is read, `Session.findBy(OrderLine.class, "orderId", orderId)` executes a second query. That is why `/api/orders` includes line objects instead of an empty collection.
-
-`OrderLine` stores `orderId` and `productId` with `@ManyToOne` and `@JoinColumn`. It also snapshots SKU, name, and unit price. A later product rename does not rewrite history.
-
-## `jpa-mini.jar` Annotations
-
-Every annotation is runtime-retained so `EntityMetadata` can inspect it.
-
-| Annotation | Runtime effect |
-|---|---|
-| `@Entity` | Marks a record as persistable and required by metadata construction |
-| `@Table` | Selects the SQL table name |
-| `@Id` | Selects the single primary-key component |
-| `@GeneratedValue` | Adds an identity definition and reads the generated key |
-| `@Column` | Controls name, SQL definition, length, nullability, and uniqueness |
-| `@Enumerated` | Stores enums as `STRING` or `ORDINAL` |
-| `@Embeddable` | Marks a record that can be flattened into an entity |
-| `@Embedded` | Flattens value components with a configurable prefix |
-| `@ManyToOne` | Adds a foreign key to the target entity table |
-| `@OneToOne` | Adds a foreign key for a single related target |
-| `@OneToMany` | Loads matching child rows through `mappedBy` when eager |
-| `@ManyToMany` | Declares collection relationship metadata; this application does not create a join table |
-| `@JoinColumn` | Sets the foreign-key column name and nullability |
-| `@Version` | Adds the current version to the update predicate and increments it |
-| `@Transient` | Excludes a record component from table, insert, update, and select SQL |
-
-`FetchType`, `CascadeType`, `EnumType`, and `GenerationType` provide the familiar relationship and mapping choices. Ecommerce exercises identity generation, string enums, embedding, many-to-one, eager one-to-many, cascading metadata, join columns, and versions.
-
-Read `EntityMetadata.createTableSql()`, `insertSql()`, `updateSql()`, and `read(...)` together. They are four views of one mapping. If an annotation changes table creation but not binding or reading, the mapping is incomplete.
-
-## Persistence Execution
-
-`Database.repository(Product.class)` constructs metadata once and returns a typed `Repository<Product>`. Repository methods delegate to a `Session`:
+Expected output:
 
 ```text
-findAll  -> SELECT columns FROM PRODUCT ORDER BY ID
-findById -> SELECT columns FROM PRODUCT WHERE ID = ?
-insert   -> INSERT columns, bind values, read generated ID
-update   -> UPDATE columns WHERE ID = ? AND VERSION = ?
-delete   -> DELETE FROM PRODUCT WHERE ID = ?
-findBy   -> SELECT columns WHERE mapped-column = ?
+Built jpa-mini.jar, springboot-mini.jar and ecommerce.jar in build/libs
+CREATE TABLE IF NOT EXISTS PRODUCT (ID BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY NOT NULL, SKU VARCHAR(24) NOT NULL UNIQUE, NAME VARCHAR(120) NOT NULL, DESCRIPTION VARCHAR(600) NOT NULL, CATEGORY_ID BIGINT NOT NULL REFERENCES CATEGORY(ID), PRICE DECIMAL(12, 2) NOT NULL, STOCK INTEGER NOT NULL, ACTIVE BOOLEAN NOT NULL, VERSION INTEGER NOT NULL)
+INSERT INTO PRODUCT (SKU, NAME, DESCRIPTION, CATEGORY_ID, PRICE, STOCK, ACTIVE, VERSION) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+UPDATE PRODUCT SET SKU = ?, NAME = ?, DESCRIPTION = ?, CATEGORY_ID = ?, PRICE = ?, STOCK = ?, ACTIVE = ?, VERSION = VERSION + 1 WHERE ID = ? AND VERSION = ?
+SELECT ID, SKU, NAME, DESCRIPTION, CATEGORY_ID, PRICE, STOCK, ACTIVE, VERSION FROM PRODUCT WHERE ID = ?
+
+CREATE TABLE IF NOT EXISTS CUSTOMER (ID BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY NOT NULL, NAME VARCHAR(120) NOT NULL, EMAIL VARCHAR(180) NOT NULL UNIQUE, TIER VARCHAR(16) NOT NULL, ADDRESS_STREET VARCHAR(120) NOT NULL, ADDRESS_CITY VARCHAR(80) NOT NULL, ADDRESS_POSTAL_CODE VARCHAR(16) NOT NULL, ADDRESS_COUNTRY VARCHAR(2) NOT NULL, REGISTERED_AT TIMESTAMP NOT NULL)
 ```
 
-All values use `PreparedStatement` parameters. User input never becomes SQL syntax.
+Read the output against the record:
 
-For a versioned product, an update resembles:
+| In the record | In the SQL |
+| --- | --- |
+| component `categoryId`, no name given in `@Column` | Column names are the component names in upper case with underscores; `@JoinColumn(name = ...)` gives another name. |
+| `@Id @GeneratedValue` | `GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY`; the column is left out of the `INSERT`, and the key is read back. |
+| `@Column(length = 24, unique = true)` | `VARCHAR(24) ... UNIQUE` |
+| `@ManyToOne(targetEntity = Category.class)` | `REFERENCES CATEGORY(ID)`: the database refuses a product whose category does not exist. |
+| `@Version` | `VERSION = VERSION + 1 ... AND VERSION = ?`, the rule of the section before. |
+| `@Embedded(prefix = "ADDRESS_") Address address` in `Customer` | The four components of the record `Address` become four columns of `CUSTOMER`. There is no address table. |
+| `@Enumerated CustomerTier tier` | `VARCHAR`: the name of the constant is stored. |
+| `@OneToMany(mappedBy = "orderId", fetch = FetchType.EAGER) List<OrderLine> lines` in `PurchaseOrder` | No column. When an order is read, a second query fetches the order lines whose `orderId` is the id of the order. |
 
-```sql
-UPDATE PRODUCT
-SET SKU = ?, NAME = ?, STOCK = ?, VERSION = VERSION + 1
-WHERE ID = ? AND VERSION = ?
-```
+Every annotation of the library has `@Retention(RetentionPolicy.RUNTIME)`; without it, reflection would not see it ([Unit 41](../41-annotations-and-logging/unit-41.md#annotations-on-annotations)). `EntityMetadata` gets the components with `Class.getRecordComponents()`, reads a value with the component's accessor method, and creates a record from a row with the canonical constructor. That is why the entities are records: the list of components is the list of columns, in order.
 
-An update count of zero means the row no longer has the version that Java read. `Session.update` reports that conflict instead of silently overwriting another transaction.
+`jpa-mini` also declares `@OneToOne`, `@ManyToMany`, `@Transient` and `CascadeType`. The application uses none of the first three. `@ManyToMany` and the `cascade` element are declared and read, but the library creates no join table and cascades nothing; an order line is saved by its own `save` call.
 
-## `springboot-mini.jar` Annotations
+## One Transaction for Many Repositories
 
-| Annotation | Runtime effect |
-|---|---|
-| `@SpringBootApplication` | Marks the class accepted as the application root |
-| `@Configuration` | Marks a managed class containing factory methods |
-| `@Bean` | Registers the method return type as a dependency |
-| `@Component` | Registers a general managed class |
-| `@Service` | Registers business logic |
-| `@Repository` | Registers persistence adapters |
-| `@Controller` | Registers HTTP controller methods |
-| `@RestController` | Registers HTTP methods returning `HttpResponse` bodies |
-| `@Autowired` | Selects a constructor when a class has multiple public choices |
-| `@RequestMapping` | Supplies a controller prefix or method/verb mapping |
-| `@GetMapping` | Registers a GET route |
-| `@PostMapping` | Registers a POST route |
-| `@PutMapping` | Registers a PUT route |
-| `@DeleteMapping` | Registers a DELETE route |
-| `@RequestParam` | Reads and converts a query or form value |
-| `@PathVariable` | Reads and converts a `{name}` route segment |
-| `@RequestBody` | Supplies the bounded raw request body to a `String` parameter |
-| `@ModelAttribute` | Supplies the parsed `Request` model to a parameter |
-| `@ResponseStatus` | Replaces the status returned by the controller method |
-| `@ControllerAdvice` | Registers cross-controller exception handling |
-| `@ExceptionHandler` | Selects exception types handled by an advice method |
-| `@Transactional` | Runs an interface-backed service method through `TransactionManager` |
+**Rule: `Database.transaction` opens one connection, switches auto-commit off and remembers the connection for the current thread; every repository call made on that thread while it runs uses that connection.**
 
-The container performs constructor injection. It first discovers managed classes and `@Bean` methods. To construct `OrderController`, it requests `CheckoutOperations`. The only assignable managed type is `CheckoutService`, so the service is constructed and exposed through its transactional interface proxy.
-
-`EcommerceConfiguration` creates infrastructure that is not itself a stereotype:
+[`Database.java`](src/jpa-mini/dev/education/jpamini/Database.java):
 
 ```java
-@Configuration
-public final class EcommerceConfiguration {
-    @Bean
-    public Database database() { ... }
-
-    @Bean
-    public TransactionManager transactionManager(Database database) { ... }
+public <R> R transaction(TransactionWork<R> work) {
+    Session existing = currentSession.get();
+    if (existing != null) {
+        return work.execute(existing);
+    }
+    try (Connection connection = open()) {
+        connection.setAutoCommit(false);
+        Session session = new Session(connection);
+        currentSession.set(session);
+        try {
+            R result = work.execute(session);
+            connection.commit();
+            return result;
+        } catch (RuntimeException exception) {
+            rollback(connection, exception);
+            throw exception;
+        } finally {
+            currentSession.remove();
+        }
+    } catch (SQLException exception) {
+        throw new PersistenceException("Database transaction failed", exception);
+    }
 }
 ```
 
-The second factory method receives the first bean through the same dependency resolver used for constructors.
+This is the program of the transaction section with three additions.
 
-## Routing and Binding
+`currentSession` is a `ThreadLocal<Session>`: a variable with a separate value for each thread. The server runs every request on a virtual thread of its own ([Unit 36](../36-threads-and-virtual-threads/unit-36.md)), so two customers who check out at the same moment have two sessions, two connections and two transactions.
 
-`CatalogController` combines a class prefix with method routes:
+The first three lines make transactions join. `Repository.insert`, `update` and `delete` each call `database.transaction(...)`. Called alone, each is a small transaction of one statement. Called while a transaction of this thread is running, they find its session and work in it, and they do not commit: only the outermost call does. `Repository.findAll`, `findById` and `findBy` go through `Database.read`, which uses the running session too, or a connection of its own for the one query if there is none.
+
+The `catch` block rolls back for every `RuntimeException`, whatever its reason, and throws it on. The caller learns what went wrong; the database is as before.
+
+## The Container and the Transactional Proxy
+
+**Rule: `springboot-mini` creates one object of each listed class, passes each constructor the objects it asks for, and puts a proxy in front of every object that has a `@Transactional` method.**
+
+[`EcommerceApplication`](src/app/ecommerce/EcommerceApplication.java) lists the classes; there is no scanning of the class path:
+
+```java
+public static final List<Class<?>> BEANS = List.of(
+        EcommerceConfiguration.class, CatalogRepository.class, CustomerRepository.class,
+        OrderRepository.class, CardSimulator.class, CatalogService.class, CustomerService.class,
+        CheckoutService.class, DataInitializer.class, CatalogController.class, CategoryController.class,
+        CustomerController.class, OrderController.class, DashboardController.class,
+        ApiExceptionAdvice.class);
+```
+
+The inner class `BeanFactory` of [`MiniApplication`](src/springboot-mini/dev/education/springmini/MiniApplication.java) takes each class that carries `@Component`, `@Service`, `@Repository`, `@RestController`, `@Configuration` or `@ControllerAdvice`, finds its one public constructor, or the one marked `@Autowired`, and for each parameter type looks for the one bean that is assignable to it, creating that first if necessary. `CheckoutService` asks for a `PaymentGateway`; the only listed class that implements the interface is `CardSimulator`. A test can start the application with another list and another gateway, and `CheckoutService` does not change. That is the use of dependency injection.
+
+Objects that are not created with a plain constructor come from `@Bean` methods of a `@Configuration` class. [`EcommerceConfiguration`](src/app/ecommerce/EcommerceConfiguration.java) makes the `Database`, with the tables created in the order their foreign keys need, and the `TransactionManager`:
+
+```java
+@Bean
+public TransactionManager transactionManager(Database database) {
+    return new TransactionManager() {
+        @Override
+        public <T> T execute(Supplier<T> work) {
+            return database.transaction(session -> work.get());
+        }
+    };
+}
+```
+
+`TransactionManager` belongs to `springboot-mini`, `Database` to `jpa-mini`. Neither library knows the other; these lines of the application connect them.
+
+Now the proxy. `CheckoutService.checkout` is annotated `@Transactional`, and nothing in its body opens a transaction. When the factory has created the `CheckoutService`, it notices the annotation and does not hand out the object itself:
+
+```java
+return Proxy.newProxyInstance(type.getClassLoader(), interfaces, (proxy, method, arguments) -> {
+    Method implementation = type.getMethod(method.getName(), method.getParameterTypes());
+    if (!type.isAnnotationPresent(Transactional.class) && !implementation.isAnnotationPresent(Transactional.class)) {
+        return invokeTarget(target, implementation, arguments);
+    }
+    return manager.execute(() -> invokeTarget(target, implementation, arguments));
+});
+```
+
+`java.lang.reflect.Proxy` creates, while the program runs, an object of a new class that implements the given interfaces, here `CheckoutOperations`, and passes every call to the lambda. For `checkout` the lambda runs the real method inside `manager.execute`, and so inside `Database.transaction`. For `orders`, which is not annotated, it calls the real method directly.
+
+Two consequences, which are the same in Spring:
+
+- `OrderController` must ask for the interface `CheckoutOperations`. A JDK proxy implements interfaces; it is not a `CheckoutService`. A `@Transactional` class without an interface is refused at the start with a message that says so.
+- The transaction begins when the call goes through the proxy. A method of `CheckoutService` that calls `this.checkout(...)` does not pass the proxy.
+
+## Routes, Parameters and Errors
+
+**Rule: a controller method is found by HTTP method and path; its parameters are filled from the path and from the query or the form; an exception that leaves it becomes an answer with an error status.**
+
+[`OrderController`](src/app/ecommerce/OrderController.java):
 
 ```java
 @RestController
-@RequestMapping("/api/products")
-public final class CatalogController {
-    @GetMapping("/{id}")
-    public HttpResponse product(@PathVariable("id") long id) { ... }
+@RequestMapping("/api/orders")
+public final class OrderController {
+    private final CheckoutOperations checkout;
 
-    @PutMapping("/{id}/stock")
-    public HttpResponse stock(@PathVariable("id") long id,
-            @RequestParam("adjustment") int adjustment) { ... }
+    public OrderController(CheckoutOperations checkout) {
+        this.checkout = checkout;
+    }
+
+    @GetMapping("")
+    public HttpResponse orders() {
+        return HttpResponse.json(200, Json.orders(checkout.orders()));
+    }
+
+    @PostMapping("")
+    @ResponseStatus(201)
+    public HttpResponse checkout(@RequestParam("customerId") long customerId,
+            @RequestParam("productId") long productId, @RequestParam("quantity") int quantity,
+            @RequestParam("shippingMethod") String shippingMethod) {
+        return HttpResponse.json(200, Json.order(checkout.checkout(customerId, productId, quantity, shippingMethod)));
+    }
 }
 ```
 
-The router compiles `/{id}` into a path pattern, captures the text, and converts it to `long`. `@RequestParam` reads the query string for GET and form data for modifying methods. Conversion supports strings, integers, longs, booleans, decimals, and enums.
+The class `Router` in `MiniApplication` joins the prefix of `@RequestMapping` and the path of each method annotation into a route. A part in braces, as in `@GetMapping("/{id}")` of `CatalogController`, matches any text without a slash and is given to the parameter annotated `@PathVariable("id")`. `@RequestParam` reads the query string for a `GET` and the form in the body for the other methods. Text is converted to `String`, `long`, `int`, `boolean`, `BigDecimal` or an enum. `@ResponseStatus(201)` replaces the status of the answer. A request body is read up to 65,536 bytes.
 
-Request bodies are capped at 65,536 bytes. Static paths are normalized and must remain inside `web`, preventing `../` traversal.
+Paths that do not begin with `/api` are files of the folder `web`. The path is resolved and normalized, and a result outside that folder is answered with 404, so `/../Build.java` shows nothing.
 
-`@ResponseStatus(201)` turns the product, customer, and checkout creation responses into `201 Created`. DELETE returns `204 No Content`.
+What an exception becomes is decided in one place, [`ApiExceptionAdvice`](src/app/ecommerce/ApiExceptionAdvice.java), by methods annotated with `@ExceptionHandler`:
 
-## Checkout Transaction
+| What happened | Exception | Status |
+| --- | --- | --- |
+| A rule refuses the request, or a value is missing or no number | `IllegalArgumentException` | 400, with the message |
+| The payment is declined | `PaymentDeclinedException` | 402, with the message |
+| The database refuses: a stale version, a duplicate SKU or e-mail address | `PersistenceException` | 409, with a fixed text |
+| No route for the method and path | none | 404 |
+| Anything else | any other | 500 with the text "Internal server error"; the stack trace goes to the console of the server, not to the browser |
 
-`CheckoutService.checkout` is the central business operation:
+## Checkout
 
-```java
-@Transactional
-public PurchaseOrder checkout(long customerId, long productId,
-        int quantity, String shippingMethod) { ... }
-```
+[`CheckoutService.checkout`](src/app/ecommerce/CheckoutService.java) does these things in this order:
 
-Follow it in this order:
+1. Refuses a quantity below 1 or above 25.
+2. Reads the customer and the product; refuses if either does not exist or the product is deactivated.
+3. Refuses if the stock is less than the quantity.
+4. Works out the subtotal, price times quantity, and the shipping: free for a `GOLD` customer or a subtotal of 75.00 or more, otherwise 14.90 for `EXPRESS` and 6.90 for any other method.
+5. Inserts the order.
+6. Inserts the order line, with the id of the order and a copy of SKU, name and price.
+7. Updates the product with the lower stock; the update carries the version check.
+8. Asks the `PaymentGateway` to capture the total.
+9. Returns the order with its line.
 
-1. Reject quantities below one.
-2. Load the customer and active product.
-3. Reject stock below the requested quantity.
-4. Calculate subtotal from `price * quantity`.
-5. Apply free shipping for GOLD customers or subtotals of at least `$75`.
-6. Insert the paid order.
-7. Insert the order line with product snapshots.
-8. Update stock with the version predicate.
-9. Return the order with its line.
-
-The dynamic proxy calls `TransactionManager.execute`. `Database.transaction` opens one connection, disables auto-commit, and binds a `Session` to the current thread. Every repository call joins that session. Success commits; a runtime failure rolls back and restores auto-commit before closing the connection.
-
-This shared session matters. Three repositories using three independent auto-committed connections would not form one transaction.
-
-## Failure Handling
-
-`ApiExceptionAdvice` maps expected failures for every controller:
+Steps 1 to 3 refuse before anything is written. The payment is last, so that no money is taken for an order that could not be stored: a failure in steps 5 to 7 never reaches step 8. And if step 8 fails, steps 5 to 7 have already been written, and only the transaction around the method can take them back.
 
 ```java
-@ControllerAdvice
-public final class ApiExceptionAdvice {
-    @ExceptionHandler(IllegalArgumentException.class)
-    public HttpResponse invalid(IllegalArgumentException failure) { ... }
-
-    @ExceptionHandler(PersistenceException.class)
-    public HttpResponse conflict(PersistenceException failure) { ... }
-}
+OrderLine line = orders.save(new OrderLine(null, order.id(), product.id(), product.sku(), product.name(),
+        product.price(), quantity, subtotal));
+catalog.save(product.withStock(product.stock() - quantity));
+// Last, so that no money is taken for an order that could not be stored. If the payment
+// is declined, the exception leaves this method and the three writes above are rolled back.
+payments.capture(order.total());
 ```
 
-Invalid quantities, missing products, and insufficient stock become `400`. Persistence conflicts become `409`. Unknown routes become `404`. Unexpected exceptions become `500` without exposing stack traces in the response.
+The amounts are worked out here, on the server, from the stored price. The Sales page shows a preview that its script calculates, but the request carries only the ids, the quantity and the shipping method. A browser can be made to send anything; a price sent by it would be a price chosen by the customer.
 
-The oversale integration test proves rollback by reading stock after a rejected quantity of 999. The value and version remain unchanged.
+[`CardSimulator`](src/app/ecommerce/CardSimulator.java) stands in for a payment provider. It has one rule, there so that a decline can be produced on purpose: it throws `PaymentDeclinedException` for an amount above 500.00.
 
-## HTML Crash Course
+## Traps
 
-HTML describes the content and structure of a page. The browser parses the document into the **Document Object Model**, or DOM. JavaScript reads and changes that object tree; CSS selects nodes in that tree and controls their presentation.
+Each trap is a file in [`traps/`](traps) that states at its top what must happen; the corrected version is next to it. Run one with `java -cp h2-2.4.240.jar traps/Trap01.java`.
 
-### Document Structure
+**Trap 1: column 0.**
 
-Every Ecommerce page starts with the same document skeleton:
-
-```html
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Ecommerce | Sales</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="app.js" defer></script>
-</head>
-<body data-page="sales">
-    <!-- Visible page content -->
-</body>
-</html>
+```java
+rows.next();
+System.out.println(rows.getString(0));
 ```
-
-- `<!doctype html>` selects modern HTML parsing rules.
-- `lang="en"` gives assistive technology the document language.
-- UTF-8 supports the full Unicode character set.
-- the viewport declaration makes CSS pixels follow the device width on mobile.
-- `<title>` names the browser tab and history entry.
-- `<link>` loads the shared stylesheet.
-- `defer` downloads JavaScript without blocking HTML parsing and runs it after the DOM exists.
-- `data-page` is an application-defined attribute read through `document.body.dataset.page`.
-
-An element usually has an opening tag, content, and closing tag. Attributes add configuration or identity:
-
-```html
-<a class="button" href="sales.html">New sale</a>
-```
-
-Here, `a` is the element, `class` connects it to CSS, `href` supplies navigation, and `New sale` is its text content. Elements such as `meta`, `link`, and `input` are void elements and have no closing tag.
-
-### Semantic Elements
-
-Use elements for their meaning rather than making every node a `div`:
-
-| Element | Meaning in Ecommerce |
-|---|---|
-| `header` | application bar or page heading |
-| `nav` | links to the five application sections |
-| `main` | unique primary content of the page |
-| `section` | a named group such as order history |
-| `article` | an independent metric or order record |
-| `aside` | supporting content such as the checkout receipt |
-| `h1`, `h2` | page and section heading hierarchy |
-| `table` | products and customers arranged in rows and columns |
-| `form` | controls submitted as one operation |
-
-Semantic structure improves keyboard navigation, screen-reader landmarks, search indexing, and maintainability. Choose an element from what the content *is*, then style it to look as needed.
-
-Headings form an outline. Each page has one `h1`; panels beneath it use `h2`. Do not choose a heading level because of font size. CSS controls size.
-
-### Links, Buttons, and Navigation
-
-A link moves to another resource. A button performs an action:
-
-```html
-<a href="orders.html">Orders</a>
-<button type="submit">Complete sale</button>
-<button type="button" class="danger">Deactivate</button>
-```
-
-Inside a form, a button defaults to `type="submit"`. Use `type="button"` for an action that must not submit the form. Real links and buttons provide keyboard behavior and focus handling without custom JavaScript.
-
-Relative URLs such as `orders.html` resolve from the current site. Root-relative API URLs such as `/api/orders` always start at the server root.
-
-### Forms and Controls
-
-The browser associates controls with labels and validates common constraints before submission:
-
-```html
-<form id="checkout-form">
-    <label>
-        Customer
-        <select name="customerId" id="sale-customer" required></select>
-    </label>
-    <label>
-        Quantity
-        <input name="quantity" type="number" min="1" step="1" value="1" required>
-    </label>
-    <button type="submit">Complete sale</button>
-</form>
-```
-
-The `name` attribute is the key sent to the server. It must match `@RequestParam("quantity")`. The `id` identifies a DOM node for JavaScript and label association. `type="number"`, `min`, `step`, and `required` provide input behavior and initial browser validation.
-
-Browser validation improves interaction, but it is not a security boundary. A caller can send HTTP directly, so `CheckoutService` validates quantity and stock again.
-
-`new FormData(form)` reads successful named controls. `URLSearchParams` encodes those pairs into a body such as:
 
 ```text
-customerId=2&productId=1&quantity=3&shippingMethod=EXPRESS
+org.h2.jdbc.JdbcSQLDataException: Invalid value "0" for parameter "columnIndex"
 ```
 
-### Tables
+Columns of a result set and placeholders of a prepared statement are counted from 1, unlike everything else in Java. Fix: `getString(1)`, or the name of the column.
 
-Use a table when both rows and columns carry meaning:
+**Trap 2: reading before `next()`.**
 
-```html
-<table>
-    <thead>
-        <tr><th>Product</th><th>Price</th><th>Stock</th></tr>
-    </thead>
-    <tbody id="catalog-products"></tbody>
-</table>
-```
-
-`thead` contains column labels, `tbody` contains data, `tr` is a row, `th` is a header cell, and `td` is a data cell. JavaScript fills the body after fetching products. A surrounding element with horizontal overflow keeps a wide table usable on narrow screens.
-
-### Accessible Dynamic Content
-
-Status text that changes after an operation should be announced:
-
-```html
-<p class="notice" role="status" aria-live="polite"></p>
-```
-
-Native controls, visible labels, meaningful link text, heading order, and sufficient contrast provide a strong baseline. Keyboard-test every workflow: tab through navigation and forms, submit with Enter, and verify that focus remains visible.
-
-### HTML Rules to Keep
-
-- Give every page a unique, descriptive `title` and one `h1`.
-- Give every form control a label and a stable `name`.
-- Use links for navigation and buttons for commands.
-- Use tables only for genuinely tabular data.
-- Keep IDs unique within one document.
-- Escape untrusted text; in Ecommerce, JavaScript assigns API strings with `textContent`.
-- Treat client-side constraints as convenience and repeat all business validation in Java.
-
-## CSS Crash Course
-
-CSS applies presentation rules to the DOM. A rule contains a selector and declarations:
-
-```css
-.button {
-    color: #fff;
-    background: var(--green);
-    border-radius: 4px;
+```java
+try (Statement statement = connection.createStatement();
+        ResultSet rows = statement.executeQuery("SELECT STOCK FROM PRODUCT WHERE ID = 1")) {
+    System.out.println(rows.getInt("STOCK"));
 }
 ```
 
-The selector `.button` matches elements whose class list contains `button`. Each declaration has a property and value.
-
-### Cascade, Specificity, and Inheritance
-
-More than one rule may match an element. The browser resolves conflicts using importance, origin, cascade layer, selector specificity, and source order. In this lesson's unlayered author CSS, a practical reading order is:
-
-1. a more specific selector usually wins;
-2. equal-specificity rules declared later win;
-3. inherited values apply only when the element has no winning declaration of its own.
-
-```css
-a { color: inherit; }
-nav a { color: #c8cfca; }
-nav a.active { color: #fff; }
+```text
+org.h2.jdbc.JdbcSQLNonTransientException: No data is available
 ```
 
-The last selector is more specific, so the current navigation item is white. Text properties such as `color` and `font-family` commonly inherit. Layout properties such as `margin`, `padding`, and `border` do not.
+A result set starts before its first row, also when the query can return one row only. Fix: `if (rows.next())` around the reading; the `else` is the case that no row was found.
 
-Prefer classes for reusable styling. Element selectors work for broad defaults. IDs are useful JavaScript hooks here, but highly specific ID selectors make CSS harder to override.
+**Trap 3: a name with an apostrophe.**
 
-### Custom Properties
+```java
+String name = "Maeve O'Brien";
+int rows = statement.executeUpdate("INSERT INTO CUSTOMER VALUES (1, '" + name + "')");
+```
 
-Ecommerce defines its visual tokens once:
+```text
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "INSERT INTO CUSTOMER VALUES (1, 'Maeve O'Brien[*]')"
+```
 
-```css
-:root {
-    --ink: #17201c;
-    --paper: #f3f1ea;
-    --green: #176b58;
-    --yellow: #e9b93f;
-}
+A harmless customer is enough to break glued SQL; a hostile one rewrites it. Fix: `VALUES (1, ?)` and `setString(1, name)`.
 
-body {
-    color: var(--ink);
-    background: var(--paper);
+**Trap 4: auto-commit off, and no commit.**
+
+```java
+connection.setAutoCommit(false);
+try (Statement statement = connection.createStatement()) {
+    System.out.println("rows inserted: " + statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18)"));
 }
 ```
 
-Custom properties participate in the cascade and reduce repeated literals. Changing `--green` updates buttons, kickers, notices, focus borders, and badges that consume it.
-
-### The Box Model
-
-Every rendered element has content, padding, border, and margin. By default, declared width applies only to content. Ecommerce changes that calculation globally:
-
-```css
-* { box-sizing: border-box; }
+```text
+rows inserted: 1
+rows found later: 0
 ```
 
-With `border-box`, width includes padding and border. A `width: 100%` input therefore stays inside its parent.
+The insert reports one row, and it is true: the row was there, provisionally. The connection was closed without a commit, and H2 rolled the transaction back. Fix: `connection.commit()` after the last statement.
 
-- `padding` creates space inside the border;
-- `border` draws the edge;
-- `margin` creates space outside the edge;
-- `min-width: 0` lets a grid or flex child shrink instead of forcing page overflow;
-- `overflow-x: auto` gives wide content its own horizontal scroll area.
+**Trap 5: one connection for each table.**
 
-### Normal Flow, Flexbox, and Grid
-
-Block elements normally stack vertically. Ecommerce uses Flexbox for one-dimensional alignment and Grid for rows and columns.
-
-The page heading distributes two items across one row:
-
-```css
-.page-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-}
+```java
+first.executeUpdate("INSERT INTO ORDER_LINE VALUES (1, 8)");
+orders.commit();
+second.executeUpdate("UPDATE PRODUCT SET STOCK = STOCK - 8 WHERE ID = 1");
+stock.commit();
 ```
 
-The catalog reserves a flexible content track and a fixed form track:
-
-```css
-.split-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 350px;
-    gap: 28px;
-    align-items: start;
-}
+```text
+sale failed, everything rolled back
+order lines stored: 1
 ```
 
-`1fr` receives remaining space. `minmax(0, 1fr)` explicitly permits shrinking below the content's intrinsic width. Use Grid when both track sizing and alignment matter; use Flexbox when distributing items mainly along one axis.
+Both connections have auto-commit off, and the `catch` block rolls both back, yet the order line stays. `orders` and `stock` are two connections and so two transactions; the first was committed before the second failed. Fix: both statements on one connection, one commit at the end. This is why `Database` keeps one session for the thread instead of letting each repository open a connection.
 
-### Sizing and Responsive Design
+**Trap 6: a result set returned from its try block.**
 
-The main container is fluid but capped:
-
-```css
-main {
-    width: min(1480px, 100%);
-    margin: auto;
-    padding: 34px clamp(18px, 4vw, 64px) 64px;
-}
-```
-
-- `min()` chooses the smaller value;
-- `clamp(minimum, preferred, maximum)` gives fluid spacing with bounds;
-- `%` follows the containing block;
-- `vw` follows viewport width;
-- `rem` follows the root font size.
-
-Media queries change layout when space becomes constrained:
-
-```css
-@media (max-width: 980px) {
-    .split-layout,
-    .checkout {
-        grid-template-columns: 1fr;
+```java
+static ResultSet products(Connection connection) throws SQLException {
+    try (Statement statement = connection.createStatement()) {
+        return statement.executeQuery("SELECT NAME FROM PRODUCT ORDER BY ID");
     }
 }
 ```
 
-At that width, the form moves below the table and the receipt moves below checkout. At the narrower breakpoint, metrics and field pairs also become single-column. Content determines useful breakpoints; do not target specific phone models.
-
-### States and Interaction
-
-Pseudo-classes style element states:
-
-```css
-button:hover { background: var(--green-dark); }
-button:disabled { opacity: .45; cursor: not-allowed; }
-input:focus,
-select:focus {
-    outline: 3px solid rgba(23, 107, 88, .16);
-    border-color: var(--green);
-}
+```text
+org.h2.jdbc.JdbcSQLNonTransientException: The object is already closed
 ```
 
-Never remove a focus outline without replacing it with an equally visible indicator. Hover alone is unavailable to keyboard and touch users, so it must not be the only way to reveal essential information.
+The statement is closed when the method returns, and its result set with it. A result set is a cursor into the database and no collection. Fix: read the rows into a `List` inside the block and return the list, as `Session.findAll` does.
 
-JavaScript can add or remove state classes:
+## Worked Trace
 
-```javascript
-notice.classList.toggle("error", error);
+The two sales of [`ApplicationTest`](test/ecommerce/ApplicationTest.java), statement by statement. The customer is the one the test registered, with the tier `STANDARD`; product 1 is the Java 21 Field Guide at 44.90, with 18 in stock at version 0.
+
+### A Sale That Commits
+
+The browser, or the test, sends `POST /api/orders` with the form `customerId=3&productId=1&quantity=1&shippingMethod=EXPRESS`.
+
+| Step | Where | What happens | `PURCHASE_ORDER` | `ORDER_LINE` | `PRODUCT` 1 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Router` | Finds the route, converts the four values, calls `OrderController.checkout`. | empty | empty | stock 18, version 0 |
+| 2 | proxy | `checkout` is `@Transactional`: `Database.transaction` opens a connection and switches auto-commit off. | | | |
+| 3 | `CheckoutService` | Rules pass. Subtotal 44.90, shipping 14.90, total 59.80. | | | |
+| 4 | `orders.save(order)` | `INSERT INTO PURCHASE_ORDER`; the database generates id 1. | row 1, provisional | | |
+| 5 | `orders.save(line)` | `INSERT INTO ORDER_LINE` with `ORDER_ID` 1. | | row 1, provisional | |
+| 6 | `catalog.save(product)` | `UPDATE PRODUCT ... WHERE ID = 1 AND VERSION = 0`; one row changed. | | | stock 17, version 1, provisional |
+| 7 | `payments.capture` | 59.80 is not above 500.00: nothing is thrown. | | | |
+| 8 | `Database.transaction` | The method returned: `commit()`. | row 1 | row 1 | stock 17, version 1 |
+| 9 | `OrderController` | Answers 201 with the order as JSON. | | | |
+
+### The Declined Sale
+
+The same request with `quantity=12` and `shippingMethod=STANDARD`. Twelve guides cost 538.80; the subtotal is above 75.00, so the shipping is free and the total is 538.80.
+
+| Step | Where | What happens | `PURCHASE_ORDER` | `ORDER_LINE` | `PRODUCT` 1 |
+| --- | --- | --- | --- | --- | --- |
+| 1 to 3 | as before | Rules pass: 17 in stock, 12 wanted. | row 1 | row 1 | stock 17, version 1 |
+| 4 | `orders.save(order)` | The database generates id 2. | rows 1 and 2 | | |
+| 5 | `orders.save(line)` | Line 2 for order 2. | | rows 1 and 2 | |
+| 6 | `catalog.save(product)` | Version 1 matches; one row changed. | | | stock 5, version 2 |
+| 7 | `payments.capture` | 538.80 is above 500.00: `PaymentDeclinedException`. | | | |
+| 8 | `Database.transaction` | The exception arrives in the `catch` block: `rollback()`, then it is thrown on. | row 1 | row 1 | stock 17, version 1 |
+| 9 | `Router` | `ApiExceptionAdvice.declined` answers 402 with the message. | | | |
+
+After step 6 the database holds, for this connection only, a second order, a second line and a stock of 5. A request of another customer at that moment sees one order and 17 guides. After step 8 it is as if steps 4 to 6 had never run, with one exception that the test turns into its proof. A generated id is not given back by a rollback. The test makes one more sale and requires its order to have the id 3: the id 2 was used, so the order row had really been inserted before it vanished.
+
+Take the transaction away and run the test again: remove `@Transactional` from `checkout` in `CheckoutService` and its import, then `java Build.java test`. The test stops at the declined sale with `Failed: stock and version are as before the declined sale`. Each repository call was then a transaction of its own, committed at once, and the shop has an unpaid order and twelve guides fewer. Put the annotation back.
+
+## The Browser Side
+
+The folder [`web/`](web) holds five HTML pages, one stylesheet and one script, [`app.js`](web/app.js). No framework and no build step: the server sends the files as they are.
+
+Each page names itself in `<body data-page="sales">`, and the last lines of the script start the function of that name. Every function does the same three things: it fetches JSON from the API with the helper `request`, builds table rows or list entries from it, and connects the forms of the page to the API. `request` turns an answer with an error status into an exception that carries the `error` text of the JSON, and the page shows that text. That is how "Payment declined: 538.80 is above the card limit of 500.00" reaches the screen.
+
+Text from the server is put into the page with `textContent`, never as HTML, so a product named `<script>...` is shown as that text and not run.
+
+The names of the form controls are the contract with the server: `<input name="quantity">` in `sales.html` is `@RequestParam("quantity")` in `OrderController`.
+
+If HTML, CSS or JavaScript are new to you, [`web-primer.md`](web-primer.md) explains what these files use, with their own lines as the examples.
+
+## Looking at the Tables
+
+H2 brings a console that runs in the browser. While the application is running, open a second terminal in the folder `43-ecommerce`:
+
+```sh
+java -jar h2-2.4.240.jar
 ```
 
-CSS then decides how `.notice.error` looks. JavaScript owns state; CSS owns presentation.
-
-### CSS Rules to Keep
-
-- Start with `box-sizing: border-box`.
-- Use a small set of custom properties for repeated design decisions.
-- Prefer classes and low-specificity selectors.
-- Use `gap` for spacing between Grid and Flexbox children.
-- Add `min-width: 0` where flexible children contain wide content.
-- Build stable desktop layouts, then collapse them at content-driven breakpoints.
-- Test focus, hover, disabled, error, empty, loading, and narrow-screen states.
-- Check `document.documentElement.scrollWidth` against `clientWidth` to detect unwanted page overflow.
-
-## JavaScript Crash Course
-
-JavaScript supplies behavior in the browser. It loads API data, renders rows and options, reacts to form input, submits commands, and reports outcomes without reloading the whole application for every read.
-
-### Values, Variables, and Functions
-
-Use `const` when a binding is not reassigned and `let` when it is:
-
-```javascript
-const money = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD"
-});
-
-let quantity = 1;
-```
-
-JavaScript values include strings, numbers, booleans, `null`, `undefined`, objects, arrays, and functions. Objects group named properties; arrays hold ordered values:
-
-```javascript
-const product = { id: 1, name: "Java 21 Field Guide", price: 44.90 };
-const products = [product];
-
-product.name;       // property access
-products[0];        // indexed access
-products.length;    // array size
-```
-
-Functions package behavior. Ecommerce uses declarations, arrow functions, default parameters, and template literals:
-
-```javascript
-function customerName(customers, id) {
-    return customers.find(customer => customer.id === id)?.name
-            ?? `Customer ${id}`;
-}
-```
-
-The arrow receives one customer. `find` returns the first match or `undefined`. Optional chaining `?.` stops safely when no match exists. Nullish coalescing `??` supplies a fallback only for `null` or `undefined`.
-
-### Arrays and Transformations
-
-Frontend code commonly transforms API arrays:
-
-```javascript
-const available = products
-    .filter(product => product.active && product.stock > 0);
-
-const options = available
-    .map(product => option(product.id, product.name));
-
-const revenue = orders
-    .reduce((sum, order) => sum + order.total, 0);
-```
-
-- `filter` keeps matching values;
-- `map` produces one new value per input;
-- `find` returns one matching value;
-- `reduce` combines values into one result;
-- `flatMap` maps and flattens nested arrays by one level;
-- `slice` returns a selected copy;
-- `reverse` reverses an array in place, so apply it to a copy when original order matters.
-
-These methods do not wait for asynchronous work. Use `Promise.all` for independent requests rather than an async callback inside `forEach`.
-
-### Selecting and Changing the DOM
-
-`document.querySelector` returns the first element matching a CSS selector:
-
-```javascript
-const table = document.querySelector("#catalog-products");
-const search = document.querySelector("#catalog-search");
-```
-
-Create nodes, fill them, and attach them to the document:
-
-```javascript
-function option(value, text) {
-    const element = document.createElement("option");
-    element.value = value;
-    element.textContent = text;
-    return element;
-}
-
-productSelect.replaceChildren(
-    ...products.map(product => option(product.id, product.name))
-);
-```
-
-The spread operator `...` passes array elements as individual arguments. `replaceChildren` removes old children and inserts the new set.
-
-Use `textContent` for API strings. It creates text, not HTML, so a product name containing `<script>` cannot become an executable element. Ecommerce uses fixed `innerHTML` only to create developer-controlled row structure, then assigns server values through `textContent`.
-
-### Events
-
-An event reports something that happened. Register a handler on the relevant element:
-
-```javascript
-search.addEventListener("input", render);
-
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const submittedForm = event.currentTarget;
-    // Send the form with fetch.
-});
-```
-
-`input` fires as the search value changes. `submit` covers button clicks and keyboard submission. `preventDefault()` stops the browser's normal page navigation. `currentTarget` is the element whose handler is running; `target` may be a nested child where the event began.
-
-Read control values as strings. Convert intentionally:
-
-```javascript
-const quantity = Math.max(1, Number(quantityInput.value) || 1);
-```
-
-### Promises, `async`, and `await`
-
-Network operations finish later. `fetch` returns a `Promise`, an object representing a future result. An `async` function also returns a promise; `await` pauses that function until the promise settles without blocking the browser thread.
-
-```javascript
-async function request(path, options = {}) {
-    const response = await fetch(path, options);
-    const body = response.status === 204 ? null : await response.json();
-
-    if (!response.ok) {
-        throw new Error(body?.error ?? `Request failed (${response.status})`);
-    }
-    return body;
-}
-```
-
-`fetch` resolves even for HTTP `400` or `500`, so check `response.ok`. A `204` has no JSON body and must not be parsed. Throwing moves control to the nearest `catch`.
-
-Independent requests can run concurrently:
-
-```javascript
-const [customers, products] = await Promise.all([
-    request("/api/customers"),
-    request("/api/products")
-]);
-```
-
-If either request rejects, `Promise.all` rejects and the page-level `.catch(...)` displays the error.
-
-### Sending Form Data
-
-Ecommerce posts URL-encoded forms:
-
-```javascript
-function formOptions(form, method = "POST") {
-    return {
-        method,
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams(new FormData(form))
-    };
-}
-
-const order = await request("/api/orders", formOptions(form));
-```
-
-The header tells Java how to decode the body. HTTP methods communicate intent: GET reads, POST creates or performs checkout, PUT updates stock, and DELETE deactivates a product.
-
-### Page State and Rendering
-
-Ecommerce fetches server state when a page opens and renders from that data. Search filtering derives a visible array without changing the server:
-
-```javascript
-function render() {
-    const term = search.value.trim().toLowerCase();
-    const visible = products.filter(product =>
-        `${product.name} ${product.sku}`.toLowerCase().includes(term));
-
-    table.replaceChildren(...visible.map(productRow));
-    emptyMessage.hidden = visible.length !== 0;
-}
-```
-
-After a modifying operation, the current implementation reloads the page to fetch authoritative state again. Another valid design would update local state and re-render, but it must account for server-generated IDs, versions, totals, and validation.
-
-### Errors and Trust Boundaries
-
-Use `try`/`catch` around awaited commands:
-
-```javascript
-try {
-    await request(`/api/products/${id}/stock`, formOptions(form, "PUT"));
-    location.reload();
-} catch (error) {
-    show(error.message, true);
-}
-```
-
-The browser is not authoritative. Users can change JavaScript, edit HTML controls, replay requests, or call the API directly. Java must validate every business rule and database constraint. JavaScript validation and price previews exist for responsiveness, not correctness.
-
-### JavaScript Rules to Keep
-
-- Use `const` by default and `let` only for reassignment.
-- Keep API access in one request helper.
-- Check HTTP status before treating a response as success.
-- Render untrusted strings with `textContent`.
-- Handle empty, loading, success, and error states explicitly.
-- Use form `submit`, not only button `click`.
-- Run independent requests with `Promise.all`.
-- Keep business rules authoritative on the server.
-- Inspect the browser console and Network panel when a page fails.
-
-## Browser Application
-
-The five HTML documents share `styles.css` and `app.js`. Each body declares `data-page`; the JavaScript chooses the matching loader:
-
-```javascript
-const loaders = { dashboard, catalog, customers, sales, orders };
-loaders[document.body.dataset.page]?.()
-  .catch(error => show(error.message, true));
-```
-
-`request(...)` centralizes fetch, JSON parsing, status checks, and API error messages. `formOptions(...)` converts browser `FormData` to `application/x-www-form-urlencoded`, matching `Request.formValue` on the server.
-
-The Sales page calculates a preview in the browser for immediate feedback. The server calculates the authoritative amount again. Never trust a browser total for payment or inventory decisions.
-
-The UI remains usable on narrow screens: navigation scrolls horizontally, grids collapse, forms use stable controls, and tables own their overflow.
-
-## Reading the Example
-
-Read the application in passes rather than opening files at random.
-
-### 1. Start with a Complete Sale
-
-Open `sales.html` and the `sales()` function in `app.js`. Record the exact request fields: `customerId`, `productId`, `quantity`, and `shippingMethod`.
-
-### 2. Cross the HTTP Boundary
-
-Open `OrderController`. Match its class prefix, POST mapping, four bound parameters, response status, and JSON result to the browser request.
-
-### 3. Follow the Proxy
-
-The controller depends on `CheckoutOperations`, not the concrete class. In `MiniApplication.transactionalProxy`, find the JDK proxy and the call to `TransactionManager.execute`.
-
-### 4. Read Business Rules
-
-Open `CheckoutService`. Separate validation, pricing, shipping, persistence, and returned representation. Check that every mutable database action occurs after transaction entry.
-
-### 5. Follow Each Repository Call
-
-Open `OrderRepository` and `CatalogRepository`, then follow their generic repository calls into `Database`, `Session`, and `EntityMetadata`.
-
-### 6. Reconstruct the Rows
-
-Use `h2-console-practice.sql` to join the order, customer, line, and product. Compare those columns with the record components and annotations.
-
-### 7. Read the Order Back
-
-Start at `GET /api/orders`. Watch `@OneToMany` invoke `findBy` for each order ID, construct each `OrderLine`, and pass the complete aggregate to `Json.order`.
-
-### 8. Finish with Failure
-
-Read the oversale test. Trace the exception from service to proxy rollback to controller advice. The final product query is the evidence that rollback worked.
-
-## H2 SQL Crash Course
-
-Use the H2 console with:
+A browser page opens. Enter these values and connect:
 
 | Setting | Value |
-|---|---|
-| Driver | `org.h2.Driver` |
+| --- | --- |
 | JDBC URL | `jdbc:h2:./ecommerce;AUTO_SERVER=TRUE` |
-| User | `sa` |
-| Password | empty |
+| User name | `sa` |
+| Password | leave it empty |
 
-Run `h2-console-practice.sql`. It demonstrates:
+The URL is the one in `EcommerceConfiguration`. `AUTO_SERVER=TRUE` lets a second program open a database file that the first one has open. The path is relative, which is why the console must be started in the same folder as the application.
 
-- inner joins for product/category and order/customer/line relationships;
-- left joins and grouped customer sales totals;
-- flattened embedded address columns;
-- conditional inventory aggregates;
-- foreign-key rejection;
-- a manual checkout transaction;
-- version-aware stock update;
-- rollback restoring all changes.
+[`h2-console-practice.sql`](h2-console-practice.sql) is a set of statements to paste into the console, one group at a time: the five tables as they are, joins of products with categories and of orders with customers and lines, totals for each customer, and at the end a sale done by hand in a transaction and rolled back.
 
-SQL joins rows; Java relationships reconstruct objects. Reading both views is essential when diagnosing mapping errors.
+## Quiz
 
-## First Mental Model
+Ten questions on JDBC and transactions. They are not exam questions, since the exam does not ask about JDBC, but they are written like them. Every question has a file in [`quiz/`](quiz) that states the result at its top; run one with `java -cp h2-2.4.240.jar quiz/Q01.java`. Decide on your answer first.
 
-Annotations are data. Reflection reads that data. Framework code turns it into constructors, routes, SQL, proxies, and error policies.
+1. What does this code print?
 
-A transaction is one connection and one commit decision shared by all writes in a business operation.
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 
-An aggregate relationship is not a Java collection alone. It requires a foreign key, a query, object construction, and a clear loading policy.
+public class Q01 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER)");
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18)");
+            try (ResultSet rows = statement.executeQuery("SELECT STOCK FROM PRODUCT WHERE ID = 2")) {
+                System.out.println(rows.next() ? rows.getInt(1) : -1);
+            }
+            try (ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM PRODUCT WHERE ID = 2")) {
+                System.out.println(rows.next() ? rows.getInt(1) : -1);
+            }
+        }
+    }
+}
+```
 
-The browser is an untrusted client. It may preview totals, but the service validates identity, stock, prices, shipping, and persistence.
+- [ ] A. `-1` and `-1`
+- [ ] B. `-1` and `0`
+- [ ] C. `0` and `0`
+- [ ] D. `18` and `1`
+- [ ] E. The first query throws an `SQLException`, because no row has the id 2.
 
-## Glossary
+<details><summary>Show answer</summary>
 
-- **bean**: an object constructed and managed by the application container.
-- **canonical constructor**: the record constructor whose parameters match all record components.
-- **controller advice**: centralized exception-to-response mapping.
-- **eager loading**: loading related data while constructing the owning object.
-- **embedded value**: a Java value object stored as columns in its owner's table.
-- **foreign key**: a database constraint requiring a referenced row to exist.
-- **identity column**: a database-generated numeric key.
-- **optimistic locking**: rejecting an update when its expected version is stale.
-- **path variable**: a value captured from a route segment.
-- **prepared statement**: SQL with separately bound values.
-- **transaction**: writes committed or rolled back as one unit.
-- **transactional proxy**: an object that opens transaction behavior around a method call.
+**B.**<br>
+A. `COUNT(*)` always gives one row, so the second `next()` is `true`.<br>
+B. A query that finds nothing gives a result without rows: the first `next()` is `false`. `COUNT(*)` gives exactly one row, which holds the number 0.<br>
+C. The first result has no row at all. The 0 would need a row to be read from.<br>
+D. Row 1 does not have the id 2.<br>
+E. Finding no row is no error. The result is empty, and `next()` says so.
 
-## Exam and API Connections
+[Read more](#rows-are-read-through-a-cursor)
+</details>
 
-This system combines Java 21 language and API knowledge:
+2. What does this code print?
 
-- records, enums, annotations, and reflection;
-- generic repositories and functional interfaces;
-- streams, optionals, lists, and maps;
-- checked and unchecked exception boundaries;
-- JDBC connections, prepared statements, generated keys, commit, and rollback;
-- dynamic proxies and method invocation;
-- `HttpClient` integration testing;
-- virtual-thread request execution;
-- modules through `--add-modules jdk.httpserver`;
-- decimal money calculations and temporal values.
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 
-## Debugging
+public class Q02 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER)");
+            int inserted = statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18), (2, 9), (3, 6)");
+            int updated = statement.executeUpdate("UPDATE PRODUCT SET STOCK = 0 WHERE STOCK > 100");
+            int deleted = statement.executeUpdate("DELETE FROM PRODUCT WHERE STOCK < 10");
+            System.out.println(inserted + " " + updated + " " + deleted);
+        }
+    }
+}
+```
 
-- **Application does not compile:** run `java -version`; this unit requires JDK 21.
-- **Port 8080 is busy:** pass another port, for example `ecommerce.EcommerceApplication 8090`.
-- **Old columns remain:** stop every process using H2, delete `ecommerce.mv.db`, and restart.
-- **Bean resolution fails:** confirm the class has a stereotype and exactly one injectable public constructor.
-- **Transactional service fails at startup:** it must implement an interface so JDK `Proxy` can expose it.
-- **Route returns 404:** combine the controller `@RequestMapping` prefix with the method mapping and HTTP verb.
-- **Form value is missing:** compare the HTML `name` with `@RequestParam` exactly.
-- **Relationship is empty:** check `mappedBy`, the child component name, foreign-key value, and fetch mode.
-- **Update affects zero rows:** inspect the entity ID and `@Version`; another update may have advanced it.
-- **Foreign-key insert fails:** create parent tables and rows before children.
-- **SQL test leaves changes:** verify `ROLLBACK` ran before restoring auto-commit.
-- **Frontend shows an API error:** inspect the response status and JSON `error`, then trace the matching advice method.
+- [ ] A. `1 0 1`
+- [ ] B. `1 1 1`
+- [ ] C. `3 0 2`
+- [ ] D. `3 -1 2`
+- [ ] E. The `UPDATE` throws an `SQLException`, because it changes no row.
+
+<details><summary>Show answer</summary>
+
+**C.**<br>
+A. `executeUpdate` returns the number of rows, not the number of statements.<br>
+B. It is not a success flag either.<br>
+C. Three rows inserted; no row has more than 100; two rows have less than 10.<br>
+D. A statement that changes nothing returns 0.<br>
+E. Changing no row is not an error. Only the number tells you; that is what the version check of this unit relies on.
+
+[Read more](#statements-that-change-rows-return-a-count)
+</details>
+
+3. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q03 {
+    private static final String URL = "jdbc:h2:mem:q03;DB_CLOSE_DELAY=-1";
+
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(URL, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER)");
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18)");
+            System.out.println(connection.getAutoCommit());
+        }
+        try (Connection connection = DriverManager.getConnection(URL, "sa", "");
+                Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM PRODUCT")) {
+            rows.next();
+            System.out.println(rows.getInt(1));
+        }
+    }
+}
+```
+
+- [ ] A. `true` and `1`
+- [ ] B. `true` and `0`
+- [ ] C. `false` and `1`
+- [ ] D. `false` and `0`
+- [ ] E. The second connection throws an `SQLException`, because the table was never committed.
+
+<details><summary>Show answer</summary>
+
+**A.**<br>
+A. A new connection is in auto-commit mode: every statement is committed as soon as it has run. The row is there for every later connection.<br>
+B. Nothing is lost: with auto-commit on, there is nothing left to commit when the connection closes.<br>
+C. Auto-commit is on until the program switches it off.<br>
+D. Auto-commit is on, and the row is stored.<br>
+E. Both statements were committed at once.
+
+[Read more](#a-transaction-is-one-connection-with-auto-commit-off)
+</details>
+
+4. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q04 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER)");
+            connection.setAutoCommit(false);
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18)");
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (2, 9)");
+            connection.rollback();
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (3, 6)");
+            connection.commit();
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (4, 1)");
+            connection.rollback();
+            try (ResultSet rows = statement.executeQuery("SELECT COUNT(*), MAX(ID) FROM PRODUCT")) {
+                rows.next();
+                System.out.println(rows.getInt(1) + " " + rows.getLong(2));
+            }
+        }
+    }
+}
+```
+
+- [ ] A. `0 0`
+- [ ] B. `1 3`
+- [ ] C. `2 4`
+- [ ] D. `3 3`
+- [ ] E. `4 4`
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. The commit made row 3 permanent; the last rollback cannot take it back.<br>
+B. The first rollback takes back rows 1 and 2. Row 3 is committed. The second rollback takes back row 4 only: a rollback reaches as far as the last commit or rollback.<br>
+C. Row 4 was rolled back, and so were rows 1 and 2.<br>
+D. Rows 1 and 2 were never committed.<br>
+E. With auto-commit off, nothing stays unless `commit()` is called.
+
+[Read more](#a-transaction-is-one-connection-with-auto-commit-off)
+</details>
+
+5. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q05 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "")) {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, NAME VARCHAR(60), STOCK INTEGER)");
+                statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 'Field Guide', 18), (2, 'Notebook', 9)");
+            }
+            String sql = "SELECT NAME FROM PRODUCT WHERE STOCK > ? AND ID <> ? ORDER BY ID";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(2, 1);
+                statement.setInt(1, 5);
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        System.out.print(rows.getString(1) + ";");
+                    }
+                }
+                statement.setLong(2, 7);
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        System.out.print(rows.getString(1) + ";");
+                    }
+                }
+            }
+            System.out.println();
+        }
+    }
+}
+```
+
+- [ ] A. `Notebook;`
+- [ ] B. `Field Guide;Notebook;`
+- [ ] C. `Notebook;Field Guide;Notebook;`
+- [ ] D. `Field Guide;Field Guide;Notebook;`
+- [ ] E. The second `executeQuery` throws an `SQLException`, because the first placeholder was not set again.
+
+<details><summary>Show answer</summary>
+
+**C.**<br>
+A. The statement runs a second time and prints two more names.<br>
+B. That is the second run alone.<br>
+C. Placeholders are numbered from 1 in the order of the question marks, and may be set in any order: stock above 5 and id other than 1 gives the notebook. A placeholder keeps its value until it is set again, so the second run asks for stock above 5 and id other than 7: both products.<br>
+D. In the first run the id 1 is excluded, not required.<br>
+E. A value stays bound for later runs.
+
+[Read more](#values-are-bound-never-glued)
+</details>
+
+6. What is the result?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+public class Q06 {
+    static int stock(Connection connection, long id) {
+        try (Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT STOCK FROM PRODUCT WHERE ID = " + id)) {
+            return rows.next() ? rows.getInt(1) : 0;
+        } catch (RuntimeException exception) {
+            return -1;
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "")) {
+            System.out.println(stock(connection, 1));
+        }
+    }
+}
+```
+
+- [ ] A. `0`
+- [ ] B. `-1`
+- [ ] C. An `SQLException` is thrown, because the table `PRODUCT` does not exist.
+- [ ] D. It does not compile, because a `long` cannot be joined to an SQL text.
+- [ ] E. It does not compile, because `stock` neither catches nor declares `SQLException`.
+
+<details><summary>Show answer</summary>
+
+**E.**<br>
+A. The code does not compile, so nothing is printed.<br>
+B. The code does not compile.<br>
+C. That is what would happen if `stock` declared `throws SQLException`: the table is missing. But the compiler stops first.<br>
+D. Joining a number is legal Java, and harmless for a `long`. The danger is in joining text.<br>
+E. `SQLException` is a checked exception and no `RuntimeException`. `createStatement`, `executeQuery`, `next`, `getInt` and the closing of both resources can throw it, and the `catch` here does not catch it.
+
+[Read more](#every-call-can-throw-sqlexception)
+</details>
+
+7. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q07 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "")) {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER, VERSION INTEGER)");
+                statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18, 0)");
+            }
+            String sql = "UPDATE PRODUCT SET STOCK = ?, VERSION = VERSION + 1 WHERE ID = 1 AND VERSION = ?";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setInt(1, 15);
+                statement.setInt(2, 0);
+                int first = statement.executeUpdate();
+                statement.setInt(1, 13);
+                int second = statement.executeUpdate();
+                statement.setInt(2, 1);
+                int third = statement.executeUpdate();
+                System.out.print(first + " " + second + " " + third + " ");
+            }
+            try (Statement statement = connection.createStatement();
+                    ResultSet rows = statement.executeQuery("SELECT STOCK, VERSION FROM PRODUCT")) {
+                rows.next();
+                System.out.println(rows.getInt(1) + " " + rows.getInt(2));
+            }
+        }
+    }
+}
+```
+
+- [ ] A. `1 1 1 13 3`
+- [ ] B. `1 0 1 13 2`
+- [ ] C. `1 0 0 15 1`
+- [ ] D. `1 1 0 13 2`
+- [ ] E. The second `executeUpdate` throws an `SQLException`, because the version is stale.
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. The second update still asks for version 0, which the first update has replaced by 1.<br>
+B. The first update finds version 0 and makes it 1. The second still asks for version 0 and changes no row. The third asks for version 1, stores 13 and makes the version 2.<br>
+C. The third update asks for version 1, which is the stored one.<br>
+D. The second update changes nothing; the third does.<br>
+E. The database reports no error for an update that matches no row. The program has to look at the number, as `Session.update` does.
+
+[Read more](#a-version-column-catches-the-lost-update)
+</details>
+
+8. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q08 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER)");
+            connection.setAutoCommit(false);
+            try {
+                statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 18)");
+                statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, 9)");
+                statement.executeUpdate("INSERT INTO PRODUCT VALUES (2, 6)");
+            } catch (SQLException exception) {
+                System.out.print("failed ");
+            } finally {
+                connection.commit();
+            }
+            try (ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM PRODUCT")) {
+                rows.next();
+                System.out.println(rows.getInt(1));
+            }
+        }
+    }
+}
+```
+
+- [ ] A. `failed 0`
+- [ ] B. `failed 1`
+- [ ] C. `failed 2`
+- [ ] D. `2`
+- [ ] E. `3`
+
+<details><summary>Show answer</summary>
+
+**B.**<br>
+A. A failed statement undoes itself only. The first insert is still part of the transaction, and the `finally` block commits it.<br>
+B. The second insert breaks the primary key and throws; the third never runs. Nothing has rolled back the first insert, so the commit in `finally` makes it permanent: half of the work is stored.<br>
+C. The third insert is skipped: the exception left the `try` block before it.<br>
+D. The duplicate key throws, so `failed` is printed.<br>
+E. Two rows cannot have the id 1.
+
+[Read more](#a-transaction-is-one-connection-with-auto-commit-off)
+</details>
+
+9. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q09 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PURCHASE_ORDER"
+                    + " (ID BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, TOTAL DECIMAL(12, 2))");
+            connection.setAutoCommit(false);
+            statement.executeUpdate("INSERT INTO PURCHASE_ORDER (TOTAL) VALUES (59.80)");
+            connection.commit();
+            statement.executeUpdate("INSERT INTO PURCHASE_ORDER (TOTAL) VALUES (538.80)");
+            connection.rollback();
+            statement.executeUpdate("INSERT INTO PURCHASE_ORDER (TOTAL) VALUES (19.40)", Statement.RETURN_GENERATED_KEYS);
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                System.out.print(keys.getLong(1) + " ");
+            }
+            connection.commit();
+            try (ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM PURCHASE_ORDER")) {
+                rows.next();
+                System.out.println(rows.getInt(1));
+            }
+        }
+    }
+}
+```
+
+- [ ] A. `2 2`
+- [ ] B. `2 3`
+- [ ] C. `3 2`
+- [ ] D. `3 3`
+- [ ] E. `1 1`
+
+<details><summary>Show answer</summary>
+
+**C.**<br>
+A. The number 2 was given to the order that was rolled back, and a number that was given out is not given again.<br>
+B. Two rows are stored, and the last one has the id 3.<br>
+C. A rollback takes back the row, not the number the database generated for it. The third insert gets the id 3, and the table holds two rows, with the ids 1 and 3. `ApplicationTest` uses exactly this gap as its proof that the declined order had been written.<br>
+D. The second row was rolled back.<br>
+E. The first row was committed before the rollback.
+
+[Read more](#the-declined-sale)
+</details>
+
+10. What does this code print?
+
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class Q10 {
+    public static void main(String[] args) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:", "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE PRODUCT (ID BIGINT PRIMARY KEY, STOCK INTEGER)");
+            statement.executeUpdate("INSERT INTO PRODUCT VALUES (1, NULL)");
+            try (ResultSet rows = statement.executeQuery("SELECT STOCK FROM PRODUCT")) {
+                rows.next();
+                int stock = rows.getInt("STOCK");
+                boolean missing = rows.wasNull();
+                Integer boxed = rows.getObject("STOCK", Integer.class);
+                System.out.println(stock + " " + missing + " " + boxed);
+            }
+        }
+    }
+}
+```
+
+- [ ] A. `0 true null`
+- [ ] B. `0 false 0`
+- [ ] C. `null true null`
+- [ ] D. `-1 true null`
+- [ ] E. `getInt` throws a `NullPointerException`.
+
+<details><summary>Show answer</summary>
+
+**A.**<br>
+A. `getInt` returns a primitive and has no way to say "no value": it returns 0. `wasNull()` tells afterwards whether the column just read was SQL `NULL`. `getObject` with the wrapper class returns `null`.<br>
+B. `wasNull()` is `true`, and `getObject` does not turn `NULL` into 0.<br>
+C. An `int` cannot be `null`.<br>
+D. The value for SQL `NULL` is 0, not -1.<br>
+E. There is no unboxing here: `getInt` returns 0 for `NULL` without an exception.
+
+[Read more](#rows-are-read-through-a-cursor)
+</details>
 
 ## Practice Lab
 
-Add fulfillment tracking to Ecommerce.
+Add the cancelling of an order. A cancelled order is marked as cancelled, its payment is given back, and the items return to the stock: three kinds of changes that must happen together or not at all.
 
-Create a `Shipment` entity with generated ID, `@OneToOne` order relationship, carrier, tracking number, shipped timestamp, and delivery status enum. Add a `@Repository` adapter and `@Service` that rejects shipment for unpaid or cancelled orders. Add a transactional operation that creates the shipment and changes the order from `PAID` to `SHIPPED` with optimistic version checking.
+1. In `PurchaseOrder`, write a method `cancelled()` that returns a copy with the status `CANCELLED` and the payment status `REFUNDED`. Leave the version as it is: the update raises it.
+2. In `OrderRepository`, add `findById(long id)` and `update(PurchaseOrder order)`. Both are one line; `Repository` of `jpa-mini` has what they need.
+3. Add `void refund(BigDecimal amount)` to `PaymentGateway`. In `CardSimulator` it accepts every amount.
+4. Add `PurchaseOrder cancel(long orderId)` to `CheckoutOperations`. Before you go on: why must it be in the interface, and not only in `CheckoutService`?
+5. Implement `cancel` in `CheckoutService` as a `@Transactional` method. An order that does not exist, and an order that is `SHIPPED` or already `CANCELLED`, is refused with an `IllegalArgumentException`.
+6. Write the three changes in an order that keeps the refund from happening when a write fails: update the order, give the quantity of each line back to its product, refund last. A product that was deactivated after the sale gets its stock back too; `CatalogService.product` would refuse it, so read through `CatalogRepository`.
+7. In `OrderController`, answer `POST /api/orders/{id}/cancel` with status 200 and the cancelled order as JSON.
+8. Write a test class `CancelTest` in `test/ecommerce` that starts the application with a database in memory, as `ApplicationTest` does. Sell two notebooks, cancel the order, and require: status and payment status of the order, the stock back at 9, and the product at version 2. Then require that a second cancel of the same order is refused with 400 and changes no stock.
+9. Prove the rollback. Write a class `RefusingGateway` in the test folder that implements `PaymentGateway`, takes every payment and throws `PaymentDeclinedException` for every refund. Start the application with a copy of `EcommerceApplication.BEANS` in which it replaces `CardSimulator`. Sell two notebooks, cancel, and require the status 402, an order that is still `PAID`, and a stock that is still 7.
+10. Before you run the test of step 9: which version does the product have after the refused cancel, and which did it have just before the refund was asked for?
 
-Expose POST `/api/orders/{id}/ship` with `@PathVariable`, `@RequestParam`, and `@ResponseStatus(201)`. Add shipment details to the Orders page. Extend controller advice for duplicate tracking numbers, update the SQL join exercises, and prove with an integration test that a failed shipment changes neither order nor shipment tables.
+The model solution is in [`solution/`](solution). It holds only the files it changes or adds, in the same folders as the application: seven under `solution/src/app/ecommerce` and two tests under `solution/test/ecommerce`. Try the lab before you open them. This command lays the solution over a copy of the application in `build/solution`, builds the copy and runs both test classes:
+
+```sh
+java Build.java solution
+```
+
+Expected output:
+
+```text
+ok  the five pages are served, and the first start filled the catalog
+ok  a customer is registered, with the embedded address stored and read back
+ok  checkout commits the order, its line and the new stock together
+ok  a sale that breaks a rule is refused with 400 before anything is written
+ok  a declined payment rolls back the order, its line and the stock that were already written
+ok  wrong requests get 404, 400 or 409, never a stack trace
+ok  stock is adjusted, a product is deactivated, and the dashboard counts follow
+ok  an update from a stale version is rejected
+ApplicationTest passed
+ok  a cancelled order is marked, refunded and back in stock
+ok  an order is cancelled once only
+ok  a refused refund rolls back the cancelled order and the returned stock
+CancelTest passed
+```
+
+To run your own `CancelTest` with `java Build.java test`, add its name to the call of `test` in the `case "test"` of `Build.java`, as the `case "solution"` does.
+
+## What Next
+
+This is the last unit. If you came here before the exam, go back to [Unit 42](../42-exam-simulation/unit-42.md) and the mock exams: nothing of this unit is asked there. If the exam is behind you, the two libraries of this unit are a map for the real ones. Open the documentation of Spring Boot and of Jakarta Persistence, and you will find `@Transactional`, `@RestController`, `@Entity` and `@Version` doing what they do here, with more cases handled.
