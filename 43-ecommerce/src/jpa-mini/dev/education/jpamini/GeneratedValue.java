@@ -8,5 +8,4 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.RECORD_COMPONENT)
 public @interface GeneratedValue {
-    GenerationType strategy() default GenerationType.IDENTITY;
 }

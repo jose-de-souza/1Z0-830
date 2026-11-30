@@ -1,6 +1,5 @@
 package ecommerce;
 
-import dev.education.jpamini.CascadeType;
 import dev.education.jpamini.Column;
 import dev.education.jpamini.Entity;
 import dev.education.jpamini.Enumerated;
@@ -29,6 +28,6 @@ public record PurchaseOrder(
         @Column(columnDefinition = "DECIMAL(12, 2)") BigDecimal total,
         @Column LocalDateTime createdAt,
         @Version @Column Integer version,
-        @OneToMany(targetEntity = OrderLine.class, mappedBy = "orderId",
-                cascade = CascadeType.ALL, fetch = FetchType.EAGER) List<OrderLine> lines) {
+        @OneToMany(targetEntity = OrderLine.class, mappedBy = "orderId", fetch = FetchType.EAGER)
+        List<OrderLine> lines) {
 }
