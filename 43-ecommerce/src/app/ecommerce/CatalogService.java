@@ -32,6 +32,7 @@ public final class CatalogService {
         catalog.categories().stream().filter(category -> category.id() == categoryId).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Category not found: " + categoryId));
         if (stock < 0) throw new IllegalArgumentException("Stock cannot be negative");
+        if (price.stripTrailingZeros().scale() > 2) throw new IllegalArgumentException("Price has at most two decimals");
         BigDecimal normalized = price.setScale(2, RoundingMode.UNNECESSARY);
         if (normalized.signum() <= 0) throw new IllegalArgumentException("Price must be positive");
         return catalog.save(new Product(null, sku.strip().toUpperCase(Locale.ROOT), name.strip(), description.strip(),

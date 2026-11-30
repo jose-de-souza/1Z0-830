@@ -12,11 +12,14 @@ public final class CheckoutService implements CheckoutOperations {
     private final CatalogRepository catalog;
     private final CustomerRepository customers;
     private final OrderRepository orders;
+    private final PaymentGateway payments;
 
-    public CheckoutService(CatalogRepository catalog, CustomerRepository customers, OrderRepository orders) {
+    public CheckoutService(CatalogRepository catalog, CustomerRepository customers, OrderRepository orders,
+            PaymentGateway payments) {
         this.catalog = catalog;
         this.customers = customers;
         this.orders = orders;
+        this.payments = payments;
     }
 
     @Override
@@ -37,6 +40,9 @@ public final class CheckoutService implements CheckoutOperations {
         OrderLine line = orders.save(new OrderLine(null, order.id(), product.id(), product.sku(), product.name(),
                 product.price(), quantity, subtotal));
         catalog.save(product.withStock(product.stock() - quantity));
+        // Last, so that no money is taken for an order that could not be stored. If the payment
+        // is declined, the exception leaves this method and the three writes above are rolled back.
+        payments.capture(order.total());
         return new PurchaseOrder(order.id(), order.customerId(), order.status(), order.paymentStatus(),
                 order.shippingMethod(), order.subtotal(), order.shipping(), order.total(), order.createdAt(),
                 order.version(), List.of(line));

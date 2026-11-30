@@ -12,6 +12,11 @@ public final class RunningApplication implements AutoCloseable {
         this.executor = executor;
     }
 
+    /** The port the server listens on; useful when the application was started on port 0. */
+    public int port() {
+        return server.getAddress().getPort();
+    }
+
     @Override
     public void close() {
         server.stop(0);
