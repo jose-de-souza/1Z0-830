@@ -15,7 +15,7 @@ import java.util.stream.Stream;
  * <pre>
  *     java Build.java             build the two libraries and the application
  *     java Build.java test        build, then run the tests
- *     java Build.java solution    build the application with the lab's model solution, then run all tests
+ *     java Build.java solution    build the application with the labs' model solutions, then run all tests
  * </pre>
  */
 public class Build {
@@ -39,14 +39,17 @@ public class Build {
                 test(Path.of("test"), "jpamini.JpaMiniTest", "springmini.SpringMiniTest", "ecommerce.ApplicationTest");
             }
             case "solution" -> {
-                // The model solution holds only the files it changes or adds. They are laid over
-                // a copy of the application, and the copy is built and tested.
+                // The model solutions hold only the files they change or add. They are laid over
+                // a copy of the application, and the copy is built and tested. The pages with the
+                // solution of the web lab are in build/solution/web afterwards.
                 Path merged = BUILD.resolve("solution");
                 delete(BUILD);
                 copy(Path.of("src"), merged.resolve("src"));
                 copy(Path.of("test"), merged.resolve("test"));
+                copy(Path.of("web"), merged.resolve("web"));
                 copy(Path.of("solution", "src"), merged.resolve("src"));
                 copy(Path.of("solution", "test"), merged.resolve("test"));
+                copy(Path.of("solution", "web"), merged.resolve("web"));
                 build(merged.resolve("src"));
                 test(merged.resolve("test"), "jpamini.JpaMiniTest", "springmini.SpringMiniTest",
                         "ecommerce.ApplicationTest", "ecommerce.CancelTest", "ecommerce.PriceTest");
