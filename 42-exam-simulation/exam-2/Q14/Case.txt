@@ -1,0 +1,5 @@
+// objective: Packaging and Deploying Java Code
+// key: D
+// expect: output
+// main: pay.app/pay.app.Main
+// > [card-method, cash] 2

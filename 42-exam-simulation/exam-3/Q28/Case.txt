@@ -1,0 +1,7 @@
+// objective: Packaging and Deploying Java Code
+// key: B
+// expect: output
+// $ javac -d out tools/report/Main.java
+// $ jar --create --file app.jar -C out .
+// $ jdeps --print-module-deps app.jar
+// > java.base,java.sql

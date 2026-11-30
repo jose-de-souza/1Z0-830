@@ -1,0 +1,6 @@
+// objective: Packaging and Deploying Java Code
+// key: B, E
+// expect: does not compile
+// message: duplicate requires: shop.core
+// message: module not found: shop.payments
+// message: 2 errors

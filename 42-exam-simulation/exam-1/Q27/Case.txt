@@ -1,0 +1,5 @@
+// objective: Packaging and Deploying Java Code
+// key: A
+// expect: output
+// main: shop.app/shop.app.Main
+// > false true false refused

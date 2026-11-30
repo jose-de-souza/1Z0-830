@@ -1,0 +1,6 @@
+// objective: Packaging and Deploying Java Code
+// key: C, D
+// expect: does not compile
+// message: multiple 'provides' for service Sender
+// message: package is empty or does not exist: shop.mail.internal
+// message: 2 errors

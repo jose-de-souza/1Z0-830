@@ -1,0 +1,8 @@
+// objective: Packaging and Deploying Java Code
+// key: B
+// expect: fails
+// $ javac -d out --module-source-path src -m report.app
+// $ mkdir mods
+// $ jar --create --file mods/report.app.jar -C out/report.app .
+// $ java --module-path mods --module report.app
+// message: module report.app does not have a ModuleMainClass attribute

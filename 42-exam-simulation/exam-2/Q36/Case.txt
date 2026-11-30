@@ -1,0 +1,4 @@
+// objective: Packaging and Deploying Java Code
+// key: C
+// expect: does not compile
+// message: cyclic dependence involving

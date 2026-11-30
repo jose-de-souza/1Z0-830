@@ -1,0 +1,5 @@
+// objective: Packaging and Deploying Java Code
+// key: C
+// expect: does not compile
+// message: package shop.tax is not visible
+// message: 1 error
