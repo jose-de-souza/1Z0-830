@@ -671,13 +671,23 @@ public class Verify {
         for (String option : List.of("-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1")) {
             command.add(tool.equals("java") || ownImage ? option : "-J" + option);
         }
+        // The JDK translates its messages on a machine whose language is German, Japanese or
+        // Chinese. The lessons quote the English ones, so every tool is asked for English.
         if (tool.equals("java") || ownImage) {
             command.add("-Dfile.encoding=UTF-8");
             command.add("-Dstdout.encoding=UTF-8");
             command.add("-Dstderr.encoding=UTF-8");
-        } else if (tool.equals("javac")) {
-            command.add("-encoding");
-            command.add("UTF-8");
+            command.add("-Duser.language=en");
+            // Numbers and dates are formatted the German way on purpose: a program whose output
+            // depends on the language of the machine then fails here, on every system.
+            command.add("-Duser.language.format=de");
+            command.add("-Duser.country.format=DE");
+        } else {
+            command.add("-J-Duser.language=en");
+            if (tool.equals("javac")) {
+                command.add("-encoding");
+                command.add("UTF-8");
+            }
         }
         command.addAll(arguments);
         Path log = Files.createTempFile("verify-", ".log");

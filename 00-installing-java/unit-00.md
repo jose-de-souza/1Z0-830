@@ -258,6 +258,8 @@ A class file compiled for Java 21 runs on a JVM of version 21 or newer. An older
 
 `java -version` and `javac -version` answer separately. A computer can have several JDKs, and the terminal can find `java` in one and `javac` in another. Check both.
 
+If your computer is set to German, Japanese or Chinese, the JDK translates its own messages: `error:` becomes `Fehler:`, and so on. The exam and this course quote the English ones. To get them, add `-J-Duser.language=en` to `javac`, `jar`, `jdeps` and `jlink`, and `-Duser.language=en` to `java`. With any other language, such as Portuguese, the messages are English already.
+
 ## Exam Traps
 
 These traps are commands, so there are no files for them. Try each one in this folder.
