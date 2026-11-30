@@ -18,8 +18,8 @@ Every resource has a specific job:
 - **Runnable code examples** turn language rules into visible behavior. You compile and run real Java 21 instead of merely reading fragments.
 - **Clear code explanations** walk through important statements, decisions, object relationships, and execution flow so that you understand why the program behaves as it does.
 - **Exam traps** expose easily confused rules, compiler errors, runtime failures, and misleading assumptions that appear in professional-certification questions.
-- **Quizzes** make you retrieve and apply what you learned instead of mistaking recognition for mastery. Unit 1 is a practical first tour; the later teaching units add formal quizzes.
-- **Debugging guides** teach you to diagnose compiler messages, incorrect output, exceptions, and faulty reasoning systematically.
+- **Quizzes** make you retrieve and apply what you learned instead of mistaking recognition for mastery. Every teaching unit ends with ten exam-level questions; every option is explained, and the code of each question is a file you can run.
+- **Worked traces** follow one longer example step by step, so that you learn to diagnose compiler messages, unexpected output, and exceptions systematically.
 - **Coding challenges and practice labs** require you to change or extend the programs independently. This is where borrowed understanding becomes your own skill.
 - **Independent run instructions** show the exact terminal commands needed to compile, execute, test, and inspect each unit without an IDE hiding the process.
 - **Diagrams and worked examples** make object relationships, module boundaries, stream pipelines, concurrency, persistence, and application architecture easier to see and trace.
@@ -103,56 +103,169 @@ Carefully analyze line-by-line calculations in worked examples and scrutinize ch
 | --- | --- |
 | Passively watching instructors read lecture slides.<br>Skipping the index and introduction to jump "straight in".<br>Single superficial read while highlighting full paragraphs.<br>No structured summaries or research on unclear terms.<br>Re-reading entire textbooks in panic before exams. | Autonomous, structured deep work with authoritative texts.<br>Mapping index structure and checking prerequisites upfront.<br>Layered 3-pass reading (scan, flow, analytical).<br>Dedicated journal for definitions and researched concepts.<br>Streamlined pre-exam review using only summaries and problem sets. |
 
-# Index
+# Course Map
 
-0. [Installing Java and Running a Program](00-installing-java/unit-00.md)
-1. [A Tour of the Java Language](01-a-tour-of-the-java-language/unit-01.md)
-2. [Values and Primitive Types](02-values-and-primitive-types/unit-02.md)
-3. [Strings, Text Blocks, and Wrappers](03-strings-text-blocks-and-wrappers/unit-03.md)
-4. [Operators, Casting, and Promotion](04-operators-casting-and-promotion/unit-04.md)
-5. [Math, StringBuilder, and Expression Precedence](05-math-stringbuilder-and-precedence/unit-05.md)
-6. [Decisions and Switch Expressions](06-decisions-and-switch-expressions/unit-06.md)
-7. [Loops, Labels, and Assertions](07-loops-labels-and-assertions/unit-07.md)
-8. [Scope and `var`](08-scope-and-var/unit-08.md)
-9. [Methods and Parameter Passing](09-methods-and-parameter-passing/unit-09.md)
-10. [Static Members and Initialization](10-static-members-and-initialization/unit-10.md)
-11. [Classes and Constructors](11-classes-and-constructors/unit-11.md)
-12. [Access Control and Encapsulation](12-access-control-and-encapsulation/unit-12.md)
-13. [Inheritance and Polymorphism](13-inheritance-and-polymorphism/unit-13.md)
-14. [Abstract Classes and Interfaces](14-abstract-classes-and-interfaces/unit-14.md)
-15. [Object Lifecycle, Nested Types, Enums, and Object Contracts](15-object-lifecycle-nested-types-and-enums/unit-15.md)
-16. [Casting and `instanceof`](16-casting-and-instanceof/unit-16.md)
-17. [Records, Sealed Types, and Patterns](17-records-sealed-and-patterns/unit-17.md)
-18. [Exception Basics](18-exception-basics/unit-18.md)
-19. [Try-With-Resources](19-try-with-resources/unit-19.md)
-20. [Arrays](20-arrays/unit-20.md)
-21. [Lists and ArrayList](21-lists-and-arraylist/unit-21.md)
-22. [Collections Overview](22-collections-overview/unit-22.md)
-23. [Sets, Queues, and Ordering](23-sets-queues-and-ordering/unit-23.md)
-24. [Maps and Generics](24-maps-and-generics/unit-24.md)
-25. [Deques and Wildcard Generics](25-deques-and-wildcard-generics/unit-25.md)
-26. [Lambdas and Functional Interfaces](26-functional-interfaces-and-lambdas/unit-26.md)
-27. [Method References](27-method-references/unit-27.md)
-28. [Stream Pipelines](28-stream-pipelines/unit-28.md)
-29. [Collectors and Optional](29-collectors-and-optional/unit-29.md)
-30. [Advanced Streams and Parallel Processing](30-advanced-streams-and-parallel-processing/unit-30.md)
-31. [Dates, Times, Instants, and Zones](31-date-time/unit-31.md)
-32. [Formatting, Locales, and Resource Bundles](32-formatting-locales-and-resources/unit-32.md)
-33. [Paths, Files, Attributes, and Traversal](33-paths-and-files/unit-33.md)
-34. [Byte and Character I/O](34-byte-and-character-io/unit-34.md)
-35. [Object Serialization](35-serialization/unit-35.md)
-36. [Threads and Virtual Threads](36-threads-and-virtual-threads/unit-36.md)
-37. [Executors and Synchronization](37-executors-and-synchronization/unit-37.md)
-38. [Modules and Packages](38-modules-and-packages/unit-38.md)
-39. [JPMS Services and Runtime Reflection](39-jpms-services-and-reflection/unit-39.md)
-40. [JARs, Dependency Analysis, and Runtime Images](40-jars-and-runtime-images/unit-40.md)
-41. [Annotations and Java Logging](41-annotations-and-logging/unit-41.md)
-42. [Java SE 21 Professional Exam Simulation](42-exam-simulation/unit-42.md)
-43. [Ecommerce](43-ecommerce/unit-43.md)
+The course has 44 units in eleven parts. Study them in order: no unit uses a language feature before the unit that teaches it, and every unit names its prerequisites at the top. The hours are the study times stated in the units: reading with the examples open, the quiz, and the practice lab.
 
-## 1Z0-830 Exam Objective Coverage
+| Part | Units | Hours |
+| --- | --- | --- |
+| [Part 1: Getting Started](#part-1-getting-started) | 00 to 01 | 5 |
+| [Part 2: Values and Control Flow](#part-2-values-and-control-flow) | 02 to 08 | 26 |
+| [Part 3: Classes and Objects](#part-3-classes-and-objects) | 09 to 17 | 40 |
+| [Part 4: Exceptions](#part-4-exceptions) | 18 to 19 | 7.5 |
+| [Part 5: Collections and Generics](#part-5-collections-and-generics) | 20 to 25 | 27.5 |
+| [Part 6: Lambdas and Streams](#part-6-lambdas-and-streams) | 26 to 30 | 23 |
+| [Part 7: Dates, Localization and I/O](#part-7-dates-localization-and-io) | 31 to 35 | 22 |
+| [Part 8: Concurrency](#part-8-concurrency) | 36 to 37 | 10.5 |
+| [Part 9: Modules, Packaging, Annotations and Logging](#part-9-modules-packaging-annotations-and-logging) | 38 to 41 | 20 |
+| [Part 10: The Mock Exams](#part-10-the-mock-exams) | 42 | 14 |
+| [Part 11: After the Exam](#part-11-after-the-exam) | 43 and the web primer | 22 |
+| Whole course | 00 to 43 | 217.5 |
 
-| Official Objective | Unit |
+Parts 1 to 10 are the exam track, about 195 hours. At ten hours a week that is five months. Part 11 is not asked in the exam; it is what the exam knowledge is for.
+
+## Part 1: Getting Started
+
+A working JDK, the three ways this course runs a program, and a first walk through the language.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 00 | [Installing Java and Running a Program](00-installing-java/unit-00.md) | 2 |
+| 01 | [A Tour of the Java Language](01-a-tour-of-the-java-language/unit-01.md) | 3 |
+
+## Part 2: Values and Control Flow
+
+Types, literals, text, operators, decisions, loops and scope: the rules hidden inside every short exam snippet.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 02 | [Values and Primitive Types](02-values-and-primitive-types/unit-02.md) | 3 |
+| 03 | [Strings, Text Blocks, and Wrappers](03-strings-text-blocks-and-wrappers/unit-03.md) | 4 |
+| 04 | [Operators, Casting, and Promotion](04-operators-casting-and-promotion/unit-04.md) | 4 |
+| 05 | [Math, StringBuilder, and Expression Precedence](05-math-stringbuilder-and-precedence/unit-05.md) | 4 |
+| 06 | [Decisions and Switch Expressions](06-decisions-and-switch-expressions/unit-06.md) | 4 |
+| 07 | [Loops, Labels, and Assertions](07-loops-labels-and-assertions/unit-07.md) | 4 |
+| 08 | [Scope and `var`](08-scope-and-var/unit-08.md) | 3 |
+
+## Part 3: Classes and Objects
+
+Methods, initialization order, encapsulation, inheritance, interfaces, nested types, enums, records, sealed types and patterns. The largest exam objective.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 09 | [Methods and Parameter Passing](09-methods-and-parameter-passing/unit-09.md) | 4 |
+| 10 | [Static Members and Initialization](10-static-members-and-initialization/unit-10.md) | 4 |
+| 11 | [Classes and Constructors](11-classes-and-constructors/unit-11.md) | 4 |
+| 12 | [Access Control and Encapsulation](12-access-control-and-encapsulation/unit-12.md) | 4 |
+| 13 | [Inheritance and Polymorphism](13-inheritance-and-polymorphism/unit-13.md) | 5 |
+| 14 | [Abstract Classes and Interfaces](14-abstract-classes-and-interfaces/unit-14.md) | 5 |
+| 15 | [Object Lifecycle, Nested Types, Enums, and Object Contracts](15-object-lifecycle-nested-types-and-enums/unit-15.md) | 6 |
+| 16 | [Casting and `instanceof`](16-casting-and-instanceof/unit-16.md) | 3 |
+| 17 | [Records, Sealed Types, and Patterns](17-records-sealed-and-patterns/unit-17.md) | 5 |
+
+## Part 4: Exceptions
+
+What is thrown, what must be caught or declared, and what is closed in which order.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 18 | [Exception Basics](18-exception-basics/unit-18.md) | 4 |
+| 19 | [Try-With-Resources](19-try-with-resources/unit-19.md) | 3.5 |
+
+## Part 5: Collections and Generics
+
+Arrays, lists, sets, queues, maps and deques, their ordering, and the generic types that hold them together.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 20 | [Arrays](20-arrays/unit-20.md) | 4 |
+| 21 | [Lists and ArrayList](21-lists-and-arraylist/unit-21.md) | 4.5 |
+| 22 | [Collections Overview](22-collections-overview/unit-22.md) | 4 |
+| 23 | [Sets, Queues, and Ordering](23-sets-queues-and-ordering/unit-23.md) | 5 |
+| 24 | [Maps and Generics](24-maps-and-generics/unit-24.md) | 5 |
+| 25 | [Deques and Wildcard Generics](25-deques-and-wildcard-generics/unit-25.md) | 5 |
+
+## Part 6: Lambdas and Streams
+
+Functional interfaces, method references, pipelines, collectors, `Optional` and parallel streams.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 26 | [Lambdas and Functional Interfaces](26-functional-interfaces-and-lambdas/unit-26.md) | 4.5 |
+| 27 | [Method References](27-method-references/unit-27.md) | 3.5 |
+| 28 | [Stream Pipelines](28-stream-pipelines/unit-28.md) | 5 |
+| 29 | [Collectors and Optional](29-collectors-and-optional/unit-29.md) | 5 |
+| 30 | [Advanced Streams and Parallel Processing](30-advanced-streams-and-parallel-processing/unit-30.md) | 5 |
+
+## Part 7: Dates, Localization and I/O
+
+The date and time API, formatting for a locale, files and paths, byte and character streams, serialization.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 31 | [Dates, Times, Instants, and Zones](31-date-time/unit-31.md) | 4.5 |
+| 32 | [Formatting, Locales, and Resource Bundles](32-formatting-locales-and-resources/unit-32.md) | 4.5 |
+| 33 | [Paths, Files, Attributes, and Traversal](33-paths-and-files/unit-33.md) | 4.5 |
+| 34 | [Byte and Character I/O](34-byte-and-character-io/unit-34.md) | 4.5 |
+| 35 | [Object Serialization](35-serialization/unit-35.md) | 4 |
+
+## Part 8: Concurrency
+
+Platform and virtual threads, executors, locks, atomics and concurrent collections.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 36 | [Threads and Virtual Threads](36-threads-and-virtual-threads/unit-36.md) | 4.5 |
+| 37 | [Executors and Synchronization](37-executors-and-synchronization/unit-37.md) | 6 |
+
+## Part 9: Modules, Packaging, Annotations and Logging
+
+Modules and services, JAR files and runtime images, reflection, annotations and the logging API.
+
+| Unit | Title | Hours |
+| --- | --- | --- |
+| 38 | [Modules and Packages](38-modules-and-packages/unit-38.md) | 5 |
+| 39 | [JPMS Services and Runtime Reflection](39-jpms-services-and-reflection/unit-39.md) | 5 |
+| 40 | [JARs, Dependency Analysis, and Runtime Images](40-jars-and-runtime-images/unit-40.md) | 5 |
+| 41 | [Annotations and Java Logging](41-annotations-and-logging/unit-41.md) | 5 |
+
+## Part 10: The Mock Exams
+
+[Unit 42](42-exam-simulation/unit-42.md) teaches nothing new. It has three mock exams of 50 questions for 120 minutes each, built to one blueprint, the rules for sitting them, and a page of answers that explains every option. Plan 2 hours for each exam in one sitting and 2 to 3 hours to review it.
+
+## Part 11: After the Exam
+
+A certificate gets you the interview; the work itself is a web application on a database. [Unit 43](43-ecommerce/unit-43.md) is that work in small, and none of it is asked in the exam:
+
+- **JDBC and transactions** (2 hours): connections, bound values, result sets, commit and rollback, with nothing but the JDK and the H2 driver.
+- **The Ecommerce application** (5 hours of reading, 5 hours for two labs): catalog, customers, checkout, sales and orders, with tests that prove a declined payment changes no table.
+- **Two small frameworks from source**: [`springboot-mini`](43-ecommerce/src/springboot-mini) (container, injection, transactional proxy, routes) and [`jpa-mini`](43-ecommerce/src/jpa-mini) (entities, repositories, lazy loading). The unit shows each next to the real Spring Boot and Jakarta Persistence code, so that the annotations you will meet at work are no longer magic.
+- **The [web primer](43-ecommerce/web-primer.md)** (8 hours): HTML, CSS and JavaScript for a Java developer, read with the browser's developer tools open. It does not make you a front-end developer. It makes you the one who can add a button, from the form to the database, when the task lands on your desk.
+
+# 1Z0-830 Exam Objective Coverage
+
+Oracle groups the exam topics into ten objectives. This table shows the units that name each objective in their header, and how many of the 50 questions of each mock exam belong to it. Oracle does not publish how many questions an objective gets; the numbers follow the size of each objective in its list. [Unit 41](41-annotations-and-logging/unit-41.md) teaches annotations and the logging API, which the topic list expects besides the ten objectives.
+
+| Objective | Units | Questions in each mock exam |
+| --- | --- | --- |
+| Handling Date, Time, Text, Numeric and Boolean Values | [02](02-values-and-primitive-types/unit-02.md), [03](03-strings-text-blocks-and-wrappers/unit-03.md), [04](04-operators-casting-and-promotion/unit-04.md), [05](05-math-stringbuilder-and-precedence/unit-05.md), [31](31-date-time/unit-31.md) | 6 |
+| Controlling Program Flow | [06](06-decisions-and-switch-expressions/unit-06.md), [07](07-loops-labels-and-assertions/unit-07.md) | 4 |
+| Using Object-Oriented Concepts in Java | [08](08-scope-and-var/unit-08.md), [09](09-methods-and-parameter-passing/unit-09.md), [10](10-static-members-and-initialization/unit-10.md), [11](11-classes-and-constructors/unit-11.md), [12](12-access-control-and-encapsulation/unit-12.md), [13](13-inheritance-and-polymorphism/unit-13.md), [14](14-abstract-classes-and-interfaces/unit-14.md), [15](15-object-lifecycle-nested-types-and-enums/unit-15.md), [16](16-casting-and-instanceof/unit-16.md), [17](17-records-sealed-and-patterns/unit-17.md) | 11 |
+| Handling Exceptions | [18](18-exception-basics/unit-18.md), [19](19-try-with-resources/unit-19.md) | 4 |
+| Working with Arrays and Collections | [20](20-arrays/unit-20.md), [21](21-lists-and-arraylist/unit-21.md), [22](22-collections-overview/unit-22.md), [23](23-sets-queues-and-ordering/unit-23.md), [24](24-maps-and-generics/unit-24.md), [25](25-deques-and-wildcard-generics/unit-25.md) | 5 |
+| Working with Streams and Lambda Expressions | [26](26-functional-interfaces-and-lambdas/unit-26.md), [27](27-method-references/unit-27.md), [28](28-stream-pipelines/unit-28.md), [29](29-collectors-and-optional/unit-29.md), [30](30-advanced-streams-and-parallel-processing/unit-30.md) | 7 |
+| Packaging and Deploying Java Code | [00](00-installing-java/unit-00.md), [38](38-modules-and-packages/unit-38.md), [39](39-jpms-services-and-reflection/unit-39.md), [40](40-jars-and-runtime-images/unit-40.md) | 4 |
+| Managing Concurrent Code Execution | [36](36-threads-and-virtual-threads/unit-36.md), [37](37-executors-and-synchronization/unit-37.md) | 4 |
+| Using Java I/O API | [33](33-paths-and-files/unit-33.md), [34](34-byte-and-character-io/unit-34.md), [35](35-serialization/unit-35.md) | 3 |
+| Implementing Localization | [32](32-formatting-locales-and-resources/unit-32.md) | 2 |
+
+The objective wording is the one of Oracle's topic list when the course was written. Before you book, compare it with the [exam page](https://mylearn.oracle.com/ou/exam/java-se-21-developer-professional-1z0-830/105037/139080/220555).
+
+## Topic by Topic
+
+For revision: every topic of the list, and where it is taught.
+
+| Topic | Units |
 | --- | --- |
 | Primitives, literals, wrappers, conversions, casting | [02](02-values-and-primitive-types/unit-02.md), [03](03-strings-text-blocks-and-wrappers/unit-03.md), [04](04-operators-casting-and-promotion/unit-04.md), [05](05-math-stringbuilder-and-precedence/unit-05.md) |
 | Arithmetic, bitwise, shift, ternary and Boolean expressions; precedence; Math API | [04](04-operators-casting-and-promotion/unit-04.md), [05](05-math-stringbuilder-and-precedence/unit-05.md) |
