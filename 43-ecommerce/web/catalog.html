@@ -10,9 +10,15 @@
 </head>
 
 <body data-page="catalog">
-    <header class="shell"><a class="brand" href="index.html">Ecommerce</a>
-        <nav><a href="index.html">Dashboard</a><a class="active" href="catalog.html">Catalog</a><a
-                href="customers.html">Customers</a><a href="sales.html">Sales</a><a href="orders.html">Orders</a></nav>
+    <header class="shell">
+        <a class="brand" href="index.html">Ecommerce</a>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a class="active" href="catalog.html">Catalog</a>
+            <a href="customers.html">Customers</a>
+            <a href="sales.html">Sales</a>
+            <a href="orders.html">Orders</a>
+        </nav>
         <span class="online"><i></i>Online</span>
     </header>
     <main>
@@ -20,8 +26,11 @@
             <div>
                 <p class="kicker">PRODUCTS &amp; INVENTORY</p>
                 <h1>Catalog</h1>
-            </div><label class="search">Search products<input id="catalog-search" type="search"
-                    placeholder="Name or SKU"></label>
+            </div>
+            <label class="search">
+                Search products
+                <input id="catalog-search" type="search" placeholder="Name or SKU">
+            </label>
         </header>
         <div class="split-layout">
             <section class="panel">
@@ -29,7 +38,8 @@
                     <div>
                         <p class="kicker">LIVE CATALOG</p>
                         <h2>Products</h2>
-                    </div><span id="catalog-count" class="muted"></span>
+                    </div>
+                    <span id="catalog-count" class="muted"></span>
                 </div>
                 <div class="table-scroll">
                     <table>
@@ -52,23 +62,50 @@
                 <section class="panel form-panel">
                     <p class="kicker">NEW LISTING</p>
                     <h2>Add product</h2>
-                    <form id="product-form"><label>SKU<input name="sku" required
-                                placeholder="SHOP-101"></label><label>Name<input name="name" required
-                                placeholder="Product name"></label><label>Description<textarea name="description"
-                                required placeholder="Short description"></textarea></label><label>Category<select
-                                name="categoryId" id="product-category"></select></label>
-                        <div class="field-pair"><label>Price<input name="price" type="number" min=".01" step=".01"
-                                    required></label><label>Opening stock<input name="stock" type="number" min="0"
-                                    value="0" required></label></div><button>Add product</button>
+                    <form id="product-form">
+                        <label>
+                            SKU
+                            <input name="sku" required placeholder="SHOP-101">
+                        </label>
+                        <label>
+                            Name
+                            <input name="name" required placeholder="Product name">
+                        </label>
+                        <label>
+                            Description
+                            <textarea name="description" required placeholder="Short description"></textarea>
+                        </label>
+                        <label>
+                            Category
+                            <select name="categoryId" id="product-category"></select>
+                        </label>
+                        <div class="field-pair">
+                            <label>
+                                Price
+                                <input name="price" type="number" min=".01" step=".01" required>
+                            </label>
+                            <label>
+                                Opening stock
+                                <input name="stock" type="number" min="0" value="0" required>
+                            </label>
+                        </div>
+                        <button>Add product</button>
                     </form>
                 </section>
                 <section class="panel form-panel">
                     <p class="kicker">STOCK MOVEMENT</p>
                     <h2>Adjust inventory</h2>
-                    <form id="stock-form"><label>Product<select name="productId"
-                                id="stock-product"></select></label><label>Adjustment<input name="adjustment"
-                                type="number" step="1" placeholder="-2 or 12" required></label><button
-                            class="secondary">Record adjustment</button></form>
+                    <form id="stock-form">
+                        <label>
+                            Product
+                            <select name="productId" id="stock-product"></select>
+                        </label>
+                        <label>
+                            Adjustment
+                            <input name="adjustment" type="number" step="1" placeholder="-2 or 12" required>
+                        </label>
+                        <button class="secondary">Record adjustment</button>
+                    </form>
                 </section>
             </aside>
         </div>

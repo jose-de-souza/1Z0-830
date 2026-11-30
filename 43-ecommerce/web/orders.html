@@ -10,34 +10,54 @@
 </head>
 
 <body data-page="orders">
-    <header class="shell"><a class="brand" href="index.html">Ecommerce</a>
-        <nav><a href="index.html">Dashboard</a><a href="catalog.html">Catalog</a><a
-                href="customers.html">Customers</a><a href="sales.html">Sales</a><a class="active"
-                href="orders.html">Orders</a></nav><span class="online"><i></i>Online</span>
+    <header class="shell">
+        <a class="brand" href="index.html">Ecommerce</a>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a href="catalog.html">Catalog</a>
+            <a href="customers.html">Customers</a>
+            <a href="sales.html">Sales</a>
+            <a class="active" href="orders.html">Orders</a>
+        </nav>
+        <span class="online"><i></i>Online</span>
     </header>
     <main>
         <header class="page-head">
             <div>
                 <p class="kicker">SALES &amp; FULFILLMENT</p>
                 <h1>Orders</h1>
-            </div><a class="button" href="sales.html">New sale</a>
+            </div>
+            <a class="button" href="sales.html">New sale</a>
         </header>
         <section class="order-summary">
-            <div><span>Orders</span><strong id="order-count">-</strong></div>
-            <div><span>Items sold</span><strong id="items-sold">-</strong></div>
-            <div><span>Captured revenue</span><strong id="order-revenue">-</strong></div>
+            <div>
+                <span>Orders</span>
+                <strong id="order-count">-</strong>
+            </div>
+            <div>
+                <span>Items sold</span>
+                <strong id="items-sold">-</strong>
+            </div>
+            <div>
+                <span>Captured revenue</span>
+                <strong id="order-revenue">-</strong>
+            </div>
         </section>
         <section class="panel">
             <div class="panel-head">
                 <div>
                     <p class="kicker">ORDER HISTORY</p>
                     <h2>All sales</h2>
-                </div><label>Status<select id="order-filter">
+                </div>
+                <label>
+                    Status
+                    <select id="order-filter">
                         <option value="ALL">All</option>
                         <option>PAID</option>
                         <option>SHIPPED</option>
                         <option>CANCELLED</option>
-                    </select></label>
+                    </select>
+                </label>
             </div>
             <div id="order-list"></div>
             <p class="empty" id="orders-empty" hidden>No orders in this view.</p>

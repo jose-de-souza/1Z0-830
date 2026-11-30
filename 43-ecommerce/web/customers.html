@@ -10,9 +10,15 @@
 </head>
 
 <body data-page="customers">
-    <header class="shell"><a class="brand" href="index.html">Ecommerce</a>
-        <nav><a href="index.html">Dashboard</a><a href="catalog.html">Catalog</a><a class="active"
-                href="customers.html">Customers</a><a href="sales.html">Sales</a><a href="orders.html">Orders</a></nav>
+    <header class="shell">
+        <a class="brand" href="index.html">Ecommerce</a>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a href="catalog.html">Catalog</a>
+            <a class="active" href="customers.html">Customers</a>
+            <a href="sales.html">Sales</a>
+            <a href="orders.html">Orders</a>
+        </nav>
         <span class="online"><i></i>Online</span>
     </header>
     <main>
@@ -20,8 +26,11 @@
             <div>
                 <p class="kicker">CUSTOMER REGISTRY</p>
                 <h1>Customers</h1>
-            </div><label class="search">Search customers<input id="customer-search" type="search"
-                    placeholder="Name, email, or city"></label>
+            </div>
+            <label class="search">
+                Search customers
+                <input id="customer-search" type="search" placeholder="Name, email, or city">
+            </label>
         </header>
         <div class="split-layout">
             <section class="panel">
@@ -29,7 +38,8 @@
                     <div>
                         <p class="kicker">REGISTRY</p>
                         <h2>Customer accounts</h2>
-                    </div><span id="customer-count" class="muted"></span>
+                    </div>
+                    <span id="customer-count" class="muted"></span>
                 </div>
                 <div class="table-scroll">
                     <table>
@@ -49,17 +59,42 @@
             <aside class="panel form-panel sticky">
                 <p class="kicker">NEW ACCOUNT</p>
                 <h2>Register customer</h2>
-                <form id="customer-form"><label>Full name<input name="name" required
-                            placeholder="Ada Lovelace"></label><label>Email<input name="email" type="email" required
-                            placeholder="ada@example.com"></label><label>Tier<select name="tier">
+                <form id="customer-form">
+                    <label>
+                        Full name
+                        <input name="name" required placeholder="Ada Lovelace">
+                    </label>
+                    <label>
+                        Email
+                        <input name="email" type="email" required placeholder="ada@example.com">
+                    </label>
+                    <label>
+                        Tier
+                        <select name="tier">
                             <option>STANDARD</option>
                             <option>SILVER</option>
                             <option>GOLD</option>
-                        </select></label><label>Street<input name="street" required></label>
-                    <div class="field-pair"><label>City<input name="city" required></label><label>Postal code<input
-                                name="postalCode" required></label></div><label>Country code<input name="country"
-                            maxlength="2" pattern="[A-Za-z]{2}" required placeholder="GB"></label><button>Register
-                        customer</button>
+                        </select>
+                    </label>
+                    <label>
+                        Street
+                        <input name="street" required>
+                    </label>
+                    <div class="field-pair">
+                        <label>
+                            City
+                            <input name="city" required>
+                        </label>
+                        <label>
+                            Postal code
+                            <input name="postalCode" required>
+                        </label>
+                    </div>
+                    <label>
+                        Country code
+                        <input name="country" maxlength="2" pattern="[A-Za-z]{2}" required placeholder="GB">
+                    </label>
+                    <button>Register customer</button>
                 </form>
             </aside>
         </div>

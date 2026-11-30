@@ -10,31 +10,52 @@
 </head>
 
 <body data-page="sales">
-    <header class="shell"><a class="brand" href="index.html">Ecommerce</a>
-        <nav><a href="index.html">Dashboard</a><a href="catalog.html">Catalog</a><a
-                href="customers.html">Customers</a><a class="active" href="sales.html">Sales</a><a
-                href="orders.html">Orders</a></nav><span class="online"><i></i>Online</span>
+    <header class="shell">
+        <a class="brand" href="index.html">Ecommerce</a>
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a href="catalog.html">Catalog</a>
+            <a href="customers.html">Customers</a>
+            <a class="active" href="sales.html">Sales</a>
+            <a href="orders.html">Orders</a>
+        </nav>
+        <span class="online"><i></i>Online</span>
     </header>
     <main>
         <header class="page-head">
             <div>
                 <p class="kicker">CHECKOUT</p>
                 <h1>New sale</h1>
-            </div><span class="muted">One product per order</span>
+            </div>
+            <span class="muted">One product per order</span>
         </header>
         <div class="checkout">
             <section class="panel form-panel checkout-form">
                 <p class="kicker">ORDER DETAILS</p>
                 <h2>Build the order</h2>
-                <form id="checkout-form"><label>Customer<select name="customerId"
-                            id="sale-customer"></select></label><label>Product<select name="productId"
-                            id="sale-product"></select></label>
-                    <div class="field-pair"><label>Quantity<input name="quantity" id="sale-quantity" type="number"
-                                min="1" value="1" required></label><label>Shipping<select name="shippingMethod"
-                                id="sale-shipping">
+                <form id="checkout-form">
+                    <label>
+                        Customer
+                        <select name="customerId" id="sale-customer"></select>
+                    </label>
+                    <label>
+                        Product
+                        <select name="productId" id="sale-product"></select>
+                    </label>
+                    <div class="field-pair">
+                        <label>
+                            Quantity
+                            <input name="quantity" id="sale-quantity" type="number" min="1" value="1" required>
+                        </label>
+                        <label>
+                            Shipping
+                            <select name="shippingMethod" id="sale-shipping">
                                 <option value="STANDARD">Standard</option>
                                 <option value="EXPRESS">Express</option>
-                            </select></label></div><button>Complete sale</button>
+                            </select>
+                        </label>
+                    </div>
+                    <button>Complete sale</button>
                 </form>
             </section>
             <aside class="receipt">
@@ -68,8 +89,8 @@
         <section class="success" id="sale-success" hidden>
             <p class="kicker">PAYMENT CAPTURED</p>
             <h2>Order <span id="success-order"></span> is confirmed</h2>
-            <p>The order, line item, payment, and stock update committed together.</p><a class="button"
-                href="orders.html">Open order history</a>
+            <p>The order, line item, payment, and stock update committed together.</p>
+            <a class="button" href="orders.html">Open order history</a>
         </section>
         <p class="notice" role="status"></p>
     </main>
