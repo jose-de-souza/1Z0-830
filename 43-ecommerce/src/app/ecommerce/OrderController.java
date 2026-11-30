@@ -13,10 +13,14 @@ import dev.education.springmini.RestController;
 public final class OrderController {
     private final CheckoutOperations checkout;
 
-    public OrderController(CheckoutOperations checkout) { this.checkout = checkout; }
+    public OrderController(CheckoutOperations checkout) {
+        this.checkout = checkout;
+    }
 
     @GetMapping("")
-    public HttpResponse orders() { return HttpResponse.json(200, Json.orders(checkout.orders())); }
+    public HttpResponse orders() {
+        return HttpResponse.json(200, Json.orders(checkout.orders()));
+    }
 
     @PostMapping("")
     @ResponseStatus(201)

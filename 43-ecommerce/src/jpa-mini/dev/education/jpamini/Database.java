@@ -5,6 +5,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.List;
 
 public final class Database {
     private final String url;
@@ -26,6 +27,13 @@ public final class Database {
         } catch (SQLException exception) {
             throw new PersistenceException("Cannot create tables for " + Arrays.toString(entityTypes), exception);
         }
+    }
+
+    /** The statements that the annotations of an entity record turn into, for reading and for tests. */
+    public static List<String> sqlFor(Class<?> entityType) {
+        EntityMetadata<?> metadata = new EntityMetadata<>(entityType);
+        return List.of(metadata.createTableSql(), metadata.insertSql(), metadata.updateSql(),
+                metadata.selectByIdSql());
     }
 
     public <T> Repository<T> repository(Class<T> entityType) {
