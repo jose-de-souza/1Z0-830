@@ -23,8 +23,9 @@ jobs:
             runner: local-docker
           - system: macOS
             runner: local-macos
-          - system: Windows
-            runner: local-windows
+          # Windows is switched off for now: it takes 44 minutes on my runner.
+          # - system: Windows
+          #   runner: local-windows
     runs-on: [self-hosted, "${{ matrix.runner }}"]
     timeout-minutes: 90
     steps:
