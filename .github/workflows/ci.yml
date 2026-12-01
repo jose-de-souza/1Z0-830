@@ -1,7 +1,7 @@
 name: Verify the course
 
-# Runs on my own runner. Only pushes to this repository start it;
-# pull requests from forks never run on that machine.
+# Linux and macOS run on my own runners, Windows on a runner of GitHub. Only pushes to this
+# repository start it; pull requests from forks never run on my machines.
 on:
   push:
 
@@ -20,13 +20,13 @@ jobs:
       matrix:
         include:
           - system: Linux
-            runner: local-docker
+            runner: [self-hosted, local-docker]
           - system: macOS
-            runner: local-macos
-          # Windows is switched off for now: it takes 44 minutes on my runner.
-          # - system: Windows
-          #   runner: local-windows
-    runs-on: [self-hosted, "${{ matrix.runner }}"]
+            runner: [self-hosted, local-macos]
+          # My own Windows runner (label local-windows) needs 44 minutes; GitHub's is used instead.
+          - system: Windows
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
       - name: Check out the course
