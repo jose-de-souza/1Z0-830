@@ -1,3 +1,4 @@
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -510,7 +511,7 @@ public class Verify {
                 String expected = normalise(lines.stream().filter(line -> line.startsWith("// >"))
                         .map(line -> line.length() > 5 ? line.substring(5) : "").reduce((a, b) -> a + "\n" + b).orElse(""));
                 String actual = normalise(printed);
-                return expected.equals(actual) ? null : "output differs from the file's own statement\n" + difference(expected, actual);
+                return same(expected, actual) ? null : "output differs from the file's own statement\n" + difference(expected, actual);
             }
             return "unknown expectation '" + expect + "'";
         }
@@ -647,7 +648,7 @@ public class Verify {
             String expected = normalise(block.expectedOutput());
             String actual = normalise(output.toString());
             // Several launches either print the block together or, as in "both launches", each print it.
-            boolean matches = expected.equals(actual) || launches.stream().allMatch(expected::equals);
+            boolean matches = same(expected, actual) || launches.stream().allMatch(launch -> same(expected, launch));
             return matches ? null : "output differs from the lesson\n" + difference(expected, actual);
         } finally {
             deleteTree(work);
@@ -682,6 +683,9 @@ public class Verify {
             // depends on the language of the machine then fails here, on every system.
             command.add("-Duser.language.format=de");
             command.add("-Duser.country.format=DE");
+            // A line that a program writes into a file ends with one byte on every system, so
+            // the file sizes the lessons state are the same on Windows.
+            command.add("-Dline.separator=\n");
         } else {
             command.add("-J-Duser.language=en");
             if (tool.equals("javac")) {
@@ -721,12 +725,13 @@ public class Verify {
             if (previous.matches("-cp|-classpath|--class-path|-p|--module-path")) {
                 expanded.add(word.replace(":", System.getProperty("path.separator")));
             } else if (word.contains("*")) {
-                Path pattern = Path.of(word);
-                Path folder = pattern.getParent() == null ? directory : directory.resolve(pattern.getParent());
-                PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + pattern.getFileName());
+                // The word is split by hand: Windows refuses a path that contains a star.
+                int slash = word.lastIndexOf('/');
+                Path folder = slash < 0 ? directory : directory.resolve(word.substring(0, slash));
+                PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + word.substring(slash + 1));
                 try (Stream<Path> files = Files.list(folder)) {
                     files.filter(file -> matcher.matches(file.getFileName())).sorted()
-                            .forEach(file -> expanded.add(directory.relativize(file).toString()));
+                            .forEach(file -> expanded.add(directory.relativize(file).toString().replace('\\', '/')));
                 }
             } else {
                 expanded.add(word);
@@ -817,6 +822,15 @@ public class Verify {
     private static String normalise(String text) {
         return text.replace("\r\n", "\n").lines().map(String::stripTrailing)
                 .reduce((first, second) -> first + "\n" + second).orElse("").strip();
+    }
+
+    /**
+     * The lessons print paths with a slash. On Windows the same program prints them with a
+     * backslash, as unit 33 says, and that alone is not a difference.
+     */
+    private static boolean same(String expected, String actual) {
+        return expected.equals(actual)
+                || File.separatorChar == '\\' && expected.equals(actual.replace('\\', '/'));
     }
 
     private static String difference(String expected, String actual) {

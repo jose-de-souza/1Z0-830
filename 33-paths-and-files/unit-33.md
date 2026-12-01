@@ -82,6 +82,8 @@ The first three are equal. `Paths.get` is the older spelling of `Path.of`. `Path
 | --- | --- | --- |
 | `isAbsolute()` | `false` | `true` |
 | `getRoot()` | `null` | `/` |
+
+On Windows the second column is different. An absolute path there also names the drive, as in `C:\data\exports\orders.csv`. `/data/exports/orders.csv` has a root, `\`, but no drive, so `isAbsolute()` is `false` for it. The program therefore asks `relative.toAbsolutePath()`, which is absolute on every system.
 | `getFileName()` | `orders.csv` | `orders.csv` |
 | `getParent()` | `exports/2026` | `/data/exports` |
 | `getNameCount()` | 3 | 3: the root is not counted |
@@ -286,6 +288,8 @@ APPEND alone does not create a file
 reading a missing file throws
 33 -1
 ```
+
+The sizes are those of Linux and macOS, where a line end is one byte, `\n`. On Windows `Files.write(path, lines)` ends each line with two bytes, `\r\n`, and the last line starts with `35` when you run the program by hand. The verifier starts every program with the system property `line.separator` set to `\n`, so it sees `33` on every system.
 
 ## Testing and Attributes
 
