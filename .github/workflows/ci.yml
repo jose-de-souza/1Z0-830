@@ -23,6 +23,8 @@ jobs:
             runner: local-docker
           - system: macOS
             runner: local-macos
+          - system: Windows
+            runner: local-windows
     runs-on: [self-hosted, "${{ matrix.runner }}"]
     timeout-minutes: 45
     steps:
