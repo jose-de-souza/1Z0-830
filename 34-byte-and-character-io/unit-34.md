@@ -186,6 +186,8 @@ try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile(), St
 
 This loop is the standard way to read a text file line by line. The end is `null`, not an empty string: an empty line in the file is returned as `""`, and the loop goes on. `reader.lines()` gives the remaining lines as a `Stream<String>`.
 
+`newLine()` writes the line end of the system: one byte, `\n`, on Linux and macOS, two bytes, `\r\n`, on Windows. The file sizes in this unit are those with one byte. The verifier starts every program with the system property `line.separator` set to `\n`, so it sees the same sizes on every system; run by hand on Windows, a file is one byte larger for each line.
+
 Which class may wrap which is decided by the constructors:
 
 | Wrapper | Accepts | Adds |

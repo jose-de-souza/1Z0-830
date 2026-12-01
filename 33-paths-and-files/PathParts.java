@@ -9,7 +9,7 @@ public class PathParts {
         Path oldStyle = Paths.get("exports/2026/orders.csv");
         Path absolute = Path.of("/data/exports/orders.csv");
         System.out.println(relative + " " + relative.equals(fromParts) + " " + relative.equals(oldStyle) + " "
-                + relative.isAbsolute() + " " + absolute.isAbsolute());
+                + relative.isAbsolute() + " " + relative.toAbsolutePath().isAbsolute());
 
         System.out.println(relative.getFileName() + " " + relative.getParent() + " " + relative.getRoot() + " "
                 + relative.getNameCount() + " " + relative.getName(0) + " " + relative.getName(2) + " "
