@@ -1,7 +1,7 @@
 name: Verify the course
 
-# Linux and macOS run on my own runners, Windows on a runner of GitHub. Only pushes to this
-# repository start it; pull requests from forks never run on my machines.
+# Runs on my own runners. Only pushes to this repository start it;
+# pull requests from forks never run on those machines.
 on:
   push:
 
@@ -23,9 +23,10 @@ jobs:
             runner: [self-hosted, local-docker]
           - system: macOS
             runner: [self-hosted, local-macos]
-          # My own Windows runner (label local-windows) needs 44 minutes; GitHub's is used instead.
-          - system: Windows
-            runner: windows-latest
+          # Windows is switched off for now. The course passed there on 2026-12-01 (29a1db9),
+          # but my own Windows runner needs 44 minutes for one run.
+          # - system: Windows
+          #   runner: [self-hosted, local-windows]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
