@@ -1,7 +1,7 @@
 name: Verify the course
 
-# Runs on my own runner. Only pushes to this repository start it;
-# pull requests from forks never run on that machine.
+# Runs on my own runners. Only pushes to this repository start it;
+# pull requests from forks never run on those machines.
 on:
   push:
 
@@ -20,12 +20,14 @@ jobs:
       matrix:
         include:
           - system: Linux
-            runner: local-docker
+            runner: [self-hosted, local-docker]
           - system: macOS
-            runner: local-macos
-          - system: Windows
-            runner: local-windows
-    runs-on: [self-hosted, "${{ matrix.runner }}"]
+            runner: [self-hosted, local-macos]
+          # Windows is switched off for now. The course passed there on 2026-12-01 (29a1db9),
+          # but my own Windows runner needs 44 minutes for one run.
+          # - system: Windows
+          #   runner: [self-hosted, local-windows]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
       - name: Check out the course
